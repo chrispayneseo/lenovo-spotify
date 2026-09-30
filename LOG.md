@@ -329,6 +329,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 ## 2026-09-30 — Staging script paused at a pager
 - Chris hit "(END)" running scripts/stage_option1.sh: debugfs opened `less` because its stdout was a terminal. Told to press q; script now exports PAGER=cat. No device involved.
 
+## 2026-09-30 — Staging ran on the real dumps (Dell; Chris pasted)
+- Inputs verified against dumps.sha256: oem_a.bin OK, vbmeta_a.bin OK. oem_a sha256 b75e38d8...16e73; vbmeta_a sha256 a0e8c2ab...7ce06.
+- vbmeta_a.patched.bin: flags 0 -> 1 at offset 120, size 65536, sha256 7446f2803f0834a801bbe954a9d406d8c5f923a688c26cb33b7f26eaf497e5a6.
+- oem_a: baseline fsck clean; siblings talkback/sparrow.oem/mediashell/assistant.launcher, label u:object_r:oemfs:s0 (verified on talkback); after adding /app/com.chris.hello/app.apk: fsck clean, APK read back identical (f691dc86...5e49), size 524288000 unchanged. oem_a.modified.bin sha256 edd71d4bc802697beada06c833634b3aa68aae0c3d1e01e067653ccdfee92f3d.
+- Staged in ~/work/stage (outside repo). Nothing written to the clock. Next: rule-4 disclosure for W1 `mtk w vbmeta_a ~/work/stage/vbmeta_a.patched.bin`, awaiting explicit yes.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
