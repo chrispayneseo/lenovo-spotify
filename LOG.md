@@ -143,6 +143,17 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Added scripts/step1_offline.sh (read-only loop mounts of system_a, vendor_a, oem_a, factory from dumps/; prints props/apps/WebView; optional avbtool; ends with dumps.sha256 recheck). Output -> logs/step1-offline.txt on the Dell. No device access.
 - Result: pending (Chris to run and paste).
 
+## 2026-09-30 — Phase 3 Step 1 results (offline, Dell; Chris pasted)
+- `bash scripts/step1_offline.sh` ran clean; dump integrity line = 0; no leftover mounts. Dumps untouched.
+- Filesystems: system_a ext4 (system-as-root: init, *.rc, fstab.mt8167/mt8516 at top; apps under system/), vendor_a ext4, oem_a ext2 ("oem"), factory ext2 (volume "factory_iot").
+- build.prop / default.prop are root-only (-rw-------), so the prop grep printed nothing as a normal user. Need `sudo` to read (still read-only). Fingerprint/SDK still unknown.
+- system/app: AndroidThings, IoTLauncher, WifiSetup, DeskClock, webview (system/app/webview/webview.apk, plus webview_zygote32 and android.software.webview.xml), HTMLViewer, GoogleTTS, Bluetooth*, MediaControlService, IoTBatteryControlService, etc.
+- system/priv-app: IoTSetupWizard, IoTSystemUI, ThingsAdbEnabler, PrebuiltGmsCoreThings, GoogleServicesFrameworkReleasePrebuilt, com.google.assistant.core, ...dragonglass.platform.androidthings.system, PackageInstaller, SettingsProvider, Shell, ManagedProvisioning, DeviceManagementService, etc.
+- oem_a: app/ com.google.assistant.launcher, com.google.android.apps.mediashell (Cast), com.google.android.marvin.talkback, com.google.android.things.sparrow.oem; priv-app/ com.google.assistant.core; oem.prop, kernel.dtb, fonts, media.
+- factory (ext2): only factory.prop + data/locale_list.txt. factory.prop = ro.boot.wificountrycode=GB, ro.product.locale=en-GB (+language/region), ro.update.default_channel=gb-stable-channel. No device IDs seen. Tiny/plain => Option B (edit factory props) is mechanically easy. The update-channel prop suggests OTA via a Google Things channel (relevant to Wi-Fi/OTA risk).
+- Lead: `ThingsAdbEnabler` priv-app is the likely component gating ADB (repo: Util.isDeviceAvbUnlocked). Reading it (read-only) should tell whether Option B (ro.debuggable) can enable ADB.
+- avbtool not installed.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
