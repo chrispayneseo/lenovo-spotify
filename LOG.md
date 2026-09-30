@@ -350,6 +350,9 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Not proven: that verity is actually disabled; W2 (modified oem_a) is the real test.
 - Next: rule-4 disclosure for `mtk w oem_a ~/work/stage/oem_a.modified.bin` (524288000 B, sha256 edd71d4b...92f3d); awaiting explicit yes.
 
+## 2026-09-30 — Output re-pasted into shell (harmless); W2 NOT approved
+- Chris pasted the earlier vbmeta_a read-back output into the terminal: syntax errors / "command not found"; only `sha256sum /tmp/vbmeta_check.bin` executed (local read of an existing file). No device commands. This was not the approval phrase; `mtk w oem_a ~/work/stage/oem_a.modified.bin` still awaits an explicit typed yes in chat.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
