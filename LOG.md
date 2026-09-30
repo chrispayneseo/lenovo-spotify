@@ -83,6 +83,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - No write/erase/flash run. Clock remains in DA mode until power is unplugged.
 - Next (Phase 2): full dump — check `mtk r --help` / `mtk rl --help` first; include boot1/boot2 (preloader) and consider RPMB; need ~8 GB free on Dell + off-folder copy + sha256.
 
+## 2026-09-30 — Phase 2 Run 1: `mtk rl dumps/partitions` (Dell)
+- First attempt: `DaHandler - Please disconnect, start mtkclient and reconnect.` (clock was already powered/connected; no read happened). Fixed by starting mtkclient first, then Vol+ while adding power.
+- Chris reports: "all dumped partitions success" (not yet verified by file sizes).
+- Added scripts/check_dump.py (compares dump file sizes to GPT lengths).
+- Remaining: verify sizes, boot1/boot2 (preloader) dumps, sha256 -> dumps.sha256, off-folder copy, test restore (WRITE — needs explicit yes), RESTORE.md.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
