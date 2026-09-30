@@ -226,6 +226,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Risk flagged: if the clock enters fastboot while it waits, the script proceeds automatically through `stage` and `oem at-unlock-vboot` (no set_active a). Instructed Chris to Ctrl+C and verify no leftover processes (`pgrep -a fastboot`, `pgrep -af at_auth_unlock`).
 - Believed no command reached the clock. Unlock NOT approved; Step 0 dry run still pending.
 
+## 2026-09-30 — Guarded unlock wrapper added (not run on the clock)
+- Chris: "just do whatever we need to get this done" — not treated as the explicit per-command yes required by rules 1/4; instead built scripts/unlock_guarded.sh so each write needs an exact typed `yes`.
+- Script: pre-flight (fastboot/python present, creds zip sha256 = c8b80e70...cf, local credential-load dry run, exactly ONE device in fastboot, read-only getvars incl. current-slot / slot-successful / at-vboot-state, refuses if already unlocked). `--check` = read-only only. Full run: RPMB-not-dumped notice requiring typed `continue`, then three separately confirmed writes: (1) at_auth_unlock.py -s <serial> -v --clear_factory_digest=false <creds>, (2) fastboot set_active a, (3) fastboot reboot. Log to logs/unlock-guarded-<ts>.txt.
+- Tested only with stub fastboot/unlock scripts (no device): aborts on no device, wrong answers, passes full confirmed path. Fixed a prompt bug (fd 3) found in testing.
+- No unlock has been run on the clock.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
