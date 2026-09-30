@@ -276,6 +276,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Asked: screen state, cable connected?, power-cycled since? plus `sudo dmesg -w` watch during a normal power-cycle.
 - No further writes planned.
 
+## 2026-09-30 — Post-unlock: spinning Google colours; VBUS confirmed connected
+- After the unlock + set_active a + reboot the clock shows spinning Google colours (boot animation), no USB device on the Dell (lsusb/adb empty). Duration not yet stated by Chris (asked).
+- Chris unplugged the power adapter: screen kept spinning because the A-to-A cable supplies VBUS from the Dell (clock runs on USB power). => this cable has VBUS connected; both the Dell port and the clock's adapter were feeding 5V during earlier sessions; no harm seen. (Earlier "unplug power only" steps therefore did not always fully power-cycle the clock.)
+- Plan: unplug BOTH power adapter and USB cable, wait ~10 s for a dark screen, reconnect USB, hold Vol+, plug adapter in, then read-only fastboot getvars (slot-successful/retry-count/unbootable a+b, current-slot, at-vboot-state).
+- No writes planned; undo available: fastboot oem at-lock-vboot!, set_active b, reboot (each needs an explicit yes).
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
