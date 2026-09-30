@@ -37,3 +37,19 @@ After any write: re-read the same partition to a temp file and compare sha256 ag
 2. Restore A/B pairs together if unsure (e.g. `boot_a`+`boot_b`, `vbmeta_a`+`vbmeta_b`).
 3. Only as a last resort, and only with explicit instruction, restore `preloader` (boot1/boot2), `lk_a`/`lk_b`, `seccfg`.
 4. If BootROM is unreachable, stop and report; fallback is SP Flash Tool (repo: untocodes/lenovo-cube-hacking, `spflash/`), which has not been tried.
+
+
+## Current modified state of the clock (2026-09-30, after Phase 3) and how to return to stock
+What differs from stock now:
+1. **AVB unlocked** (`fastboot oem at-unlock-vboot`, credentials from the XDA bundle; factory persistent digest NOT cleared).
+2. **Active slot = a** (stock was b).
+3. **vbmeta_a patched**: header flags 0 -> 1 (HASHTREE_DISABLED); signature no longer valid. Patched sha256 7446f2803f0834a801bbe954a9d406d8c5f923a688c26cb33b7f26eaf497e5a6.
+4. **oem_a modified**: adds /app/com.chris.hello/app.apk (hello app, HOME filter). Modified sha256 edd71d4bc802697beada06c833634b3aa68aae0c3d1e01e067653ccdfee92f3d.
+5. **userdata changed at runtime**: Android stored "Hello Clock = default home" (and whatever first-boot-after-unlock did). Our userdata.bin dump predates all of this.
+Return to stock (each command WRITES and needs Chris's explicit yes; BootROM entry: start mtk first, then Vol+ while adding power):
+  a. `mtk w oem_a dumps/partitions/oem_a.bin`   (sha256 b75e38d8...16e73)
+  b. `mtk w vbmeta_a dumps/partitions/vbmeta_a.bin`   (sha256 a0e8c2ab...7ce06)
+  c. in fastboot: `fastboot oem at-lock-vboot!`, then `fastboot set_active b`, then `fastboot reboot`
+  d. if the stock UI misbehaves because of stale settings: `mtk w userdata dumps/partitions/userdata.bin` (~5.3 GB, roughly 13-25 min).
+Verify each write by reading back and comparing sha256. RPMB was dumped (dumps/rpmb.bin) but is NOT restorable without its keys; relock does not provably restore RPMB-held state.
+Partial undo (just drop the app): only step a. Stale default-home preference is cleared by Android when the package is gone.

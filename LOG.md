@@ -370,6 +370,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Route used (no ADB, no cable mod): AVB unlock + slot A, vbmeta_a flags=1 (verity off), oem_a modified to add /app/com.chris.hello/app.apk (label oemfs) via mtkclient.
 - Next: choose Always after a reboot and confirm it starts straight into the app; then plan network (Wi-Fi from our own app via WifiManager, OTA risk on gb-stable-channel) and the Spotify app (Phase 5).
 
+## 2026-09-30 — Hello Clock set as default home; boots straight into the app
+- Chris power-cycled, chose Hello Clock -> Always, power-cycled again: the clock boots straight into the hello app (no chooser). Persistent.
+- RESTORE.md updated with the list of what differs from stock and the ordered return-to-stock commands (each needs explicit yes).
+- Remaining for the Spotify goal: network (Wi-Fi via our own app/WifiManager; OTA risk on gb-stable-channel unverified), token provisioning, Spotify app (Phase 5).
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
