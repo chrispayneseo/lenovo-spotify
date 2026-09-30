@@ -193,6 +193,10 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Search snippet (second-hand, unverified): after the AVB unlock "the stock android things [does] not boot — only the factory firmware located on Slot A will boot". Clock currently runs slot B. If true, unlock may stop slot B booting; must be confirmed from the XDA first post before any yes.
 - No unlock command run; no device interaction.
 
+## 2026-09-30 — Another early attempt (no device effect)
+- Chris typed `at_auth_unlock.exe cube_unlock_credentials_v2.zip` in ~/work/things_adb: `command not found` (shell error; no fastboot call). Implies the XDA download may include a Windows .exe build; advised NOT to run forum binaries — use the readable AOSP at_auth_unlock.py instead.
+- Still no rule-4 disclosure given / no yes; still waiting on: zip listing + sha256, XDA slot/boot warning text, RPMB-dump decision.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
