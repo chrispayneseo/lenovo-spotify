@@ -375,6 +375,10 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - RESTORE.md updated with the list of what differs from stock and the ordered return-to-stock commands (each needs explicit yes).
 - Remaining for the Spotify goal: network (Wi-Fi via our own app/WifiManager; OTA risk on gb-stable-channel unverified), token provisioning, Spotify app (Phase 5).
 
+## 2026-09-30 — Standalone boot confirmed
+- Chris removed both cables, then powered the clock with ONLY its power adapter (no USB cable): it boots to the Hello Clock app on its own. The USB A-to-A cable is needed only for changing the clock's software (BootROM + mtkclient).
+- Consequence: every app change = BootROM entry + `mtk w oem_a <new image>` (minutes). No ADB.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
