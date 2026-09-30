@@ -206,6 +206,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Downloads listed: AVB Unlock tool (link "Here"), Factory partition changer (locale changer), Google kernel source (deadman96385/android_kernel_lenovo_mt8167s), stock partition dump (deadman96385/things_mt8167s_som_dump), stock fastboot firmware with warning "only flash if you have to ... downgrading may brick" . Credit: @deletescape for AVB key/firmware leak/region changer. Post last edited Sep 10, 2024.
 - Text above the relock command (unlock instructions / slot warning) not yet seen. Still waiting for it, for the zip listing + sha256, and RPMB decision. No unlock approved or run.
 
+## 2026-09-30 — XDA bundle listing (Chris, Dell)
+- Downloaded Cube-AVB-factory-Unlock.zip (5,370,378 bytes, sha256 37454a42e689bd5cfa8c5c759aa2f5a052af1abc3505e29e5c93786027a3198f), copied to ~/work/avb/ (outside repo; NOT unpacked yet).
+- Contents: adb.exe, AdbWinApi.dll, AdbWinUsbApi.dll, at_auth_unlock.exe (4.19 MB), cube_unlock_credentials_v2.zip (6,353 B), factory.img (33,554,432 B, 2019-03-08), fastboot.exe, Lock_batch.bat (145 B), Unlock_batch.bat (167 B). Dates 2019-2020. Windows binaries: do NOT run; use readable AOSP at_auth_unlock.py.
+- Bundle name suggests unlock + factory.img: possible second write to `factory`; to be determined from Unlock_batch.bat.
+- Next: read the .bat files (unzip -p), extract only the nested credentials zip + factory.img, list/hash, compare factory.img with our dumped factory.bin. No device interaction; no unlock approved.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
