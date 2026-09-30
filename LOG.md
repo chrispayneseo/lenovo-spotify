@@ -306,6 +306,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Options: (1) find exact wiring in XDA thread (search OTG / ID / cable / solder), (2) build cable (soldering), (3) UART root shell via `fastboot p2u on` (needs 1.8 V adapter wired to pins 5/6; p2u is a write: explicit yes).
 - No writes.
 
+## 2026-09-30 — Chris: not building a cable; options without hardware work
+- Options given (none tested): (1) offline firmware edit via mtkclient, no ADB: add hello APK to oem_a (ext2) / system, make it HOME, handle dm-verity + SELinux xattrs, debug by screen only; (2) pre-seed Wi-Fi ADB in userdata (wifi config + adb tcp port + adb_keys + adb_enabled), risk of OTA from gb-stable-channel; (3) undo unlock (oem at-lock-vboot!, set_active b, reboot) and use stock features.
+- Recommended: Option 1 first (read-only inspection of oem_a before any write); Option 3 as fallback. All writes need explicit yes; backups cover every partition incl. RPMB.
+- Awaiting Chris's choice. No writes.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
