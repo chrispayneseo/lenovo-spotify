@@ -68,4 +68,8 @@ Sources: untocodes/lenovo-cube-hacking `notes/USB.md`, `Flashing.md`, `AVB.md`, 
 - Fastboot commands that change state (`p2u`, `oem`, unlock) are writes under our safety rules — ask first, even `p2u on`.
 
 ### Device facts discovered
-_(none yet — USB IDs, boot-mode combo confirmed, build fingerprint, SDK level, partition table, Google home package, Phase 3 results)_
+- **BootROM USB ID: `0e8d:0003`** (MediaTek BootROM, enumerates as ttyACM0 / cdc_acm), seen 2026-09-30 on a Linux Dell via native USB-A, no adapter. Combo used: Vol+ and Vol- held together, cable connected, power inserted while holding (to be confirmed by Chris). Device is short-lived; watch `dmesg -w`.
+- Normal boot: Lenovo logo, then blank screen with no-Wi-Fi icon, touch works; not visible over USB. `fastboot devices` / `adb devices` empty in normal state.
+- Kernel warned `usb2-port2: Cannot enable. Maybe the USB cable is bad?` on the USB 3.0 side; USB 2.0 path (bus 3) works.
+- macOS 26 (Darwin 25.6): use `system_profiler SPUSBHostDataType`; `SPUSBDataType` prints nothing. mtkclient on the Mac needs fuse-t (installed) to import.
+- Not yet captured: build fingerprint, SDK level, partition table, Google home package, Phase 3 results.

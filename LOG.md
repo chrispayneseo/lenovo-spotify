@@ -48,6 +48,16 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - `adb devices` -> empty; `fastboot devices` -> empty.
 - Result: clock not visible over USB in normal boot. Next: repo fastboot sequence (unplug clock power only, hold Vol+, replug power while holding ~10 s), then `fastboot devices` + `system_profiler SPUSBHostDataType`.
 
+## 2026-09-30 — Dell (Linux, hostname alfred) detection (reported by Chris)
+- Mac attempts: no device seen (adapter never validated with a known device; fastboot attempt result unclear).
+- Dell Linux, native USB-A, no adapter: installed adb/fastboot/usbutils via apt. Normal state: lsusb shows no MediaTek device; adb/fastboot empty.
+- BootROM attempt (Vol+ and Vol- held together, cable connected, power inserted while holding; Chris to confirm exact steps):
+  - `usb 3-3: new full-speed USB device number 23`, idVendor=0e8d idProduct=0003 bcdDevice=1.00, no strings -> MediaTek BootROM.
+  - `cdc_acm 3-3:1.0: ttyACM0: USB ACM device` (also usbserial_generic / option drivers registered).
+  - ~1.5 s later `usb 3-2: new high-speed USB device number 25` (unknown; possibly re-enumeration).
+  - `usb usb2-port2: Cannot enable. Maybe the USB cable is bad?` (SuperSpeed side; USB2 path works).
+- No commands sent to device. Nothing written. Next: stop ModemManager, install mtkclient in venv + udev rules on Dell, read-only `mtk printgpt` only.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
