@@ -40,6 +40,14 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Result: clock not detected in default state.
 - Next: repo fastboot sequence (unplug clock power only, hold Vol+, replug power, hold ~10 s), then re-run read-only checks.
 
+## 2026-09-30 — Detection during normal boot (reported by Chris)
+- Clock booted normally: Lenovo logo, then blank screen with no-Wi-Fi icon, touchscreen responsive. No fastboot/BootROM combo was used. Advised: do not connect Wi-Fi or accept setup/update prompts (inference: OTA could change firmware/AVB state).
+- macOS is Darwin 25.6.0 (Tahoe): `system_profiler SPUSBDataType` prints nothing; use `SPUSBHostDataType` instead.
+- `system_profiler SPUSBHostDataType` -> 2 built-in USB 3.1 buses (AppleT8142USBXHCI), no devices attached.
+- `ioreg -p IOUSB` (noisy filter) -> only the two XHCI controllers, no devices.
+- `adb devices` -> empty; `fastboot devices` -> empty.
+- Result: clock not visible over USB in normal boot. Next: repo fastboot sequence (unplug clock power only, hold Vol+, replug power while holding ~10 s), then `fastboot devices` + `system_profiler SPUSBHostDataType`.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
