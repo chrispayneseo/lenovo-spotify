@@ -221,6 +221,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Slot A facts from our dump: OIMJ.201212.001 build, getvar earlier: slot-successful a=yes, b=yes, retry-count 0 both, current-slot b.
 - No unlock approved/run. Next: local-only Python dry run of credential loading, then rule-4 disclosure with per-command yes.
 
+## 2026-09-30 — Unlock script started before approval; hung waiting for device
+- Chris ran the full unlock command (step 1 of the proposed sequence) without the local Step 0 dry run and without a "yes". It printed SyntaxWarnings, then `$ fastboot oem at-get-vboot-unlock-challenge` and hung: clock not in fastboot, so fastboot waited for a device.
+- Risk flagged: if the clock enters fastboot while it waits, the script proceeds automatically through `stage` and `oem at-unlock-vboot` (no set_active a). Instructed Chris to Ctrl+C and verify no leftover processes (`pgrep -a fastboot`, `pgrep -af at_auth_unlock`).
+- Believed no command reached the clock. Unlock NOT approved; Step 0 dry run still pending.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
