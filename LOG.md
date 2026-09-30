@@ -163,6 +163,13 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - ThingsAdbEnabler: priv-app with ThingsAdbEnabler.apk (12,633 bytes) + oat/arm/*.odex,*.vdex. Copied to ~/work/things_adb (outside repo, not committed).
 - Dump integrity after: 0.
 
+## 2026-09-30 — ThingsAdbEnabler analysis (read-only, Dell; Chris pasted)
+- Package com.google.android.things.internal.adb v27/8.1.0; perms RECEIVE_BOOT_COMPLETED, WRITE_SECURE_SETTINGS, MANAGE_USB; components: .BootReceiver (BOOT_COMPLETED), .UsbHostConfirmationService (permission MANAGE_USB). APK has no classes.dex (code is in oat/arm/*.vdex/.odex).
+- Strings from the vdex: "Detected AVB unlocked user build device. Enabling ADB"; "Device locked, blocking ADB connection from host: "; "Device unlocked, allowing ADB connection from host: "; "Failed to enable ADB, Settings.Global.ADB_ENABLED is restricted"; Util.isDeviceAvbUnlocked; VERIFIED_BOOT_STATE_PROP / VERIFIED_BOOT_STATE_UNLOCKED; adb_enabled; allowUsbDebugging / denyUsbDebugging; EXTRA_ADB_HOST_KEY / FINGERPRINT.
+- Reading: on boot, if verified-boot state is unlocked on a user build, it sets Settings.Global adb_enabled=1 and auto-approves host keys; if locked, it blocks host ADB. No ro.debuggable check seen in this app's strings -> Option B (factory ro.debuggable=1) is unlikely to enable ADB on its own.
+- New idea (Option C, unverified): pre-seed ADB state offline in userdata (adb_enabled=1, our adb pubkey in /data/misc/adb/adb_keys, maybe persist.sys.usb.config=adb), written back via BootROM; no AVB unlock. Needs read-only inspection of userdata.bin first (Step 1c) and SELinux labels.
+- No device access.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|

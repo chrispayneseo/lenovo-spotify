@@ -42,6 +42,9 @@ this cloud session has no SDK). I can write the Gradle project into `apps/hello/
 git-ignored (`*.apk` is not ignored yet — add before committing anything).
 
 ## Step 3 — Get ADB. Two options, decide after Step 1
+> **Update after Step 1b (2026-09-30):** `ThingsAdbEnabler` (system priv-app) enables ADB only when it detects
+> "AVB unlocked user build device" and blocks host ADB connections when locked; its strings show no `ro.debuggable`
+> check. So Option B below is now UNLIKELY to give ADB by itself. See Option C.
 ### Option B — factory props (`ro.debuggable=1`), via BootROM, no AVB unlock  [try first if Step 1 shows it is viable]
 - Change: edit a COPY of `factory.bin` (loop-mount rw on the copy, add the line), then `mtk w factory <modified.bin>`.
 - Undo: `mtk w factory dumps/partitions/factory.bin` (BootROM works regardless of flash content).
@@ -64,7 +67,20 @@ git-ignored (`*.apk` is not ignored yet — add before committing anything).
   so the gap in our backup is at least partly closed.
 - Expected outcome: ADB enabled but setup may never complete (per USB.md). That may be acceptable for testing an APK.
 - Risk: medium. It is the only documented path, but the least reversible.
-Recommendation: Step 1, then Option B if the props look right; fall back to Option A only with the RPMB dump done first.
+### Option C — pre-seed ADB in `userdata` offline (new, unverified)
+- Idea: adbd on this build needs `Settings.Global.adb_enabled=1`, a trusted host key (`/data/misc/adb/adb_keys`) and
+  `sys.usb.config` including adb. ThingsAdbEnabler normally does this only when unlocked. We could write those into a
+  COPY of `userdata.bin` (mounted rw), then `mtk w userdata <modified.bin>` via BootROM, with no AVB unlock.
+- Needed first (read-only, Step 1c): does `userdata.bin` contain `system/users/0/settings_global.xml`, `misc/adb/`,
+  `property/`? Is /data encrypted (names look random)? What SELinux labels do those files carry (ls -Z)? Files we add
+  must carry correct `security.selinux` xattrs or adbd may be denied.
+- Unknowns: something else (framework, DeviceManagementService, a user restriction) may force adb_enabled back off;
+  first boot may reset/wipe data. Writing ~5.3 GB takes roughly 13 min at the speeds we saw.
+- Undo: `mtk w userdata dumps/partitions/userdata.bin` (verified dump + SanDisk copy). `userdata` is not on the rule-2
+  list; clock currently holds no user data.
+- Risk: low-medium; fully restorable, but a lot of moving parts.
+Recommendation (revised): Step 1c, then decide between C and A.
+Old recommendation: Step 1, then Option B if the props look right; fall back to Option A only with the RPMB dump done first.
 
 ## Step 4 — Test sequence once `adb devices` lists the clock
 R = read-only (no yes needed per rule 5). W = changes the device: explicit yes per exact command.
