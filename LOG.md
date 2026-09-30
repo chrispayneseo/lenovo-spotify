@@ -188,6 +188,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Script facts: dependencies Python 2.7/3.2+, PyCrypto 2.5+ (pycryptodome in the mtkclient venv provides `Crypto`), fastboot in PATH. ClearFactoryPersistentDigest writes a zero-length digest for `avb.persistent_digest.factory` (`stage` + `oem at-write-persistent-digest`); docstring says it's normally cleared on unlock and "no harm"; note py2-style `out.write(str)` would fail under Python 3 (irrelevant while the flag is false).
 - Credentials zip not yet present. Still no approval given for any unlock command.
 
+## 2026-09-30 — Credentials zip source + slot warning (unverified)
+- cube_unlock_credentials_v2.zip is not in the GitHub repo and XDA is blocked from the cloud session; Chris must download it from the XDA Smart Clock thread (login may be required) into ~/work/avb/ (outside repo). Smart Display 7 has a separate thread (different credentials).
+- Search snippet (second-hand, unverified): after the AVB unlock "the stock android things [does] not boot — only the factory firmware located on Slot A will boot". Clock currently runs slot B. If true, unlock may stop slot B booting; must be confirmed from the XDA first post before any yes.
+- No unlock command run; no device interaction.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
