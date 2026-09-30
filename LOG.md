@@ -358,6 +358,13 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Expected: HELLO CLOCK screen (blue, yellow clock) on next boot; may need an extra minute on first boot; may not take over HOME on the first try. Risk: verity still active for oem -> boot problems. Undo: `mtk w oem_a dumps/partitions/oem_a.bin` (b75e38d8...16e73; SanDisk copy). vbmeta_a undo: `mtk w vbmeta_a dumps/partitions/vbmeta_a.bin`.
 - To be run by Chris; result pending.
 
+## 2026-09-30 — W2 done (oem_a with hello app) and FIRST BOOT: home-app chooser appears
+- `mtk w oem_a ~/work/stage/oem_a.modified.bin` (approved) — read-back `mtk r oem_a /tmp/oem_check.bin` sha256 = edd71d4bc802697beada06c833634b3aa68aae0c3d1e01e067653ccdfee92f3d == staged image (524288000 B, sector 2739496).
+- Normal boot after W2 (both cables out/in, no buttons): Lenovo logo, then a "Select a home app" chooser offering **Assistant Core** or **Hello Clock**.
+- => modified oem_a read OK (verity off effective), com.chris.hello scanned and its HOME filter accepted. Chooser = tie between two HOME candidates.
+- Next: Chris taps Hello Clock -> Just once; reports screen; then Always after a reboot. Undo: `mtk w oem_a dumps/partitions/oem_a.bin`, vbmeta_a: `mtk w vbmeta_a dumps/partitions/vbmeta_a.bin` (each needs explicit yes).
+- Phase 3 results table (from the hack plan), partial: adb install — n/a (installed via oem image); app visible to package manager — YES; HOME chooser lists app — YES; drawing full screen — pending; survives reboot — pending.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
