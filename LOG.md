@@ -71,6 +71,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Phase 1 gate: fastboot devices lists clock = MET; getvar all saved = MET; getprops = NOT YET (ADB not available on stock build).
 - No write commands run.
 
+## 2026-09-30 — mtkclient on Dell (Linux, Ubuntu 24.04-ish, Python 3.12.3)
+- apt: libusb-1.0-0, python3-venv, python3-pip, git already present. venv at tools/mtkclient/venv; mtkclient 2.1.4 (commit cd25cf9) installed; `mtk --help` OK (no libfuse issue on Linux).
+- `sudo systemctl stop ModemManager` (undo: `sudo systemctl start ModemManager`).
+- Upstream udev rules cloned to ~/mtkclient-src (outside repo): 50-android.rules (747 lines, skip), 51-edl.rules (Qualcomm/LG/Sierra, skip), 52-mtk.rules (0e8d etc., MODE=0666).
+- Plan: install only `SUBSYSTEM=="usb", ATTR{idVendor}=="0e8d", TAG+="uaccess"` as /etc/udev/rules.d/52-mtk.rules. Then read-only `mtk printgpt` after Chris says yes.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
