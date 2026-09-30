@@ -282,6 +282,14 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Plan: unplug BOTH power adapter and USB cable, wait ~10 s for a dark screen, reconnect USB, hold Vol+, plug adapter in, then read-only fastboot getvars (slot-successful/retry-count/unbootable a+b, current-slot, at-vboot-state).
 - No writes planned; undo available: fastboot oem at-lock-vboot!, set_active b, reboot (each needs an explicit yes).
 
+## 2026-09-30 — Fastboot state after the unlock (read-only; Chris pasted)
+- `fastboot devices` lists the clock after full power-off + Vol+ entry.
+- current-slot a; slot-successful a=yes, b=yes; slot-retry-count a=0, b=0; slot-unbootable a=no, b=no.
+- at-vboot-state: bootloader-locked 1, avb-locked 0 (unlock persisted), avb-perm-attr-set 1, avb-unlock-disabled 0, avb-min-versions 0:1,4096:1,4097:1 (back to the ORIGINAL values; right after unlock it read 4096:0,4097:0).
+- Reading: bootloader sees slot A as healthy; spinner probably the "cannot complete setup" state (unverified). ADB still not seen on the Dell — hypothesis: port in host mode in normal boot.
+- Next (read-only): offline grep of init rc files in system_a for USB host/device mode and adb tcp; live `dmesg -w` capture on the Dell during a normal boot with the cable connected.
+- No writes.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
