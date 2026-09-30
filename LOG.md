@@ -270,6 +270,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Result of reboot: pending (lsusb + adb devices).
 - Undo: `fastboot oem at-lock-vboot!` then `fastboot set_active b` then `fastboot reboot`.
 
+## 2026-09-30 — Post-unlock check: nothing on USB (Chris pasted)
+- After the unlock + set_active a + reboot: `lsusb | grep -i -E '0e8d|18d1|0bb4'` -> nothing; `adb devices` -> empty list.
+- Clock screen state not yet reported. Hypothesis (unverified, from repo USB.md): in normal Android boot the port's OTG ID pin is pulled low (host mode), so the PC sees no device; ADB over this port may need ID pulled high (wiring), while fastboot/BROM work in device mode.
+- Asked: screen state, cable connected?, power-cycled since? plus `sudo dmesg -w` watch during a normal power-cycle.
+- No further writes planned.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
