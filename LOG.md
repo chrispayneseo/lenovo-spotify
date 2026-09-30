@@ -51,7 +51,7 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 ## 2026-09-30 — Dell (Linux, hostname alfred) detection (reported by Chris)
 - Mac attempts: no device seen (adapter never validated with a known device; fastboot attempt result unclear).
 - Dell Linux, native USB-A, no adapter: installed adb/fastboot/usbutils via apt. Normal state: lsusb shows no MediaTek device; adb/fastboot empty.
-- BootROM attempt (Vol+ and Vol- held together, cable connected, power inserted while holding; Chris to confirm exact steps):
+- Attempt used repo FASTBOOT sequence, confirmed by Chris: Vol+ held, power added while holding, held ~10 s then released (NOT the Vol+/Vol- combo):
   - `usb 3-3: new full-speed USB device number 23`, idVendor=0e8d idProduct=0003 bcdDevice=1.00, no strings -> MediaTek BootROM.
   - `cdc_acm 3-3:1.0: ttyACM0: USB ACM device` (also usbserial_generic / option drivers registered).
   - ~1.5 s later `usb 3-2: new high-speed USB device number 25` (unknown; possibly re-enumeration).
