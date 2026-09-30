@@ -345,6 +345,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Pending: normal-boot result (does slot A still boot to the spinner?). No other partition touched. Undo: `mtk w vbmeta_a dumps/partitions/vbmeta_a.bin` (a0e8c2ab...7ce06).
 - W2 (`mtk w oem_a ~/work/stage/oem_a.modified.bin`) NOT approved; only after W1's boot test.
 
+## 2026-09-30 — W1 boot test passed
+- After the patched vbmeta_a, full power-cycle (both cables out/in, no buttons): Lenovo logo, then spinning Google colours (same as before the patch). Slot A still boots; bootloader accepted the flags=1 vbmeta (signature invalid, AVB unlocked).
+- Not proven: that verity is actually disabled; W2 (modified oem_a) is the real test.
+- Next: rule-4 disclosure for `mtk w oem_a ~/work/stage/oem_a.modified.bin` (524288000 B, sha256 edd71d4b...92f3d); awaiting explicit yes.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
