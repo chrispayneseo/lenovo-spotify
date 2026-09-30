@@ -326,6 +326,9 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Synthetic test passed (ext2 with extent/64bit/huge_file, sibling app with oemfs label). Not yet run on the real dumps.
 - No writes to the clock. Next: Chris runs the script on the Dell and pastes output; then rule-4 disclosure + explicit yes for W1 (vbmeta_a), later W2 (oem_a).
 
+## 2026-09-30 — Staging script paused at a pager
+- Chris hit "(END)" running scripts/stage_option1.sh: debugfs opened `less` because its stdout was a terminal. Told to press q; script now exports PAGER=cat. No device involved.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|

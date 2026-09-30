@@ -6,6 +6,7 @@
 #   oem_a.modified.bin    = dumps/partitions/oem_a.bin + /app/com.chris.hello/app.apk (root:root, 0755/0644, label oemfs)
 # Needs: debugfs, e2fsck (e2fsprogs), python3. Nothing here is written to the clock.
 set -euo pipefail
+export PAGER=cat   # debugfs would otherwise open `less` and wait for a keypress
 cd "$(dirname "$0")/.."
 
 STAGE="${STAGE:-$HOME/work/stage}"
