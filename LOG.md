@@ -201,6 +201,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Chris reported having only a "client secret" in Downloads (not the AVB unlock zip). Not related to the clock's unlock; advised not to paste/open it in chat or commit it. Added client_secret*, *.env, token.json patterns to .gitignore.
 - Still missing: cube_unlock_credentials_v2.zip from the XDA Smart Clock thread, plus XDA slot/boot warning text and RPMB decision.
 
+## 2026-09-30 — XDA first post (screenshot from Chris)
+- Confirms relock command with the exclamation mark: `fastboot oem at-lock-vboot!`.
+- Downloads listed: AVB Unlock tool (link "Here"), Factory partition changer (locale changer), Google kernel source (deadman96385/android_kernel_lenovo_mt8167s), stock partition dump (deadman96385/things_mt8167s_som_dump), stock fastboot firmware with warning "only flash if you have to ... downgrading may brick" . Credit: @deletescape for AVB key/firmware leak/region changer. Post last edited Sep 10, 2024.
+- Text above the relock command (unlock instructions / slot warning) not yet seen. Still waiting for it, for the zip listing + sha256, and RPMB decision. No unlock approved or run.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
