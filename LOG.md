@@ -379,6 +379,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Chris removed both cables, then powered the clock with ONLY its power adapter (no USB cable): it boots to the Hello Clock app on its own. The USB A-to-A cable is needed only for changing the clock's software (BootROM + mtkclient).
 - Consequence: every app change = BootROM entry + `mtk w oem_a <new image>` (minutes). No ADB.
 
+## 2026-09-30 — Feature planning for the Spotify display; recon #2 prepared
+- Chris wants: volume slider, device picker, nice idle clock face, dim at night (light sensor if available), swipe to lyrics and/or song video.
+- Feasibility (partly unverified): Web API player endpoints unconfirmed after Feb-2026 changes (dev mode needs Premium owner; search results don't say whether volume/devices/transfer survive) -> test with a real token first; lyrics via LRCLIB (community, no key, needs title/artist/duration ±2 s; copyright grey); Spotify Canvas/video not in public API, YouTube video on 1 GB clock doubtful; light sensor unknown.
+- Added scripts/recon2_offline.sh (read-only mounts of system_a/vendor_a/oem_a: sensor clues, WebView version, updater clues). Not yet run.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
