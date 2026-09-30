@@ -197,6 +197,10 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Chris typed `at_auth_unlock.exe cube_unlock_credentials_v2.zip` in ~/work/things_adb: `command not found` (shell error; no fastboot call). Implies the XDA download may include a Windows .exe build; advised NOT to run forum binaries — use the readable AOSP at_auth_unlock.py instead.
 - Still no rule-4 disclosure given / no yes; still waiting on: zip listing + sha256, XDA slot/boot warning text, RPMB-dump decision.
 
+## 2026-09-30 — Wrong file in Downloads
+- Chris reported having only a "client secret" in Downloads (not the AVB unlock zip). Not related to the clock's unlock; advised not to paste/open it in chat or commit it. Added client_secret*, *.env, token.json patterns to .gitignore.
+- Still missing: cube_unlock_credentials_v2.zip from the XDA Smart Clock thread, plus XDA slot/boot warning text and RPMB decision.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|

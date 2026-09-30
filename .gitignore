@@ -24,3 +24,10 @@ sp-flash/
 venv/
 __pycache__/
 .DS_Store
+
+# Credentials / secrets (never commit)
+client_secret*
+*client_secret*.json
+*.env
+.env*
+token.json
