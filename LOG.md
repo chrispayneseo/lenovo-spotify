@@ -290,6 +290,14 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Next (read-only): offline grep of init rc files in system_a for USB host/device mode and adb tcp; live `dmesg -w` capture on the Dell during a normal boot with the cable connected.
 - No writes.
 
+## 2026-09-30 — Dell dmesg review (Chris pasted a long dmesg; drive serials not logged)
+- Normal power-on sequence seen on the Dell: 0e8d:0003 (BROM, ~5 s) -> with Vol+: 0bb4:0c01 fastboot ("Android" / MediaTek); without: 0e8d:2000 "MT65xx Preloader" (~3 s, `cdc_acm ... Zero length descriptor references ... probe failed -22` then ttyACM0) -> USB disconnect -> nothing else appears.
+- In the pasted window no ADB/Android gadget device (e.g. 18d1:*) appeared after the preloader blip; unknown how long Chris watched after the last disconnect (paste ends there).
+- Reading: consistent with (a) host-mode port in normal boot or (b) ADB not enabled; cannot separate from this log. `usb2-port2: Cannot enable` warnings continue (USB3 side).
+- Also earlier: 0e8d:2001 appears during mtkclient DA sessions.
+- Next: Check 1 (offline grep of init.mt8516.usb.rc for host/otg/iddig/usb_mode/role/adb.tcp) and a filtered 5-minute dmesg watch during a normal power-on with both cables removed first.
+- No writes.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
