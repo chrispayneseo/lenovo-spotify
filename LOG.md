@@ -321,6 +321,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Added scripts/patch_vbmeta_flags.py (tested on synthetic data only: changes exactly the 4-byte flags field, refuses unless flags==0).
 - No writes to the clock.
 
+## 2026-09-30 — Option 1 staging script (tested on synthetic data only)
+- Added scripts/stage_option1.sh: copies dumps/partitions/oem_a.bin and vbmeta_a.bin to ~/work/stage (outside repo), checks inputs against dumps.sha256, patches vbmeta flags 0->1, then with debugfs (no mount) adds /app/com.chris.hello/app.apk (root:root, 0755/0644, security.selinux=u:object_r:oemfs:s0 incl. trailing NUL) to the oem copy, runs e2fsck -fn before/after, reads the APK back and compares sha256, confirms image size unchanged.
+- Synthetic test passed (ext2 with extent/64bit/huge_file, sibling app with oemfs label). Not yet run on the real dumps.
+- No writes to the clock. Next: Chris runs the script on the Dell and pastes output; then rule-4 disclosure + explicit yes for W1 (vbmeta_a), later W2 (oem_a).
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
