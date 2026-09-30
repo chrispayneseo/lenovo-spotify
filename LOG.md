@@ -335,6 +335,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - oem_a: baseline fsck clean; siblings talkback/sparrow.oem/mediashell/assistant.launcher, label u:object_r:oemfs:s0 (verified on talkback); after adding /app/com.chris.hello/app.apk: fsck clean, APK read back identical (f691dc86...5e49), size 524288000 unchanged. oem_a.modified.bin sha256 edd71d4bc802697beada06c833634b3aa68aae0c3d1e01e067653ccdfee92f3d.
 - Staged in ~/work/stage (outside repo). Nothing written to the clock. Next: rule-4 disclosure for W1 `mtk w vbmeta_a ~/work/stage/vbmeta_a.patched.bin`, awaiting explicit yes.
 
+## 2026-09-30 — W1 approved: patched vbmeta_a write
+- Chris typed: "yes, mtk w vbmeta_a ~/work/stage/vbmeta_a.patched.bin" after the rule-4 disclosure (overwrites vbmeta_a 64 KiB with the copy whose AVB header flags = 1 / HASHTREE_DISABLED; signature no longer matches; relies on unlocked bootloader; untested on this clock).
+- Expected: clock boots as before. Undo: `mtk w vbmeta_a dumps/partitions/vbmeta_a.bin` (sha256 a0e8c2ab...7ce06; also on SanDisk). Expected patched sha256 7446f2803f0834a801bbe954a9d406d8c5f923a688c26cb33b7f26eaf497e5a6.
+- To be run by Chris on the Dell; result pending. No other writes approved.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
