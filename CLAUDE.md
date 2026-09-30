@@ -88,4 +88,5 @@ Sources: untocodes/lenovo-cube-hacking `notes/USB.md`, `Flashing.md`, `AVB.md`, 
   - eMMC `FN62MB`: USER 0x1d2000000 (~7.3 GiB), Boot1 0x400000, Boot2 0x400000, RPMB 0x80000, GP1-4 = 0.
   - GPT matches fastboot's list (29 entries): proinfo, nvram, misc, kb, dkb, seccfg, para, frp, metadata, logo, lk_a/b, tee_a/b, boot_a/b, system_a/b, vbmeta_a/b, vendor_a/b, oem_bootloader_a/b, factory, factory_bootloader, oem_a/b, userdata. Total 0x1d2000000 bytes, 0xe90000 sectors. First partition (proinfo) starts at 0x5000.
   - No nvdata/persist/protect1/protect2 in the GPT. **The preloader is not in the GPT — it lives in eMMC boot1/boot2 and must be dumped separately for a complete backup.** RPMB (0x80000) also exists.
+- **Phase 2 complete (2026-09-30):** all 29 partitions + gpt/gpt_backup/hwparam + boot1/boot2 dumped and sha256-verified (dumps.sha256, 35 files), copied to a SanDisk USB and re-verified, `logo` test restore passed (write OK, read-back identical, normal boot). RPMB not dumped. See RESTORE.md.
 - Not yet captured: build fingerprint, SDK level, Google home package, Phase 3 results.

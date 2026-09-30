@@ -1,4 +1,4 @@
-# RESTORE.md — unbrick / restore procedure (DRAFT)
+# RESTORE.md — unbrick / restore procedure
 
 **Status: DRAFT. Only `mtk w logo dumps/partitions/logo.bin` has been run (2026-09-30): write OK, read-back sha256 identical. Normal-boot check after it: PENDING. Other write commands below are untested.** It is only fully trusted once that boot check is confirmed. Every command here WRITES to the device and, per CLAUDE.md rule 1, needs Chris's
 explicit "yes" for that exact command. Rule 2: never write `nvram`, `nvdata`, `persist`, `proinfo`, `protect1`,

@@ -127,6 +127,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Wrote identical bytes, so flash content unchanged. Does not prove restore of large/protected partitions (same mechanism).
 - Pending: Chris to power-cycle normally and report whether the clock still boots to the same screen. Phase 2 gate 3 "test restore" = write+verify YES, boot check pending.
 
+## 2026-09-30 — Phase 2 COMPLETE
+- Chris power-cycled normally after the logo write: boots normally to the same screen (no-Wi-Fi / cannot-connect screen). Test restore = PASS.
+- Gate 3: full dump YES; dumps.sha256 verified YES; off-folder copy (SanDisk) verified YES; test restore (logo) YES. RESTORE.md finalised with scope limits.
+- Known gaps: RPMB not dumped; only single-partition write proven; getprops not captured (ADB needs AVB unlock = write); SP Flash Tool fallback untried.
+- No further writes planned without a new explicit yes.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
