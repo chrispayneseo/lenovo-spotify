@@ -405,6 +405,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - => the read side of the display (now-playing, device list) works for a dev-mode app after the Feb-2026 changes.
 - Still untested: PUT volume, PUT transfer, pause/play, next/previous (`probe --writes`, `--transport`, `--skip`). Note: phones often reject remote volume; test volume on a speaker/computer device.
 
+## 2026-09-30 — Spotify probe --writes (Chris pasted)
+- Active device was the smartphone. PUT /me/player/volume (same value 100) -> 403 "Player command failed: Cannot control device volume" (device-level restriction; phones usually disallow remote volume — not yet evidence about app permissions).
+- PUT /me/player (transfer to the SAME device, play=false) -> 204 (endpoint allowed).
+- Reads all 200 (device list now 5 devices).
+- Next: rerun `probe --writes` with playback on a speaker/computer device to get a real volume answer; then `--transport` and `--skip`.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
