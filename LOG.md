@@ -32,6 +32,14 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Concern: USB3 cable could pass clock's UART/ID pins (5,6,8) to the Mac's SS lines; VBUS may be connected both ends.
 - Next: multimeter continuity per pin, or use USB 2.0-only A-A; do not plug into Mac until resolved. Clock still not connected.
 
+## 2026-09-30 — First connection attempt, read-only detection (reported by Chris)
+- Setup: clock's own power adapter connected; A-to-A (blue, "30V VW-1") cable via USB A-to-C adapter to MacBook Air. Clock screen dark/appears off. No button combo held yet. VBUS/pin wiring of cable+adapter still unverified (Chris proceeded anyway).
+- `system_profiler SPUSBDataType` -> no output (unexpected; should list buses) -- re-run to file to confirm.
+- `adb devices` -> empty list.
+- `fastboot devices` -> no output.
+- Result: clock not detected in default state.
+- Next: repo fastboot sequence (unplug clock power only, hold Vol+, replug power, hold ~10 s), then re-run read-only checks.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
