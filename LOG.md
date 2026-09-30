@@ -182,6 +182,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Still needed before any yes: zip listing, RPMB-dump decision, relock-command confirmation, script's ClearFactoryPersistentDigest body (lines ~378-426) and requirements (lines ~36-52).
 - No command run on the clock.
 
+## 2026-09-30 — Unlock script invoked early (no device effect)
+- Chris ran `python3 ~/work/avb/at_auth_unlock.py -v --clear_factory_digest=false ~/work/avb/cube_unlock_credentials_v2.zip` BEFORE the rule-4 disclosure / explicit yes.
+- Result: `error: path argument '.../cube_unlock_credentials_v2.zip' does not exist` (argparse error in main(), before AuthenticatedUnlock) => NO fastboot command was issued; clock unchanged. Also SyntaxWarnings (invalid escape '\.') from the old script under Python 3.12 — harmless.
+- Script facts: dependencies Python 2.7/3.2+, PyCrypto 2.5+ (pycryptodome in the mtkclient venv provides `Crypto`), fastboot in PATH. ClearFactoryPersistentDigest writes a zero-length digest for `avb.persistent_digest.factory` (`stage` + `oem at-write-persistent-digest`); docstring says it's normally cleared on unlock and "no harm"; note py2-style `out.write(str)` would fail under Python 3 (irrelevant while the flag is false).
+- Credentials zip not yet present. Still no approval given for any unlock command.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
