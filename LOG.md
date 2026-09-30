@@ -248,6 +248,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Pending: content sanity check (non-zero byte count), append to dumps.sha256, copy to SanDisk backup folder and re-verify. File may contain key material: keep local + SanDisk only (dumps/ is git-ignored).
 - Then: back into fastboot and run scripts/unlock_guarded.sh (three typed yes prompts).
 
+## 2026-09-30 — RPMB sanity + local checksums (Chris pasted)
+- rpmb.bin: 524288 bytes, 14233 non-zero bytes, 256 distinct byte values (real content).
+- Appended to dumps.sha256 (now 36 entries); local `sha256sum -c` from dumps/: 0 failures.
+- Copy to SanDisk FAILED (harmlessly): /media/chris/writable/lenovo-clock-backup-2026-09-30/ does not exist (stick unmounted/unplugged?). No partial files written. Also noted my first cp command was wrongly targeted (top-level of backup folder); corrected version given.
+- Pending: remount SanDisk, copy rpmb.bin + updated dumps.sha256 into backup folder, verify (0 failures).
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
