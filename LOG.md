@@ -107,6 +107,14 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Verify from inside dumps/: `( cd dumps && sha256sum -c ../dumps.sha256 )` -> 0 failures, all OK. (Running -c from repo root fails with "No such file" because paths are relative to dumps/ — instruction error on my side, not a dump problem.)
 - Gate 3 status: full dump = YES; dumps.sha256 verified = YES; off-folder copy = NOT YET; test restore = NOT YET.
 
+## 2026-09-30 — Phase 2: off-folder copy verified (Dell -> SanDisk)
+- Destination: SanDisk Mint live USB (sdc), ext4 partition "writable", mounted /media/chris/writable, folder lenovo-clock-backup-2026-09-30/ (chown'd to chris). Samsung T5 (sda, exFAT) was the alternative, not used (Chris chose SanDisk).
+- Copied: dumps/, dumps.sha256, logs/ via rsync + sync. Verified from inside the copied dumps/: `sha256sum -c ../dumps.sha256` -> 0 failures, all OK.
+- Caveat noted to Chris: persistence partition of a live USB; do not re-flash that stick without saving the backup.
+- Gate 3 status: full dump = YES; dumps.sha256 verified = YES; copy outside folder = YES; test restore = NOT YET.
+- Wrote RESTORE.md as a DRAFT (untested write commands). Not committed copies of dumps/keys.
+- Proposed test restore (needs explicit yes): `mtk w logo dumps/partitions/logo.bin` (identical bytes back).
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
