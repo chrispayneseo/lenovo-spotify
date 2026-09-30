@@ -22,6 +22,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - PROBLEM: `mtk --help` fails: `OSError: Unable to find libfuse` (from mfusepy, imported at startup). No device involved.
 - Next: try `brew install --cask macos-fuse-t/cask/fuse-t` (kext-less); fallback macFUSE or Linux VM.
 
+## 2026-09-30 — libfuse fixed (Mac, reported by Chris)
+- Installed cask fuse-t 1.2.7 (`brew install --cask macos-fuse-t/cask/fuse-t`, pkg installer, sudo). No kext, no extra env var needed.
+- `mtk --help` now prints usage from tools/mtkclient/venv. Tooling for Phase 1 is ready.
+- Device still NOT connected. Open question: A-to-A cable VBUS state (cut vs intact) — unanswered.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
