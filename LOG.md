@@ -353,6 +353,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 ## 2026-09-30 — Output re-pasted into shell (harmless); W2 NOT approved
 - Chris pasted the earlier vbmeta_a read-back output into the terminal: syntax errors / "command not found"; only `sha256sum /tmp/vbmeta_check.bin` executed (local read of an existing file). No device commands. This was not the approval phrase; `mtk w oem_a ~/work/stage/oem_a.modified.bin` still awaits an explicit typed yes in chat.
 
+## 2026-09-30 — W2 approved: modified oem_a write
+- Chris typed: "yes, mtk w oem_a ~/work/stage/oem_a.modified.bin" after the rule-4 disclosure (overwrites oem_a, 524288000 B, with the copy that adds /app/com.chris.hello/app.apk; fsck clean; expected sha256 edd71d4bc802697beada06c833634b3aa68aae0c3d1e01e067653ccdfee92f3d).
+- Expected: HELLO CLOCK screen (blue, yellow clock) on next boot; may need an extra minute on first boot; may not take over HOME on the first try. Risk: verity still active for oem -> boot problems. Undo: `mtk w oem_a dumps/partitions/oem_a.bin` (b75e38d8...16e73; SanDisk copy). vbmeta_a undo: `mtk w vbmeta_a dumps/partitions/vbmeta_a.bin`.
+- To be run by Chris; result pending.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
