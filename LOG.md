@@ -254,6 +254,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Copy to SanDisk FAILED (harmlessly): /media/chris/writable/lenovo-clock-backup-2026-09-30/ does not exist (stick unmounted/unplugged?). No partial files written. Also noted my first cp command was wrongly targeted (top-level of backup folder); corrected version given.
 - Pending: remount SanDisk, copy rpmb.bin + updated dumps.sha256 into backup folder, verify (0 failures).
 
+## 2026-09-30 — Backup complete incl. RPMB (Chris pasted)
+- SanDisk was briefly unmounted during the first copy attempt; remounted (/media/chris/writable, backup folder lenovo-clock-backup-2026-09-30 present, 7.3 GB).
+- Copied rpmb.bin + updated dumps.sha256 (36 entries) to SanDisk; `sha256sum -c` there: 0 failures, rpmb.bin OK.
+- Backups now: dumps/ on the Dell and the SanDisk copy; both verified. All prerequisites for the guarded unlock are met. Next: clock into fastboot, run scripts/unlock_guarded.sh (typed `continue`, then `yes` x3). Nothing run on the clock for the unlock yet.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
