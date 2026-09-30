@@ -365,6 +365,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Next: Chris taps Hello Clock -> Just once; reports screen; then Always after a reboot. Undo: `mtk w oem_a dumps/partitions/oem_a.bin`, vbmeta_a: `mtk w vbmeta_a dumps/partitions/vbmeta_a.bin` (each needs explicit yes).
 - Phase 3 results table (from the hack plan), partial: adb install — n/a (installed via oem image); app visible to package manager — YES; HOME chooser lists app — YES; drawing full screen — pending; survives reboot — pending.
 
+## 2026-09-30 — PHASE 3 GATE MET: hello app runs full screen
+- Chris tapped Hello Clock (Just once): the app runs — blue screen, live clock showing 00:01:42 (device time of day; no network so not synced), ticking.
+- Route used (no ADB, no cable mod): AVB unlock + slot A, vbmeta_a flags=1 (verity off), oem_a modified to add /app/com.chris.hello/app.apk (label oemfs) via mtkclient.
+- Next: choose Always after a reboot and confirm it starts straight into the app; then plan network (Wi-Fi from our own app via WifiManager, OTA risk on gb-stable-channel) and the Spotify app (Phase 5).
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
