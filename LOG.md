@@ -175,6 +175,13 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Prep (read-only): obtain at_auth_unlock.py and cube_unlock_credentials_v2.zip locally (not in repo), read the script, list its exact fastboot commands; decide on RPMB dump first (`mtk da rpmb r` needs explicit yes; recommended).
 - Rule-4 disclosure + explicit yes required for EACH `fastboot oem` command the script issues.
 
+## 2026-09-30 — at_auth_unlock.py read (AOSP master, pasted by Chris)
+- Unlock flow (AuthenticatedUnlock): `fastboot oem at-get-vboot-unlock-challenge` -> `fastboot get_staged <challenge>` -> local signing with PIK cert/PUK cert/PUK key from the zip -> `fastboot stage <credential>` -> `fastboot oem at-unlock-vboot` -> `fastboot getvar at-vboot-state` (success if avb-locked=0).
+- **`--clear_factory_digest` defaults to TRUE**: after a successful unlock the script also runs ClearFactoryPersistentDigest: `fastboot stage <digest_data>` + `fastboot oem at-write-persistent-digest`. The repo's documented command (no flags) therefore does BOTH. Not needed unless we edit `factory`; original digest unknown so not known to be undoable.
+- Plan: pass `--clear_factory_digest=false` and `-v` (prints every fastboot command). Also implies `factory` is verified via a persistent digest, so editing factory.prop (Option B) would need it cleared anyway.
+- Still needed before any yes: zip listing, RPMB-dump decision, relock-command confirmation, script's ClearFactoryPersistentDigest body (lines ~378-426) and requirements (lines ~36-52).
+- No command run on the clock.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|

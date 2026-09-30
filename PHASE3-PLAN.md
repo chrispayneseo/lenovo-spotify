@@ -56,7 +56,7 @@ git-ignored (`*.apk` is not ignored yet — add before committing anything).
 ### Option A — AVB unlock (what the repo documents)
 - Needs `cube_unlock_credentials_v2.zip` (from the XDA thread, which this session cannot reach). Treat as secret key
   material: never commit (`.gitignore` already has `cube_unlock_credentials*` and `*.zip`).
-- Commands: `python at_auth_unlock.py cube_unlock_credentials_v2.zip` in fastboot. The script issues `fastboot oem ...`
+- Commands: `python at_auth_unlock.py cube_unlock_credentials_v2.zip` in fastboot. **WARNING (read from the script): with no flags it ALSO clears the factory persistent digest (`stage` + `oem at-write-persistent-digest`). Use `--clear_factory_digest=false` unless we deliberately want that.** The script issues `fastboot oem ...`
   and `fastboot stage/get_staged` commands (from memory of AOSP's script: `oem at-get-vboot-unlock-challenge`,
   `get_staged`, `stage`, `oem at-unlock-vboot`). I could not fetch the script (googlesource is blocked). **Chris must
   read the script locally and I'll list its exact commands before any yes; each `fastboot oem` needs its own yes.**
