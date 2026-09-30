@@ -82,4 +82,10 @@ Sources: untocodes/lenovo-cube-hacking `notes/USB.md`, `Flashing.md`, `AVB.md`, 
   - Single: userdata 0x13fe56e00 (~5.3 GB, ext4), factory 0x2000000, factory_bootloader 0x1000000, logo 0x800000, metadata 0x2000000, nvram 0x500000, proinfo 0x300000, preloader 0x40000, seccfg 0x40000, dkb 0x200000, kb 0x200000, frp 0x100000, misc 0x100000, para 0x80000.
   - No `protect1`, `protect2`, `nvdata` or `persist` entries in the fastboot list (may still exist in the GPT; check with `mtk printgpt`).
   - Protected per CLAUDE.md rule 2 (never write/erase/restore): nvram, proinfo, seccfg, preloader, lk (lk_a/lk_b).
-- Not yet captured: build fingerprint, SDK level, full GPT via mtk printgpt, Google home package, Phase 3 results.
+- **`mtk printgpt` (2026-09-30, Dell/Linux; read-only; raw copy logs/mtk-printgpt.txt on the Dell, contains ME_ID + eMMC CID — keep off GitHub):**
+  - SoC MT8167/MT8516/MT8362, HW code 0x8167. Entered BROM mode via Vol+ held while adding power (mtkclient already waiting).
+  - Target config 0xe5: **SBC enabled, DAA enabled, SLA disabled**, SWJTAG enabled, mem read/write auth True, cmd 0xC8 blocked. Device "protected"; mtkclient bypassed it with the **Kamakiri** exploit (payload mt8167_payload.bin) and patched DA1/DA2 in RAM (RAM only). `--auth` file not needed.
+  - eMMC `FN62MB`: USER 0x1d2000000 (~7.3 GiB), Boot1 0x400000, Boot2 0x400000, RPMB 0x80000, GP1-4 = 0.
+  - GPT matches fastboot's list (29 entries): proinfo, nvram, misc, kb, dkb, seccfg, para, frp, metadata, logo, lk_a/b, tee_a/b, boot_a/b, system_a/b, vbmeta_a/b, vendor_a/b, oem_bootloader_a/b, factory, factory_bootloader, oem_a/b, userdata. Total 0x1d2000000 bytes, 0xe90000 sectors. First partition (proinfo) starts at 0x5000.
+  - No nvdata/persist/protect1/protect2 in the GPT. **The preloader is not in the GPT — it lives in eMMC boot1/boot2 and must be dumped separately for a complete backup.** RPMB (0x80000) also exists.
+- Not yet captured: build fingerprint, SDK level, Google home package, Phase 3 results.

@@ -77,6 +77,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Upstream udev rules cloned to ~/mtkclient-src (outside repo): 50-android.rules (747 lines, skip), 51-edl.rules (Qualcomm/LG/Sierra, skip), 52-mtk.rules (0e8d etc., MODE=0666).
 - Plan: install only `SUBSYSTEM=="usb", ATTR{idVendor}=="0e8d", TAG+="uaccess"` as /etc/udev/rules.d/52-mtk.rules. Then read-only `mtk printgpt` after Chris says yes.
 
+## 2026-09-30 — `mtk printgpt` SUCCESS (Dell; pasted by Chris)
+- Command: `mtk printgpt 2>&1 | tee logs/mtk-printgpt.txt` (read-only per rule 5). Clock entered BROM via Vol+ while adding power; Kamakiri exploit + DA load in RAM succeeded; GPT printed.
+- SBC on, DAA on, SLA off; eMMC FN62MB; USER 7.3 GiB; boot1/boot2 4 MiB each; RPMB 512 KiB. Full details in CLAUDE.md Findings (ME_ID/CID withheld).
+- No write/erase/flash run. Clock remains in DA mode until power is unplugged.
+- Next (Phase 2): full dump — check `mtk r --help` / `mtk rl --help` first; include boot1/boot2 (preloader) and consider RPMB; need ~8 GB free on Dell + off-folder copy + sha256.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
