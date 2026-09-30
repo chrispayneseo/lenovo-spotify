@@ -243,6 +243,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Chris typed: "yes, mtk da rpmb r" for `cd ~/lenovo-spotify/dumps && mtk da rpmb r 2>&1 | tee ../logs/mtk-rpmb.txt` (rule 1: `da`; read-only in effect, RAM-only helper, writes nothing persistent; nothing to undo).
 - To be executed by Chris on the Dell (mtkclient started first, then Vol+ while adding power). Expected output dumps/rpmb.bin = 524288 bytes. Result: pending. If it succeeds: sha256 into dumps.sha256 and copy to SanDisk.
 
+## 2026-09-30 — RPMB dumped (Chris pasted)
+- `mtk da rpmb r` (approved) -> dumps/rpmb.bin, 524288 bytes (0x80000), sha256 2dbea8735d2abf73a8df49431bf80e9244865fdc185f244e50f7a4b3cdc0ad82. Log ends "XFlashExt - Done reading rpmb to rpmb.bin". Read at 18.89 KB/s.
+- Pending: content sanity check (non-zero byte count), append to dumps.sha256, copy to SanDisk backup folder and re-verify. File may contain key material: keep local + SanDisk only (dumps/ is git-ignored).
+- Then: back into fastboot and run scripts/unlock_guarded.sh (three typed yes prompts).
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
