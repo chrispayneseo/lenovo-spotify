@@ -89,6 +89,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Added scripts/check_dump.py (compares dump file sizes to GPT lengths).
 - Remaining: verify sizes, boot1/boot2 (preloader) dumps, sha256 -> dumps.sha256, off-folder copy, test restore (WRITE — needs explicit yes), RESTORE.md.
 
+## 2026-09-30 — Phase 2 Run 1 verified (Dell)
+- `python3 scripts/check_dump.py dumps/partitions` -> 29/29 partitions OK (every file matches GPT length; userdata 5366967808 bytes).
+- Extra files written by mtkclient (keep): .state, gpt, gpt_backup, hwparam.
+- Size check only; content integrity to be covered by sha256 (and optionally a second read).
+- Next: boot1 + boot2 dumps (each needs mtkclient started first, then Vol+ while adding power), then sha256, off-folder copy, test restore (WRITE, explicit yes).
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
