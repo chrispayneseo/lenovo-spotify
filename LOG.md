@@ -139,6 +139,10 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - XDA + googlesource blocked from cloud session; at_auth_unlock.py commands not verified (Chris to read the script locally before any yes).
 - No commands run on the clock.
 
+## 2026-09-30 — Phase 3 Step 1 started (offline analysis)
+- Added scripts/step1_offline.sh (read-only loop mounts of system_a, vendor_a, oem_a, factory from dumps/; prints props/apps/WebView; optional avbtool; ends with dumps.sha256 recheck). Output -> logs/step1-offline.txt on the Dell. No device access.
+- Result: pending (Chris to run and paste).
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
