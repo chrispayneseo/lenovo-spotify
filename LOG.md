@@ -95,6 +95,13 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Size check only; content integrity to be covered by sha256 (and optionally a second read).
 - Next: boot1 + boot2 dumps (each needs mtkclient started first, then Vol+ while adding power), then sha256, off-folder copy, test restore (WRITE, explicit yes).
 
+## 2026-09-30 — Phase 2: boot1/boot2 dumped (Dell)
+- `mtk r preloader dumps/boot1_preloader.bin --parttype boot1` and `... dumps/boot2.bin --parttype boot2` (read-only). Second command ran without re-entering BROM (mtkclient kept the session).
+- Both files 4194304 bytes (= eMMC Boot1/Boot2 size 0x400000). Logs in logs/ (contain ME_ID + CID; not committed).
+- RPMB (0x80000) not dumped: `mtk da rpmb r` counts as `da` under rule 1 (needs explicit yes) and RPMB isn't restorable without keys. Skipped for now.
+- Dump set: dumps/partitions/ (29 partitions + gpt, gpt_backup, hwparam, .state), dumps/boot1_preloader.bin, dumps/boot2.bin.
+- Next: sha256 -> dumps.sha256 (repo root, git-ignored) + `sha256sum -c`, off-folder copy (verified), test restore (WRITE: explicit yes, non-critical partition only), RESTORE.md.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
