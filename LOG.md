@@ -232,6 +232,13 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Tested only with stub fastboot/unlock scripts (no device): aborts on no device, wrong answers, passes full confirmed path. Fixed a prompt bug (fd 3) found in testing.
 - No unlock has been run on the clock.
 
+## 2026-09-30 — unlock_guarded.sh --check on the clock (read-only; Chris pasted)
+- Pre-flight OK: creds zip hash matches, local credential load OK under Python 3.12, exactly one device in fastboot.
+- getvar: current-slot b; slot-successful a=yes b=yes; slot-retry-count a=0 b=0; unlocked: no.
+- at-vboot-state: bootloader-locked 1, avb-locked 1, avb-perm-attr-set 1, avb-unlock-disabled 0 (unlock not disabled), avb-min-versions 0:1,4096:1,4097:1.
+- Nothing written. Log on the Dell: logs/unlock-guarded-20260930-163600.txt (contains serial; not committed).
+- Open: RPMB dump decision; then real run (3 typed yes prompts) with the clock back in fastboot.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
