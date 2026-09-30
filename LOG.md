@@ -393,6 +393,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Next candidates: (a) Hello Clock v2 listing sensors/light/brightness/touch/WebView info (needs another oem_a write: explicit yes), (b) Spotify API endpoint test on the Dell with a developer app, (c) update-blocking plan.
 - No writes.
 
+## 2026-09-30 — Chris: "go ahead with 1 2 3" (diag app, Spotify probe, update plan)
+1. Hello Clock v2 diagnostic app: apps/diag (package com.chris.hello, versionCode 2, same debug key as v1: cert sha256 3a37ca0d...88a8), dist/diag.apk sha256 ad6ef379f198f2df212be58fe0085b529b6870d9561b67934e9006fe3d4beb1e. Shows build/props (verifiedbootstate, veritymode, slot suffix, init.svc.update_engine/adbd...), all sensors + live light lux, display, memory, WebView package, network state, update/GMS package list, touch test, Dim/Bright/Auto brightness buttons. Needs an oem_a write (W3) — NOT yet staged on the Dell or approved.
+2. Spotify probe: scripts/spotify_probe.py + SPOTIFY-SETUP.md (PKCE, loopback redirect http://127.0.0.1:8888/callback, tokens in ~/work/spotify, read-only probe by default, write probes ask yes). Unit-tested PKCE (RFC 7636 vector) and callback server; cannot reach Spotify from the cloud.
+3. Updates: scripts/recon3_updates.sh (read-only) + UPDATE-BLOCKING-PLAN.md draft (options A-D; leaning A: disable update_engine in system_a).
+- No writes to the clock.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
