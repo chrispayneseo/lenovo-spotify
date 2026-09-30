@@ -170,6 +170,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - New idea (Option C, unverified): pre-seed ADB state offline in userdata (adb_enabled=1, our adb pubkey in /data/misc/adb/adb_keys, maybe persist.sys.usb.config=adb), written back via BootROM; no AVB unlock. Needs read-only inspection of userdata.bin first (Step 1c) and SELinux labels.
 - No device access.
 
+## 2026-09-30 — Decision: Option A (AVB unlock) chosen by Chris
+- Chris chose Option A over C. No unlock command run. Rule 3 satisfied (Phase 2 complete).
+- Prep (read-only): obtain at_auth_unlock.py and cube_unlock_credentials_v2.zip locally (not in repo), read the script, list its exact fastboot commands; decide on RPMB dump first (`mtk da rpmb r` needs explicit yes; recommended).
+- Rule-4 disclosure + explicit yes required for EACH `fastboot oem` command the script issues.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
