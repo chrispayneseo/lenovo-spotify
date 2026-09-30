@@ -73,4 +73,13 @@ Sources: untocodes/lenovo-cube-hacking `notes/USB.md`, `Flashing.md`, `AVB.md`, 
 - Kernel warned `usb2-port2: Cannot enable. Maybe the USB cable is bad?` on the USB 3.0 side; USB 2.0 path (bus 3) works.
 - macOS 26 (Darwin 25.6): use `system_profiler SPUSBHostDataType`; `SPUSBDataType` prints nothing. mtkclient on the Mac needs fuse-t (installed) to import.
 - **Fastboot USB ID: `0bb4:0c01`** (generic Android fastboot), `fastboot devices` lists it. Reached via Vol+ held while adding power, held until commands were run (watcher loop); the clock does not stay in USB mode after the button is released.
-- Not yet captured: build fingerprint, SDK level, partition table, Google home package, Phase 3 results.
+- **`fastboot getvar all` (2026-09-30, raw copy at logs/fastboot-getvar-all.txt on the Dell; serial and at-attest-uuid withheld):**
+  - product `mt8167s`, variant `mt8167s_som`, kernel `lk`, version 0.5, bootloader `28a9690f0a13`, preloader `00`.
+  - `unlocked: no`, `secure: yes`, `warranty: yes`. AVB unlock needed before any flash.
+  - A/B slots: `slot-count 2`, `current-slot b`; both slots successful, retry-count 0, not unbootable.
+  - `max-download-size 0x6000000` (96 MiB), erase-block 0x80000, logical block 0x200.
+  - Partitions (size): a/b pairs: system 0x20000000 (512 MiB, ext4), vendor 0x4000000 (64 MiB, ext4), boot 0x2000000 (32 MiB), oem 0x1f400000 (~500 MiB), oem_bootloader 0x400000, tee 0x500000, lk 0x60000, vbmeta 0x10000 (64 KiB).
+  - Single: userdata 0x13fe56e00 (~5.3 GB, ext4), factory 0x2000000, factory_bootloader 0x1000000, logo 0x800000, metadata 0x2000000, nvram 0x500000, proinfo 0x300000, preloader 0x40000, seccfg 0x40000, dkb 0x200000, kb 0x200000, frp 0x100000, misc 0x100000, para 0x80000.
+  - No `protect1`, `protect2`, `nvdata` or `persist` entries in the fastboot list (may still exist in the GPT; check with `mtk printgpt`).
+  - Protected per CLAUDE.md rule 2 (never write/erase/restore): nvram, proinfo, seccfg, preloader, lk (lk_a/lk_b).
+- Not yet captured: build fingerprint, SDK level, full GPT via mtk printgpt, Google home package, Phase 3 results.

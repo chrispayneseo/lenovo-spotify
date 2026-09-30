@@ -65,6 +65,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Phase 1 gate partly met: `fastboot devices` lists the clock. Remaining: `fastboot getvar all` saved to logs/, and getprops (needs ADB, not available on stock).
 - Nothing written. No flash/unlock/oem/p2u commands run.
 
+## 2026-09-30 — fastboot getvar all (Dell, pasted by Chris)
+- Command: `fastboot getvar all 2>&1 | tee logs/fastboot-getvar-all.txt` (read-only). Output on Dell only (contains serial). Summary in CLAUDE.md Findings.
+- Key: mt8167s_som, lk, unlocked: no, secure: yes, A/B (current slot b), 2x system 512 MiB, userdata ~5.3 GB.
+- Phase 1 gate: fastboot devices lists clock = MET; getvar all saved = MET; getprops = NOT YET (ADB not available on stock build).
+- No write commands run.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
