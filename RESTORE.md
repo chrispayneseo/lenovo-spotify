@@ -1,8 +1,11 @@
 # RESTORE.md — unbrick / restore procedure
 
-**Status: DRAFT. Only `mtk w logo dumps/partitions/logo.bin` has been run (2026-09-30): write OK, read-back sha256 identical. Normal-boot check after it: PENDING. Other write commands below are untested.** It is only fully trusted once that boot check is confirmed. Every command here WRITES to the device and, per CLAUDE.md rule 1, needs Chris's
-explicit "yes" for that exact command. Rule 2: never write `nvram`, `nvdata`, `persist`, `proinfo`, `protect1`,
-`protect2`, `seccfg`, `preloader` or `lk` unless Chris asks for that partition by name.
+**Status (2026-09-30): single-partition restore PROVEN.** `mtk w logo dumps/partitions/logo.bin` wrote OK, the read-back sha256 was identical, and the clock booted normally afterwards.
+**Still untested:** writing boot1/boot2/preloader, lk, seccfg or other protected partitions, `mtk wl`, and the SP Flash Tool fallback. RPMB was not dumped.
+
+Every command here WRITES to the device and, per CLAUDE.md rule 1, needs Chris's explicit "yes" for that exact command.
+Rule 2: never write `nvram`, `nvdata`, `persist`, `proinfo`, `protect1`, `protect2`, `seccfg`, `preloader` or `lk`
+unless Chris asks for that partition by name.
 
 ## Backups (verified 2026-09-30)
 - Dell: `~/lenovo-spotify/dumps/` + `dumps.sha256` (35 files, sha256 verified).
