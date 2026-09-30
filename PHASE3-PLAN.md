@@ -60,6 +60,7 @@ git-ignored (`*.apk` is not ignored yet — add before committing anything).
   and `fastboot stage/get_staged` commands (from memory of AOSP's script: `oem at-get-vboot-unlock-challenge`,
   `get_staged`, `stage`, `oem at-unlock-vboot`). I could not fetch the script (googlesource is blocked). **Chris must
   read the script locally and I'll list its exact commands before any yes; each `fastboot oem` needs its own yes.**
+- **Slots (from the XDA bundle's .bat files): unlocked device is meant to run slot A. Author's sequence = unlock, `fastboot set_active a`, `fastboot reboot`; relock = `fastboot oem at-lock-vboot!`, `fastboot set_active b`, `fastboot reboot`. Our clock currently runs slot B.**
 - Change: persistent AVB lock state, possibly other ATX state; unlocks commonly wipe userdata (unverified here).
 - Undo: `fastboot oem at-lock-vboot!` (the `!` is confirmed in the XDA first post); NOT proven to restore the prior state, and RPMB-held state is not in our
   backups. Userdata would be restorable from `dumps/partitions/userdata.bin` via BootROM.

@@ -212,6 +212,15 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Bundle name suggests unlock + factory.img: possible second write to `factory`; to be determined from Unlock_batch.bat.
 - Next: read the .bat files (unzip -p), extract only the nested credentials zip + factory.img, list/hash, compare factory.img with our dumped factory.bin. No device interaction; no unlock approved.
 
+## 2026-09-30 — Bundle batch files read (Chris pasted)
+- Unlock_batch.bat: `adb reboot bootloader` -> wait -> `at_auth_unlock.exe cube_unlock_credentials_v2.zip` (default clears factory digest) -> wait -> `fastboot set_active a` -> `fastboot reboot`.
+- Lock_batch.bat: `adb reboot bootloader` -> wait -> `fastboot oem at-lock-vboot!` -> wait -> `fastboot set_active b` -> `fastboot reboot`.
+- => matches XDA warning: unlocked device is meant to run SLOT A; our clock's current slot is B. bundle's factory.img is not used by either .bat.
+- Nested credentials zip (extracted to ~/work/avb/extracted/, outside repo): puk_v2.pem, puk_certificate_v2.bin, pik_certificate_v1.bin; sha256 c8b80e702323edac72b49910646f053f9d74738b272d88e3ccf6a9decaaf50cf.
+- Bundle factory.img sha256 f4406da1bcefffeacad0a30983bf7ac30f99357679cd543d9713b7c8b2700b8a differs from our dumped factory.bin (9d333a63...a8cd0b); not compared further.
+- Slot A facts from our dump: OIMJ.201212.001 build, getvar earlier: slot-successful a=yes, b=yes, retry-count 0 both, current-slot b.
+- No unlock approved/run. Next: local-only Python dry run of credential loading, then rule-4 disclosure with per-command yes.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
