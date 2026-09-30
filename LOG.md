@@ -115,6 +115,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Wrote RESTORE.md as a DRAFT (untested write commands). Not committed copies of dumps/keys.
 - Proposed test restore (needs explicit yes): `mtk w logo dumps/partitions/logo.bin` (identical bytes back).
 
+## 2026-09-30 — Test restore authorised (Phase 2 gate)
+- Chris typed: "yes, mtk w logo dumps/partitions/logo.bin" (exact command per rule 1/4). Partition: logo (8 MiB, not protected). Source file = our own dump (identical bytes).
+- Undo: re-run same command (source is the original dump); backups: dumps/partitions/logo.bin and SanDisk copy.
+- To be executed by Chris on the Dell (Claude has no device access). Result: pending — record write output, hash of read-back vs dump, and boot behaviour.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
