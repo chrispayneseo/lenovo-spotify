@@ -154,6 +154,15 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Lead: `ThingsAdbEnabler` priv-app is the likely component gating ADB (repo: Util.isDeviceAvbUnlocked). Reading it (read-only) should tell whether Option B (ro.debuggable) can enable ADB.
 - avbtool not installed.
 
+## 2026-09-30 — Phase 3 Step 1b results (props from system_a, Dell; Chris pasted)
+- From system_a (slot a image; current slot on device is b — not compared): ro.build.version.sdk=27, release 8.1.0, type=user, tags=release-keys.
+- ro.build.fingerprint=Things/iot_mt8167s_som/mt8167s_som:8.1.0/OIMJ.201212.001/7030234:user/release-keys
+- ro.product.model/name=iot_mt8167s_som, ro.product.device=mt8167s_som.
+- ro.secure=1, ro.adb.secure=1, ro.debuggable=0 (locked-down user build).
+- Closes the Phase 1 getprops gap (read from the image, not over ADB).
+- ThingsAdbEnabler: priv-app with ThingsAdbEnabler.apk (12,633 bytes) + oat/arm/*.odex,*.vdex. Copied to ~/work/things_adb (outside repo, not committed).
+- Dump integrity after: 0.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
