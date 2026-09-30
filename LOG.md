@@ -315,6 +315,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Wrote OPTION1-PLAN.md (steps A-F). Step A = read-only recon: avbtool info_image on vbmeta_a/oem_a/system_a/vendor_a, read-only mount of oem_a listing + xattrs, aapt read of HOME intent filters (assistant launcher, IoTLauncher).
 - No writes yet. Write step (mtk w oem_a <modified>) needs its own explicit yes.
 
+## 2026-09-30 — Option 1 Step A results + hello APK built (cloud)
+- avbtool info_image (Chris pasted): see OPTION1-PLAN.md "Step A results". Key: vbmeta_a flags 0; hashtree descriptors for oem/system/vendor; oem_a has no own footer; HOME = com.android.iotlauncher (priority -998/-996); assistant launcher declares IOT_LAUNCHER; /oem files labelled oemfs.
+- Cloud sandbox cannot reach dl.google.com/maven.google.com, but the Ubuntu archive works: installed aapt, dalvik-exchange, apksigner, zipalign, android-sdk-platform-23 and built apps/hello -> apps/hello/dist/hello.apk (12,625 B, sha256 f691dc86af29328b32ccb729a1e67dffbc952a72d4eb04d3ae317d01d0df5e49, debug-signed v1+v2). aapt dump badging/xmltree verified package com.chris.hello, sdk 27, three intent filters. NOT installed/run anywhere yet.
+- Added scripts/patch_vbmeta_flags.py (tested on synthetic data only: changes exactly the 4-byte flags field, refuses unless flags==0).
+- No writes to the clock.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|

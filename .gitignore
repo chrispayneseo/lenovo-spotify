@@ -31,3 +31,6 @@ client_secret*
 *.env
 .env*
 token.json
+
+# hello app build outputs (contains a throwaway debug keystore)
+apps/hello/build/
