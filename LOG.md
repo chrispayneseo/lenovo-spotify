@@ -259,6 +259,17 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Copied rpmb.bin + updated dumps.sha256 (36 entries) to SanDisk; `sha256sum -c` there: 0 failures, rpmb.bin OK.
 - Backups now: dumps/ on the Dell and the SanDisk copy; both verified. All prerequisites for the guarded unlock are met. Next: clock into fastboot, run scripts/unlock_guarded.sh (typed `continue`, then `yes` x3). Nothing run on the clock for the unlock yet.
 
+## 2026-09-30 — AVB UNLOCK DONE (scripts/unlock_guarded.sh; Chris typed yes x3; output pasted)
+- Pre-flight as before (current-slot b, both slots successful/0 retries, avb-locked 1, avb-unlock-disabled 0, avb-min-versions 0:1,4096:1,4097:1).
+- Step 1 (yes): `python3 at_auth_unlock.py -s <serial> -v --clear_factory_digest=false <creds>` -> `oem at-get-vboot-unlock-challenge` OKAY, `get_staged` OKAY, credentials matched product id hash (511d37b1...17c0), `stage` OKAY, `oem at-unlock-vboot` OKAY (0.275s), getvar => avb-locked: 0 ("Device successfully AVB unlocked"), exit code 0.
+- State after: bootloader-locked 1 (unchanged), avb-locked 0, avb-perm-attr-set 1, avb-unlock-disabled 0, avb-min-versions 4096:0,4097:0 (rollback indexes reset; the 0:1 entry is gone; relock may not restore).
+- Step 2 (yes): `fastboot set_active a` OKAY -> current-slot a.
+- Step 3 (yes): `fastboot reboot` OKAY.
+- Factory persistent digest NOT cleared (flag false). No userdata wipe reported by the tool (not verified).
+- Verbose output printed the device serial (kept out of repo); wrapper note updated.
+- Result of reboot: pending (lsusb + adb devices).
+- Undo: `fastboot oem at-lock-vboot!` then `fastboot set_active b` then `fastboot reboot`.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|

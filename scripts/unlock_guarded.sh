@@ -64,7 +64,7 @@ devs=$(timeout 15 fastboot devices 2>&1 | grep -w fastboot || true)
 n=$(printf '%s\n' "$devs" | grep -c . || true)
 [ "$n" = 1 ] || die "need exactly ONE device in fastboot, found $n. Put the clock in fastboot first (Vol+ while adding power)."
 SERIAL=$(printf '%s\n' "$devs" | awk '{print $1}')
-echo "fastboot device found (serial withheld in this message)"
+echo "fastboot device found (note: -v output later prints the serial; do not share this log)"
 fb() { fastboot -s "$SERIAL" "$@" 2>&1; }
 
 echo; echo "-- read-only state"
@@ -82,9 +82,9 @@ if [ "$CHECK_ONLY" = 1 ]; then
 fi
 
 echo
-echo "NOTE: RPMB has NOT been dumped (mtk da rpmb r needs its own yes). Relock does not provably restore"
-echo "state held there. Everything else is backed up: dumps/ + SanDisk copy, sha256 verified."
-read -r -u 3 -p "Type exactly 'continue' to go on without an RPMB dump: " c
+echo "NOTE: make sure dumps/rpmb.bin exists and is verified (mtk da rpmb r needs its own yes). Relock does not"
+echo "provably restore state held there or the avb-min-versions rollback indexes."
+read -r -u 3 -p "Type exactly 'continue' to go on: " c
 [ "$c" = "continue" ] || die "stopped before any write"
 
 # ---- write steps, each confirmed ---------------------------------------------
