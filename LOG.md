@@ -311,6 +311,10 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Recommended: Option 1 first (read-only inspection of oem_a before any write); Option 3 as fallback. All writes need explicit yes; backups cover every partition incl. RPMB.
 - Awaiting Chris's choice. No writes.
 
+## 2026-09-30 — Chris chose Option 1 (offline firmware edit, no ADB)
+- Wrote OPTION1-PLAN.md (steps A-F). Step A = read-only recon: avbtool info_image on vbmeta_a/oem_a/system_a/vendor_a, read-only mount of oem_a listing + xattrs, aapt read of HOME intent filters (assistant launcher, IoTLauncher).
+- No writes yet. Write step (mtk w oem_a <modified>) needs its own explicit yes.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
