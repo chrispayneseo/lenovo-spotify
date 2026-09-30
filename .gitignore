@@ -1,0 +1,26 @@
+# Never commit dumps, firmware, keys
+dumps/*
+logs/*
+!dumps/.gitkeep
+!logs/.gitkeep
+tools/mtkclient/
+*.bin
+*.img
+*.img.*
+*.scatter
+*.zip
+*.pem
+*.key
+*.pk8
+*.x509.pem
+*.avbpubkey
+*.vbmeta
+cube_unlock_credentials*
+dumps.sha256
+firmware/
+spflash/
+sp-flash/
+.venv/
+venv/
+__pycache__/
+.DS_Store

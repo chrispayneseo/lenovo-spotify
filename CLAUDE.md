@@ -1,0 +1,71 @@
+# Lenovo Smart Clock (Gen 1) → Spotify display
+
+Hacking a Lenovo Smart Clock **Gen 1 (CD-24501F)** so it boots into a custom Spotify now-playing/controls app instead of Google's UI. Owner: Chris. Host: macOS (Apple Silicon/Intel — check with `uname -m`).
+
+Full plan (source of truth for phases): https://claude.ai/code/artifact/d0a449db-c1a6-4715-b1ac-716478d40e63
+
+## Device facts
+- SoC MediaTek MT8167S, Android Things (expected Android 8.1 / API 27 — confirm via `getprop`)
+- 4" 800×480 touchscreen; ~1GB RAM / ~8GB storage (unconfirmed)
+- No hidden USB-C. Data access is expected via the **rear USB-A port** using a **USB A-to-A cable** (see repo USB pinout notes). Likely needs a specific boot mode.
+- Leaked AVB keys, firmware, patched LK, working ADB/fastboot, SP Flash Tool + BootROM exploit: https://github.com/untocodes/lenovo-cube-hacking
+- XDA: https://xdaforums.com/t/lenovo-smart-clock-bootloader-avb-unlock-firmware-region-changer-kernel-source.4130295/
+
+## SAFETY RULES — non-negotiable
+1. **Never run any command that writes to the device without Chris typing an explicit "yes" for that exact command.** This includes: `fastboot flash|erase|format|oem|flashing`, `fastboot boot`, `mtk w|wl|wf|e|es|da`, any mtkclient write/erase, SP Flash Tool download/format, `adb shell dd of=`, `pm uninstall`/`pm disable*` on system packages, `setprop persist.*`, `reboot` into modes that auto-flash.
+2. **Never write, erase or restore `nvram`, `nvdata`, `persist`, `proinfo`, `protect1`, `protect2`, `seccfg`, `preloader` or `lk`** unless Chris explicitly asks for that partition by name.
+3. **No flashing until Phase 2 is complete:** full dump exists, `dumps.sha256` verified, copy exists outside this folder, and one test restore of a non-critical partition succeeded.
+4. Before any write, state: the exact command, what partition/state changes, how to undo it, and which backup file restores it.
+5. Read-only commands (`getprop`, `fastboot getvar`, `adb shell ls/cat`, `mtk printgpt`, `mtk r`/`rl` reads) are fine without asking.
+6. If the device behaves unexpectedly (disconnects, bootloops, unknown mode) — stop and report; don't retry writes.
+
+## Working conventions
+- Physical actions (plugging in, holding buttons, reading the screen) → ask Chris and wait.
+- Log everything: append each session's commands + key output to `LOG.md` (dated). Save raw outputs under `logs/`.
+- Dumps live in `dumps/` (git-ignored). Never commit firmware, keys or dumps.
+- Record device facts discovered into the "Findings" section below.
+- Prefer Homebrew/pip installs; mtkclient needs `libusb` (`brew install libusb`) and runs from its own venv in `tools/mtkclient`.
+- If a tool needs Linux and won't work on macOS, say so and propose options (Linux VM with USB passthrough, spare laptop) rather than hacking around it.
+
+## Phases (gates must pass before moving on)
+1. **USB access** — `adb devices` and/or `fastboot devices` list the clock; `fastboot getvar all` + getprops saved.
+2. **Backup + unbrick proven** — full mtkclient dump, checksums, off-folder copy, test restore of a non-critical partition, `RESTORE.md` written.
+3. **Custom APK test** — hello-world APK (minSdk/targetSdk 27, HOME + IOT_LAUNCHER intent filters) installs and shows full screen; try `cmd package set-home-activity`; fill results table in `LOG.md`.
+4. **Replace home UI** (only if 3 blocked) — root/debuggable boot, or modified system image re-signed with leaked AVB keys + rebuilt vbmeta.
+5. **Spotify app** — native Kotlin app, PKCE auth, polls `/me/player`, controls, idle clock face. (May be built separately in Cowork.)
+
+## Findings
+
+### Research summary (2026-09-30, untocodes notes + web search; XDA thread was not fetchable, so XDA details are second-hand)
+Sources: untocodes/lenovo-cube-hacking `notes/USB.md`, `Flashing.md`, `AVB.md`, `Basics.md`. Page summaries were machine-condensed — verify against the raw notes before acting.
+
+**Port / cable**
+- Rear **USB 3.0 Type-A** port (9 pins). Use a **USB A-to-A** cable.
+- USB2 pins standard: 1 VBUS (red), 2 D- (white), 3 D+ (green), 4 GND (black). SuperSpeed pins repurposed: 5/6 UART RX/TX (blue/yellow, 1.8 V, 921600 8N1), 7 GND, 8 OTG ID (purple), 9 NC.
+- OTG ID is pulled **low internally** (host mode) and must be pulled **high** to disable host mode, opposite to normal OTG.
+- 5V: the notes do **not** say to cut VBUS. Standard practice with A-to-A between two powered devices is to cut/insulate the red VBUS wire so the Mac and the clock's own PSU don't back-feed. That is my inference, not from the repo — treat as unconfirmed; ask before using a cable with VBUS connected.
+- UART is on the same port (pins 5/6) — `fastboot p2u on` routes the serial console there. Needs a 1.8 V adapter, not 3.3/5 V.
+
+**Fastboot entry (per Flashing.md)**
+1. Unplug all cables. 2. Connect A-to-A cable between clock and computer. 3. Hold **Volume +**. 4. Plug in power while holding, keep holding ~10 s.
+
+**MediaTek BootROM / preloader mode**
+- Notes say a BootROM exploit exists (no SLA/DAA needed; MTK-bypass referenced) but give no button combo.
+- Web search (unverified, from XDA) suggests: hold **Vol+ and Vol-**, attach USB, then insert power; mtkclient should detect it. Some XDA users reportedly soldered to the USB port to reach the host.
+
+**ADB**
+- On stock/standard builds ADB is **only enabled when AVB is unlocked**. Catch-22 reported: keys can't be read from RPMB so the device can't complete setup.
+- AVB unlock (WRITE operation — needs explicit "yes"): in fastboot, `python at_auth_unlock.py cube_unlock_credentials_v2.zip` (credentials from XDA thread). Relock: `fastboot oem at-lock-vboot!`.
+- Debug menu: add `ro.debuggable=1` to factory props in `factory.img` (a write; not for now). Debug builds give a privileged shell.
+- USB ID string seen: "MediaTek Inc. iot_mt8167s_som".
+
+**Hardware**: MT8167S (also called MT8516/MT8167A), 1.5 GHz, 1 GB RAM, 8 GB eMMC, 480x800 IPS. Shares SoC with Xiaomi Mi Smart Clock, Lenovo Smart Frame/Display 7, Coral Dev Board Mini.
+
+**Issues / caveats from others**
+- Setup paradox above (ADB needs unlocked AVB; setup can't complete).
+- TWRP port is work-in-progress.
+- Notes contain no safety warnings or SP Flash Tool steps; some users soldered to the port.
+- Fastboot commands that change state (`p2u`, `oem`, unlock) are writes under our safety rules — ask first, even `p2u on`.
+
+### Device facts discovered
+_(none yet — USB IDs, boot-mode combo confirmed, build fingerprint, SDK level, partition table, Google home package, Phase 3 results)_
