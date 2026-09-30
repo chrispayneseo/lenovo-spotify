@@ -102,6 +102,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Dump set: dumps/partitions/ (29 partitions + gpt, gpt_backup, hwparam, .state), dumps/boot1_preloader.bin, dumps/boot2.bin.
 - Next: sha256 -> dumps.sha256 (repo root, git-ignored) + `sha256sum -c`, off-folder copy (verified), test restore (WRITE: explicit yes, non-critical partition only), RESTORE.md.
 
+## 2026-09-30 — Phase 2: checksums verified (Dell)
+- Created dumps.sha256 (35 files, repo root, git-ignored) with `( cd dumps && find . -type f ! -name '.state' -print0 | sort -z | xargs -0 sha256sum ) > dumps.sha256`.
+- Verify from inside dumps/: `( cd dumps && sha256sum -c ../dumps.sha256 )` -> 0 failures, all OK. (Running -c from repo root fails with "No such file" because paths are relative to dumps/ — instruction error on my side, not a dump problem.)
+- Gate 3 status: full dump = YES; dumps.sha256 verified = YES; off-folder copy = NOT YET; test restore = NOT YET.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
