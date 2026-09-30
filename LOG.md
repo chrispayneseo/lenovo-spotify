@@ -27,6 +27,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - `mtk --help` now prints usage from tools/mtkclient/venv. Tooling for Phase 1 is ready.
 - Device still NOT connected. Open question: A-to-A cable VBUS state (cut vs intact) — unanswered.
 
+## 2026-09-30 — Cable (reported by Chris)
+- Cable: A-to-A, blue, printed "30V VW-1" (insulation rating; says nothing about wiring). Likely USB 3.0 (blue). VBUS state and pins 5-9 wiring UNKNOWN.
+- Concern: USB3 cable could pass clock's UART/ID pins (5,6,8) to the Mac's SS lines; VBUS may be connected both ends.
+- Next: multimeter continuity per pin, or use USB 2.0-only A-A; do not plug into Mac until resolved. Clock still not connected.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
