@@ -340,6 +340,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Expected: clock boots as before. Undo: `mtk w vbmeta_a dumps/partitions/vbmeta_a.bin` (sha256 a0e8c2ab...7ce06; also on SanDisk). Expected patched sha256 7446f2803f0834a801bbe954a9d406d8c5f923a688c26cb33b7f26eaf497e5a6.
 - To be run by Chris on the Dell; result pending. No other writes approved.
 
+## 2026-09-30 — W1 done: vbmeta_a patched on the clock (verified by read-back)
+- Chris ran `mtk w vbmeta_a ~/work/stage/vbmeta_a.patched.bin` (approved). Write output not pasted; read-back `mtk r vbmeta_a /tmp/vbmeta_check.bin` (sector 2362408, 128 sectors = 64 KiB) sha256 = 7446f2803f0834a801bbe954a9d406d8c5f923a688c26cb33b7f26eaf497e5a6 == staged patched file => vbmeta_a on the clock now has flags=1 (HASHTREE_DISABLED), signature no longer valid.
+- Pending: normal-boot result (does slot A still boot to the spinner?). No other partition touched. Undo: `mtk w vbmeta_a dumps/partitions/vbmeta_a.bin` (a0e8c2ab...7ce06).
+- W2 (`mtk w oem_a ~/work/stage/oem_a.modified.bin`) NOT approved; only after W1's boot test.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
