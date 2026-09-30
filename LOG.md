@@ -399,6 +399,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 3. Updates: scripts/recon3_updates.sh (read-only) + UPDATE-BLOCKING-PLAN.md draft (options A-D; leaning A: disable update_engine in system_a).
 - No writes to the clock.
 
+## 2026-09-30 — Spotify API probe, read-only results (Chris pasted; device names withheld)
+- Developer app created (dev mode, PKCE, loopback redirect 127.0.0.1:8888); login OK (token stays in ~/work/spotify, not in repo). Client ID kept out of the repo.
+- GET /me -> 200 (`product` field absent/None); GET /me/player -> 200 (is_playing true, device type Smartphone, volume 100); GET /me/player/devices -> 200 (6 devices: smartphone, computer, TV, smartwatch, 2 speakers); GET /me/player/currently-playing -> 200 (item present).
+- => the read side of the display (now-playing, device list) works for a dev-mode app after the Feb-2026 changes.
+- Still untested: PUT volume, PUT transfer, pause/play, next/previous (`probe --writes`, `--transport`, `--skip`). Note: phones often reject remote volume; test volume on a speaker/computer device.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
