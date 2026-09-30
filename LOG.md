@@ -58,6 +58,13 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
   - `usb usb2-port2: Cannot enable. Maybe the USB cable is bad?` (SuperSpeed side; USB2 path works).
 - No commands sent to device. Nothing written. Next: stop ModemManager, install mtkclient in venv + udev rules on Dell, read-only `mtk printgpt` only.
 
+## 2026-09-30 — FASTBOOT DETECTED (Dell, Linux; reported by Chris via screenshot)
+- Watcher (`watch -n 0.5 'lsusb | grep -v ...; fastboot devices'`) while holding Vol+ and adding power showed:
+  - `lsusb`: Bus 003 Device 053: ID 0bb4:0c01 (generic Android fastboot ID; usb.ids labels it "HTC Dream/ADP1").
+  - `fastboot devices`: one device in `fastboot` state (serial kept out of repo; record only in logs/).
+- Phase 1 gate partly met: `fastboot devices` lists the clock. Remaining: `fastboot getvar all` saved to logs/, and getprops (needs ADB, not available on stock).
+- Nothing written. No flash/unlock/oem/p2u commands run.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|

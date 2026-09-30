@@ -72,4 +72,5 @@ Sources: untocodes/lenovo-cube-hacking `notes/USB.md`, `Flashing.md`, `AVB.md`, 
 - Normal boot: Lenovo logo, then blank screen with no-Wi-Fi icon, touch works; not visible over USB. `fastboot devices` / `adb devices` empty in normal state.
 - Kernel warned `usb2-port2: Cannot enable. Maybe the USB cable is bad?` on the USB 3.0 side; USB 2.0 path (bus 3) works.
 - macOS 26 (Darwin 25.6): use `system_profiler SPUSBHostDataType`; `SPUSBDataType` prints nothing. mtkclient on the Mac needs fuse-t (installed) to import.
+- **Fastboot USB ID: `0bb4:0c01`** (generic Android fastboot), `fastboot devices` lists it. Reached via Vol+ held while adding power, held until commands were run (watcher loop); the clock does not stay in USB mode after the button is released.
 - Not yet captured: build fingerprint, SDK level, partition table, Google home package, Phase 3 results.
