@@ -384,6 +384,15 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Feasibility (partly unverified): Web API player endpoints unconfirmed after Feb-2026 changes (dev mode needs Premium owner; search results don't say whether volume/devices/transfer survive) -> test with a real token first; lyrics via LRCLIB (community, no key, needs title/artist/duration ±2 s; copyright grey); Spotify Canvas/video not in public API, YouTube video on 1 GB clock doubtful; light sensor unknown.
 - Added scripts/recon2_offline.sh (read-only mounts of system_a/vendor_a/oem_a: sensor clues, WebView version, updater clues). Not yet run.
 
+## 2026-09-30 — Recon #2 results (offline, Dell; Chris pasted)
+- Integrity: oem_a/system_a/vendor_a dump hashes OK; all mounts released.
+- Light sensor: device tree (oem_a/kernel.dtb) has `als_ps@0` (mediatek,als_ps), plus gsensor/msensor/hwmsensor/batchsensor nodes (generic MTK sensor framework; not proof of populated parts). Firmware has android.hardware.sensors@1.0 (vendor impl + service), system `sensors.iot.so`, sensorservice. NO sensor feature/permission XML files found. => ALS chip likely present; unknown whether Android exposes it to apps (Android Things uses user-driver sensors). Test: app lists SensorManager sensors + live light value.
+- WebView: com.android.webview 87.0.4280.101 (versionCode 428010100, targetSdk 30, minSdk 21), 64.7 MB apk.
+- Updater clues: ro.build.ab_update=true; pm.dexopt.ab-ota=speed-profile; `update_engine` service (init); apps CustomCheckin, CustomCheckinService, DeviceManagementService, OneTimeInitializer, PrebuiltGmsCoreThings, IoTSetupWizard, WifiSetup, AndroidThings; ro.update.default_channel imported from /mnt/product/factory/factory.prop (gb-stable-channel). oem.prop: Lenovo Smart Clock CD-24501F, ro.oem.build.name=10.0.4+prod.1.1.0.7030234, ro.sf.lcd_density=240, comments mention metrics backend + demo loop video app.
+- Risk (inference): once online the clock may OTA slot B (inactive); slot A (ours) not overwritten; XDA says unlocked clock only boots slot A well => probable failed boot + fallback to A. Decide update-blocking (disable update services in our image or block servers at router) BEFORE Wi-Fi.
+- Next candidates: (a) Hello Clock v2 listing sensors/light/brightness/touch/WebView info (needs another oem_a write: explicit yes), (b) Spotify API endpoint test on the Dell with a developer app, (c) update-blocking plan.
+- No writes.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
