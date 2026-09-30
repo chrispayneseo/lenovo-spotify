@@ -120,6 +120,13 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Undo: re-run same command (source is the original dump); backups: dumps/partitions/logo.bin and SanDisk copy.
 - To be executed by Chris on the Dell (Claude has no device access). Result: pending — record write output, hash of read-back vs dump, and boot behaviour.
 
+## 2026-09-30 — Test restore executed: `mtk w logo dumps/partitions/logo.bin` (Dell; output pasted by Chris)
+- sha256 of dumps/partitions/logo.bin before: c4d9e425d090448a9289b8e62c34cc0fc8c6b3c11148cb259bad755bcbaa673d.
+- Write: `Wrote dumps/partitions/logo.bin to sector 95784 with sector count 16384` (0x2ec5000, 8 MiB = GPT logo offset/length). 7.41 MB/s. Raw output logs/mtk-w-logo.txt (Dell only; has ME_ID/CID).
+- Read-back `mtk r logo /tmp/logo_check.bin`: sha256 identical to the dump -> write+read path verified.
+- Wrote identical bytes, so flash content unchanged. Does not prove restore of large/protected partitions (same mechanism).
+- Pending: Chris to power-cycle normally and report whether the clock still boots to the same screen. Phase 2 gate 3 "test restore" = write+verify YES, boot check pending.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|

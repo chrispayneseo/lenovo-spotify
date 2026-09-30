@@ -1,7 +1,6 @@
 # RESTORE.md — unbrick / restore procedure (DRAFT)
 
-**Status: DRAFT. The write commands below have NOT been run on this clock yet.** It is only trusted after the
-Phase 2 test restore succeeds. Every command here WRITES to the device and, per CLAUDE.md rule 1, needs Chris's
+**Status: DRAFT. Only `mtk w logo dumps/partitions/logo.bin` has been run (2026-09-30): write OK, read-back sha256 identical. Normal-boot check after it: PENDING. Other write commands below are untested.** It is only fully trusted once that boot check is confirmed. Every command here WRITES to the device and, per CLAUDE.md rule 1, needs Chris's
 explicit "yes" for that exact command. Rule 2: never write `nvram`, `nvdata`, `persist`, `proinfo`, `protect1`,
 `protect2`, `seccfg`, `preloader` or `lk` unless Chris asks for that partition by name.
 
