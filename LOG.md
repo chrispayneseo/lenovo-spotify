@@ -15,6 +15,13 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - `python3 --version` → Python 3.9.6 (system)
 - Plan: install Homebrew, android-platform-tools, libusb, python@3.12; mtkclient venv in tools/mtkclient/venv.
 
+## 2026-09-30 — Tool install (Mac, reported by Chris)
+- Homebrew 7.0.7 installed at /opt/homebrew (PATH added to ~/.zprofile).
+- brew: libusb 1.0.30, python@3.12 (3.12.14), cask android-platform-tools 37.0.1 (adb 1.0.41, fastboot 37.0.1-15733141).
+- Repo cloned to ~/lenovo-spotify; venv at tools/mtkclient/venv (py3.12); mtkclient 2.1.4 (commit cd25cf9) pip-installed.
+- PROBLEM: `mtk --help` fails: `OSError: Unable to find libfuse` (from mfusepy, imported at startup). No device involved.
+- Next: try `brew install --cask macos-fuse-t/cask/fuse-t` (kext-less); fallback macFUSE or Linux VM.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
