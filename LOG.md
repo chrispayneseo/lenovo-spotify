@@ -133,6 +133,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Known gaps: RPMB not dumped; only single-partition write proven; getprops not captured (ADB needs AVB unlock = write); SP Flash Tool fallback untried.
 - No further writes planned without a new explicit yes.
 
+## 2026-09-30 — Phase 3 planned (no device actions)
+- Read hack-plan doc (Claude Docs, d0a449db...) for Phase 3/4 details. Wrote PHASE3-PLAN.md.
+- Key finding: stock ADB is gated on AVB unlock (repo USB.md), unlock is a write with RPMB-held state we did not back up; plan orders steps by reversibility: offline analysis of dumps -> build APK -> Option B (factory props via BootROM) or Option A (AVB unlock) -> test table with R/W classification.
+- XDA + googlesource blocked from cloud session; at_auth_unlock.py commands not verified (Chris to read the script locally before any yes).
+- No commands run on the clock.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
