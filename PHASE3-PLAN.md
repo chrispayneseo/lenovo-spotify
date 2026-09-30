@@ -83,6 +83,9 @@ git-ignored (`*.apk` is not ignored yet — add before committing anything).
 Recommendation (revised): Step 1c, then decide between C and A.
 Old recommendation: Step 1, then Option B if the props look right; fall back to Option A only with the RPMB dump done first.
 
+## New blocker (2026-09-30): ADB over USB needs a modified cable
+After the AVB unlock the clock boots (slot A, spinning Google colours) but the Dell never sees an ADB device. Repo USB.md: the port's OTG ID pin (8, purple) is pulled LOW internally = host mode; it must be pulled HIGH for peripheral mode. XDA snippet: a special cable with the OTG wire connected was needed. Exact wiring/voltage is not in the repo; the port is 1.8 V logic on pins 5/6, so do not tie pin 8 to 5 V without confirmation. Alternatives: serial root shell via `fastboot p2u on` (1.8 V UART adapter, pins 5/6/GND).
+
 ## Step 4 — Test sequence once `adb devices` lists the clock
 R = read-only (no yes needed per rule 5). W = changes the device: explicit yes per exact command.
 | # | Command | R/W | Undo |

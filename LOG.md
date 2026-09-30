@@ -298,6 +298,14 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Next: Check 1 (offline grep of init.mt8516.usb.rc for host/otg/iddig/usb_mode/role/adb.tcp) and a filtered 5-minute dmesg watch during a normal power-on with both cables removed first.
 - No writes.
 
+## 2026-09-30 — Why no ADB over USB: host-mode port (repo USB.md + XDA snippet)
+- Filtered dmesg re-paste: same pattern; after the ~3 s MT65xx Preloader blip nothing else appears and no repeated Preloader blips => clock not bootlooping (inference). Screen still shows spinning Google colours (duration not reported).
+- Repo USB.md quotes: "OTG cables usually ground the ID pin to signify OTG and is pulled high internally when not connected. This device is the opposite, ID pin is pulled low internally and needs to be pulled high to disable host mode." Pinout table row: pin 8 StdA_SSTX- purple = OTG ID pin. "On the standard rom, ADB is only enabled when AVB is unlocked"; "You can access an serial console as root by enabling it with fastboot" (fastboot p2u on).
+- XDA snippet (second-hand, via search): getting ADB needed "that special cable with the OTG wire connected"; making a cable with a soldering iron was the only way.
+- Conclusion: software side (AVB unlock, ThingsAdbEnabler) done; ADB over USB needs peripheral mode => the port's ID pin (8) must be pulled HIGH via a modified cable. Exact wiring/voltage NOT documented in the repo; UART on pins 5/6 is 1.8 V, so pulling pin 8 to 5 V VBUS could damage the SoC pin — do not guess.
+- Options: (1) find exact wiring in XDA thread (search OTG / ID / cable / solder), (2) build cable (soldering), (3) UART root shell via `fastboot p2u on` (needs 1.8 V adapter wired to pins 5/6; p2u is a write: explicit yes).
+- No writes.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
