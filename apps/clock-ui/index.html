@@ -26,6 +26,8 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 #logupd.open{display:block}
 #logmic{position:fixed;right:218px;top:6px;z-index:31;width:100px;height:34px;border-radius:8px;border:1px solid #8f8;background:#000;color:#8f8;font:14px monospace;display:none}
 #logmic.open{display:block}
+#logloop{position:fixed;right:326px;top:6px;z-index:31;width:130px;height:34px;border-radius:8px;border:1px solid #8f8;background:#000;color:#8f8;font:14px monospace;display:none}
+#logloop.open{display:block}
 #dots{position:absolute;left:250px;right:250px;bottom:0;height:40px;align-items:center;display:flex;justify-content:center;gap:12px;z-index:5}
 #dots i{width:9px;height:9px;border-radius:50%;background:var(--dotc,var(--fg));opacity:.22;transition:opacity .3s}
 #dots i.on{opacity:.9}
@@ -164,7 +166,7 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
   </div>
  </div>
  <div id="status" data-noswipe></div>
- <pre id="logview" data-noswipe></pre><button id="logclose" data-noswipe>close</button><button id="logupd" data-noswipe>check update</button><button id="logmic" data-noswipe>mic test</button>
+ <pre id="logview" data-noswipe></pre><button id="logclose" data-noswipe>close</button><button id="logupd" data-noswipe>check update</button><button id="logmic" data-noswipe>mic test</button><button id="logloop" data-noswipe>record+play</button>
  <div id="dots"><i></i><i></i><i></i></div>
  <div id="sheet" data-noswipe><div id="sheetbox"><h3>Play on</h3><div id="devlist"></div></div></div>
 </div>
@@ -574,10 +576,11 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
     try { lv.textContent = 'newest first - tap close at top right\n' + Android.speakerLog(); } catch (e) { lv.textContent = 'log unavailable: ' + e; }
     lv.scrollTop = top;
   }
-  function openLog() { $('logview').className = 'open'; $('logclose').className = 'open'; $('logupd').className = 'open'; $('logmic').className = 'open'; fillLog(); $('logview').scrollTop = 0; logTimer = setInterval(fillLog, 2000); }
-  function closeLog() { $('logview').className = ''; $('logclose').className = ''; $('logupd').className = ''; $('logmic').className = ''; clearInterval(logTimer); }
+  function openLog() { $('logview').className = 'open'; $('logclose').className = 'open'; $('logupd').className = 'open'; $('logmic').className = 'open'; $('logloop').className = 'open'; fillLog(); $('logview').scrollTop = 0; logTimer = setInterval(fillLog, 2000); }
+  function closeLog() { $('logview').className = ''; $('logclose').className = ''; $('logupd').className = ''; $('logmic').className = ''; $('logloop').className = ''; clearInterval(logTimer); }
   $('status').addEventListener('click', openLog);
   $('logclose').addEventListener('click', closeLog);
+  $('logloop').addEventListener('click', function () { if (NATIVE && Android.micLoop) { Android.micLoop(); setTimeout(fillLog, 700); } });
   $('logmic').addEventListener('click', function () { if (NATIVE && Android.micTest) { Android.micTest(); setTimeout(fillLog, 1000); } });
   $('logupd').addEventListener('click', function () { if (NATIVE && Android.checkUpdate) { Android.checkUpdate(); setTimeout(fillLog, 1500); } });
   window.__status = function (t, problem) { $('status').textContent = t; statusProblem = !!problem; showStatus(); };

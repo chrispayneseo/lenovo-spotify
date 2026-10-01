@@ -338,6 +338,22 @@ public class MainActivity extends Activity {
         if (l != null) l.countDown();
     }
 
+    private void runMicLoop() {
+        extras.execute(new Runnable() { @Override public void run() {
+            final java.util.concurrent.atomic.AtomicReference<String> prog = new java.util.concurrent.atomic.AtomicReference<String>("starting");
+            micNote = "record+play: starting";
+            Thread watcher = new Thread(new Runnable() { @Override public void run() {
+                try { while (true) { micNote = "record+play: " + prog.get(); Thread.sleep(300); } } catch (InterruptedException e) { }
+            } });
+            watcher.setDaemon(true); watcher.start();
+            try {
+                String r = MicTest.loopback(MainActivity.this, 5.0, prog);
+                watcher.interrupt();
+                micNote = "record+play: " + r;
+            } catch (Throwable e) { watcher.interrupt(); micNote = "record+play crashed: " + e; }
+        } });
+    }
+
     private void runMicTest() {
         extras.execute(new Runnable() { @Override public void run() {
             micNote = "running... make some noise (talk or clap) for ~10 s";
@@ -452,6 +468,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
         @JavascriptInterface public void checkUpdate() { updater.checkSoon(); }
         @JavascriptInterface public void micTest() { runMicTest(); }
+        @JavascriptInterface public void micLoop() { runMicLoop(); }
         @JavascriptInterface public void beat() { lastBeat = System.currentTimeMillis(); }
         @JavascriptInterface public void seek(int ms) { command("seek", String.valueOf(Math.max(0, ms)), true); }
 

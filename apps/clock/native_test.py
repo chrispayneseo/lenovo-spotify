@@ -8,7 +8,7 @@ URL = "file://" + os.path.join(HERE, "..", "clock-ui", "index.html")
 chrome = (glob.glob("/opt/pw-browsers/chromium-*/chrome-linux*/chrome") or [None])[0]
 STUB = """window.__calls=[];window.Android={isNative:function(){return true},tz:function(){return 'Europe/London'},
 setNight:function(n){__calls.push('setNight '+n)},cmd:function(c){__calls.push('cmd '+c)},volume:function(v){__calls.push('volume '+v)},
-transfer:function(i){__calls.push('transfer '+i)},beat:function(){__calls.push('beat')},speakerTest:function(){__calls.push('speakerTest')},checkUpdate:function(){__calls.push('checkUpdate')},micTest:function(){__calls.push('micTest')},speakerLog:function(){return 'running / ok\\n[INFO] line one\\n[WARN] line two'},seek:function(m){__calls.push('seek '+m)},refreshDevices:function(){__calls.push('refreshDevices')}};"""
+transfer:function(i){__calls.push('transfer '+i)},beat:function(){__calls.push('beat')},speakerTest:function(){__calls.push('speakerTest')},checkUpdate:function(){__calls.push('checkUpdate')},micTest:function(){__calls.push('micTest')},micLoop:function(){__calls.push('micLoop')},speakerLog:function(){return 'running / ok\\n[INFO] line one\\n[WARN] line two'},seek:function(m){__calls.push('seek '+m)},refreshDevices:function(){__calls.push('refreshDevices')}};"""
 cv = """(function(){var c=document.createElement('canvas');c.width=c.height=300;var g=c.getContext('2d');var r=g.createLinearGradient(0,0,300,300);
 r.addColorStop(0,'#9be15d');r.addColorStop(1,'#00799e');g.fillStyle=r;g.fillRect(0,0,300,300);return c.toDataURL('image/jpeg')})()"""
 out = os.path.join(HERE, "build"); os.makedirs(out, exist_ok=True)
@@ -70,6 +70,8 @@ with sync_playwright() as p:
     print("check update triggered:", "checkUpdate" in pg.evaluate("window.__calls"))
     pg.click("#logmic"); pg.wait_for_timeout(200)
     print("mic test triggered:", "micTest" in pg.evaluate("window.__calls"))
+    pg.click("#logloop"); pg.wait_for_timeout(200)
+    print("record+play triggered:", "micLoop" in pg.evaluate("window.__calls"))
     pg.click("#logclose"); pg.wait_for_timeout(200)
     print("log view after close:", repr(pg.evaluate("document.getElementById('logview').className")))
     print("page errors:", errs)
