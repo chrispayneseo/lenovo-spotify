@@ -634,3 +634,10 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Also in this build (v6.2 items): log view newest-first with the account dump/TRACE/token lines filtered (RUST_LOG instead of --verbose); `touch-action:pan-y` now also applied to children of the scrollable lists (device picker, plain lyrics) — the global `*{touch-action:none}` made them non-scrollable by touch on the real clock (found via the log view not scrolling); log view bottom padding.
 - Not verified on device: that resolver patch + DNS syscalls (sendmmsg/recvfrom/poll) pass Android's filter; that the dealer then connects; playback.
 - Dell build #5 (patched musl with RESOLV_CONF): librespot built (BuildID db055526…); the trace showed the resolver opening $RESOLV_CONF (resolv.test) — the patch works under qemu. The script then aborted before printing the syscall list: `… | grep | head -5` under `set -e -o pipefail` returns 141 (SIGPIPE). Moved the check into apps/speaker/check_syscalls.sh (no -e, `|| true` on the truncated pipe); build_patched_librespot.sh now calls it.
+
+## 2026-10-01 — oem_a v6.3 write approved
+- Patched librespot rebuilt on the Dell (resolver reads $RESOLV_CONF) and checked: qemu strace shows only classic syscalls incl. socket/sendto/recvfrom/bind/poll for DNS; PASS; sha256 8ab6a133167b094ba2e8b019ca45a2ff0a92aee760c9edec42dbc6468ea1e27c.
+- scripts/rebuild_clock.sh on the Dell: config.json 758 B, index.html 36,936 B, assets/librespot 12,198,748 B (8ab6a133…e27c), classes.dex 47,788 B, clock.apk sha fd976195…6cad. fsck clean; APK and librespot inside the image identical to the sources; staged image sha256 768c17e288ba2b8fe74deaa3bf9292fa81f248d9cc72c3fecceebaf3fe43fc4e.
+- Chris typed: `yes, mtk w oem_a ~/work/stage_clock/oem_a.modified.bin`.
+- Undo: `mtk w oem_a ~/work/stage/oem_a.modified.bin` (v1), `mtk w oem_a dumps/partitions/oem_a.bin` (stock), or restage v4 from git.
+- Result: pending (run by Chris on the Dell).
