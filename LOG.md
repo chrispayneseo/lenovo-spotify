@@ -549,3 +549,8 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 ## 2026-10-01 — Batch build v4 (compiled, tested with fake bridge; NOT yet flashed)
 - Included: focus ring removed; seconds bar removed + clock re-centred; 400 px cover (640 px download); scrollable device picker; 60 s idle return after last touch; hidden status line (shows only after 2 min offline or 3 failed polls, or 1 s long-press on the page dots); tap/drag-to-seek on the progress bar (PUT /me/player/seek); lyric lines shrink to fit (measured width), plain-lyrics fallback (scrollable, "not time-synced"); WebView watchdog (page heartbeat every 5 s, rebuild WebView after 40 s silence / 60 s failed load); shorter volume note. versionCode 4 / 4.0-clock.
 - Verified only in headless Chromium + fake bridge (seek 150000 ms at 75 %, status rules, plain lyrics, heartbeat) and compile; watchdog, seek on Spotify, plain lyrics from LRCLIB not tested on device.
+
+## 2026-10-01 — oem_a v4 (batch build) write approved
+- Chris typed: `yes, mtk w oem_a ~/work/stage_clock/oem_a.modified.bin` (image sha256 ffa26756…cb1e; APK config.json 365 B, index.html 35134 B, classes.dex 30176 B — checked on the Dell). Two earlier messages (`mtk w oem_a ...` and the command without "yes") were not treated as approval.
+- Undo: `mtk w oem_a ~/work/stage_clock/oem_a.modified.bin` after restaging v3c, or `mtk w oem_a ~/work/stage/oem_a.modified.bin` (v1), or `mtk w oem_a dumps/partitions/oem_a.bin` (stock).
+- Result: pending (run by Chris on the Dell).
