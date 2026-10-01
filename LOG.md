@@ -515,3 +515,8 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Cause (diagnosed, not yet confirmed on device): WebView ignores the viewport meta without setUseWideViewPort, so the page laid out at 533 CSS px (800 px / 1.5 density); touch-action was default so the browser took horizontal pans and cancelled pointer events.
 - Fix: setUseWideViewPort + overview mode; meta without initial-scale; JS scale-to-fit fallback when innerWidth < 790 (verified in a 533×320 headless viewport); `touch-action:none`; plus a small on-screen status line (Wi-Fi, SSID, Spotify state/last error) since there are no logs without ADB.
 - Needs a new oem_a write (new typed yes).
+
+## 2026-10-01 — oem_a v3b write approved
+- Chris typed: `yes, mtk w oem_a ~/work/stage_clock/oem_a.modified.bin` (image sha256 fea3f99e…0815; APK has config.json 343 B, index.html 31369 B, classes.dex 26176 B — checked on the Dell).
+- Undo: `mtk w oem_a ~/work/stage/oem_a.modified.bin` (v1) or `mtk w oem_a dumps/partitions/oem_a.bin` (stock).
+- Result: pending (run by Chris on the Dell).
