@@ -8,6 +8,8 @@
 /* Written for Chromium 87 (the clock's WebView): no aspect-ratio, :is(), dvh, Array.at, etc. */
 :root{--bg:#fff;--fg:#000;--muted:#707070;--tile:#f4f4f4;--tile2:#e2e2e2;--seam:#fff;--line:#d4d4d4;--panel:#f2f2f2}
 html[data-theme=night]{--bg:#000;--fg:#fff;--muted:#8a8a8a;--tile:#1c1c1c;--tile2:#0c0c0c;--seam:#000;--line:#2e2e2e;--panel:#141414}
+*:focus,*:active{outline:none!important}
+button{outline:none;-webkit-appearance:none;appearance:none}
 *{touch-action:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg);color:var(--fg);
   font-family:Roboto,"Helvetica Neue",Arial,sans-serif;transition:background-color .6s,color .6s}

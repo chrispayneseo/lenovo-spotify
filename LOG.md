@@ -536,3 +536,8 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 ## 2026-10-01 — v3c result
 - Chris: "its working" (Wi-Fi joined with the real config; app running). Detailed status-line text and Spotify/lyrics/volume behaviour not yet reported.
 - Open: confirm playback control, volume, device picker, lyrics, night brightness; decide whether to hide the status line; RESTORE.md note that oem_a now holds the clock app (its undo list is unchanged).
+
+## 2026-10-01 — v3c feedback and batch list (next build, not yet built or flashed)
+- Chris: playback, controls, lyrics work; volume refused on phone (expected, 403 on phones); status line OK ("wifi online (completed) … spotify ok"). Declared this a minimum viable product; wants fixes batched into one build.
+- Reported: tapping a button draws a yellow box (WebView focus ring). Fix queued: `outline:none` on focus/active, appearance none on buttons.
+- Candidate batch: status line only on error/long-press, tap-to-seek, lyric wrapping + plain-lyrics fallback, WebView crash recovery, volume message, plus Chris's list.
