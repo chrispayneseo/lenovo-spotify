@@ -497,3 +497,10 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Now playing, lyrics and the device sheet are tinted from the cover: 36×36 canvas sample, two dominant hues (colourfulness-weighted hue bins), darkened gradient background, light text, accent-coloured progress/volume bars. Greyscale covers get a neutral dark theme. Cross-fades 0.9 s on track change; night theme is darker.
 - Mock tracks (6 palettes) cycle with the next/previous buttons; `?art=N` picks one for previews. Real covers: `S.art` = image URL; the shell should supply a data: URL if CORS blocks canvas reads (falls back to neutral).
 - No device access, nothing written to the clock.
+
+## 2026-10-01 — Shell app built (apps/clock)
+- apps/clock: Java WebView shell (MainActivity, Spotify.java), manifest v3 (com.chris.hello, HOME + IOT_LAUNCHER, INTERNET/network/wifi perms), build.sh, make_config.py (private config outside repo), native_test.py (fake-bridge test of the page: state/art/lyrics/devices hooks and bridge calls OK, no page errors).
+- clock-ui got native mode (window.__state/__art/__lyrics/__devices, tz via Intl, idle state, auto page switch on play / back to clock after 2 idle min).
+- Shared throwaway debug keystore moved to apps/signing/debug.keystore (same cert 3a37ca0d…88a8) so the Dell can build and upgrade cleanly.
+- scripts/stage_clock.sh stages oem_a.modified.bin with clock.apk (reads dumps only).
+- Secret-free build compiled and verified in the cloud (33 KB). The real build (with Wi-Fi + Spotify token) is made on the Dell. No device access, nothing written.

@@ -1,0 +1,6 @@
+{
+ "wifi": {"ssid": "YourWifi", "psk": "your-password"},
+ "timezone": "Europe/London",
+ "nightBrightness": 0.12,
+ "spotify": {"client_id": "...", "refresh_token": "..."}
+}

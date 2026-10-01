@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Create the PRIVATE config that build.sh bakes into the APK (Wi-Fi + Spotify refresh token).
+Writes ~/work/clock-private/config.json (chmod 600), outside the repo. Never commit it or the APK built from it.
+    python3 apps/clock/make_config.py --ssid 'MyWifi' --psk 'secret' [--tz Europe/London] [--night 0.12]
+Needs ~/work/spotify/client_id and ~/work/spotify/tokens.json from `scripts/spotify_probe.py login`."""
+import argparse, json, os
+ap = argparse.ArgumentParser()
+ap.add_argument("--ssid", required=True); ap.add_argument("--psk", default="")
+ap.add_argument("--tz", default="Europe/London"); ap.add_argument("--night", type=float, default=0.12)
+a = ap.parse_args()
+sp = os.path.expanduser("~/work/spotify")
+cid = open(os.path.join(sp, "client_id")).read().strip()
+rt = json.load(open(os.path.join(sp, "tokens.json")))["refresh_token"]
+out = os.path.expanduser("~/work/clock-private"); os.makedirs(out, exist_ok=True)
+path = os.path.join(out, "config.json")
+fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+with os.fdopen(fd, "w") as f:
+    json.dump({"wifi": {"ssid": a.ssid, "psk": a.psk}, "timezone": a.tz, "nightBrightness": a.night,
+               "spotify": {"client_id": cid, "refresh_token": rt}}, f, indent=1)
+print("wrote", path, "(secrets inside; not for git)")

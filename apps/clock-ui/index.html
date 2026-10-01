@@ -51,6 +51,7 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 /* ---------- now playing ---------- */
 #art{position:absolute;left:36px;top:46px;width:352px;height:352px;border-radius:14px;overflow:hidden;
   background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#art img:not([src]){display:none}
 #art img{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 /* album-art theming: each of p1/p2 has two stacked gradient layers that cross-fade when the track changes */
 .tbg{position:absolute;left:0;top:0;width:800px;height:480px;opacity:0;transition:opacity .9s}
@@ -152,6 +153,8 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 (function () {
   'use strict';
   var Q = new URLSearchParams(location.search);
+  // Running inside the clock's shell app? It injects `Android` (see apps/clock/.../MainActivity.java).
+  var NATIVE = (typeof Android !== 'undefined') && !!Android.isNative;
   var NIGHT_FROM = 20, NIGHT_TO = 7;   // 20:00 - 07:00 uses the night theme
 
   // ----- state (mock data; the real Spotify layer will replace this) -----
@@ -177,6 +180,10 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
     ]
   };
 
+  if (NATIVE) {
+    S.title = 'Nothing playing'; S.artist = 'Start music in Spotify'; S.album = ''; S.duration = 1; S.progress = 0;
+    S.playing = false; S.idle = true; S.device = 'No device'; S.devices = []; S.lyrics = []; S.volume = 0; S.supportsVolume = false; S.id = '';
+  }
   // mock tracks: the album art is drawn here so the real colour-extraction path is exercised.
   // The Spotify layer will instead set S.art to the album image URL (or a data: URL).
   var TRACKS = [
@@ -205,6 +212,7 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 
   // ----- helpers -----
   function $(id) { return document.getElementById(id); }
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function mmss(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + pad(s % 60); }
   var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -212,7 +220,16 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 
   // ----- time source (override with ?time=HH:MM[:SS] for previews) -----
   var overrideT = Q.get('time'), tStart = Date.now(), live = Q.get('live') === '1';
+  var TZ = '';
+  if (NATIVE) { try { TZ = Android.tz() || ''; } catch (e) {} }
+  var tzFmt = null;
+  if (TZ) { try { tzFmt = new Intl.DateTimeFormat('en-GB', {timeZone: TZ, hour12: false, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric'}); } catch (e) { tzFmt = null; } }
   function now() {
+    if (!overrideT && tzFmt) {     // wall-clock time in the configured zone, as a plain local Date
+      var o = {}, ps = tzFmt.formatToParts(new Date());
+      for (var i = 0; i < ps.length; i++) o[ps[i].type] = +ps[i].value;
+      return new Date(o.year, o.month - 1, o.day, o.hour % 24, o.minute, o.second);
+    }
     if (!overrideT) return new Date();
     var p = overrideT.split(':'), d = new Date(2026, 9, 1, +p[0], +p[1], +(p[2] || 0));
     return live ? new Date(d.getTime() + (Date.now() - tStart)) : d;
@@ -353,7 +370,8 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
   function renderNow() {
     $('title').textContent = S.title; $('artist').textContent = S.artist; $('album').textContent = S.album;
     $('bplay').innerHTML = S.playing ? PAUSE : PLAY;
-    var p = Math.min(1, S.progress / S.duration);
+    var p = Math.min(1, S.progress / Math.max(1, S.duration));
+    $('lyhead').textContent = S.idle ? '' : S.title + ' • ' + S.artist;
     $('pfill').style.width = (p * 100) + '%';
     $('tcur').textContent = mmss(S.progress); $('tdur').textContent = mmss(S.duration);
     $('devname').textContent = S.device;
@@ -361,8 +379,9 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
     $('vfill').style.width = S.volume + '%';
     $('vknob').style.left = S.volume + '%';
     $('vpct').textContent = S.supportsVolume ? S.volume + '%' : '';
-    $('vnote').textContent = S.supportsVolume ? '' : 'This device does not allow volume control from here';
-    $('vnote').style.display = S.supportsVolume ? 'none' : 'block';
+    var showNote = !S.supportsVolume && !S.idle;
+    $('vnote').textContent = showNote ? 'This device does not allow volume control from here' : '';
+    $('vnote').style.display = showNote ? 'block' : 'none';
     if (S.art !== shownArt) { shownArt = S.art; setArt(S.art); }
     renderLyrics();
   }
@@ -397,8 +416,8 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
     var h = '';
     for (var i = 0; i < S.devices.length; i++) {
       var d = S.devices[i];
-      h += '<div class="dev' + (d.sel ? ' sel' : '') + '" data-i="' + i + '">' + ICON + '<span class="nm">' + d.n + '</span><span class="tag">' +
-        d.t + (d.v ? '' : ' • no volume') + '</span></div>';
+      h += '<div class="dev' + (d.sel ? ' sel' : '') + '" data-i="' + i + '">' + ICON + '<span class="nm">' + esc(d.n) + '</span><span class="tag">' +
+        esc(d.t) + (d.v ? '' : ' • no volume') + '</span></div>';
     }
     $('devlist').innerHTML = h;
   }
@@ -408,23 +427,34 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
     var d = S.devices[+el.getAttribute('data-i')];
     for (var i = 0; i < S.devices.length; i++) S.devices[i].sel = false;
     d.sel = true; S.device = d.n; S.supportsVolume = d.v; renderSheet(); renderNow();
+    if (NATIVE) Android.transfer(d.id);
     setTimeout(function () { $('sheet').className = ''; }, 250);
   });
-  $('devbtn').addEventListener('click', function () { renderSheet(); $('sheet').className = 'open'; });
+  $('devbtn').addEventListener('click', function () { if (NATIVE) Android.refreshDevices(); renderSheet(); $('sheet').className = 'open'; });
   $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) $('sheet').className = ''; });
 
   // ----- controls -----
-  $('bplay').addEventListener('click', function () { S.playing = !S.playing; renderNow(); });
-  $('bnext').addEventListener('click', function () { loadTrack(trackIdx + 1); renderNow(); });
-  $('bprev').addEventListener('click', function () { loadTrack(trackIdx - 1); renderNow(); });
+  $('bplay').addEventListener('click', function () {
+    S.playing = !S.playing; renderNow();
+    if (NATIVE) Android.cmd(S.playing ? 'play' : 'pause');
+  });
+  $('bnext').addEventListener('click', function () { if (NATIVE) Android.cmd('next'); else { loadTrack(trackIdx + 1); renderNow(); } });
+  $('bprev').addEventListener('click', function () { if (NATIVE) Android.cmd('prev'); else { loadTrack(trackIdx - 1); renderNow(); } });
   function volFromX(x) {
     var r = $('vslider').getBoundingClientRect();
     return Math.round(Math.max(0, Math.min(1, (x - r.left) / r.width)) * 100);
   }
   var vdrag = false;
   $('vslider').addEventListener('pointerdown', function (e) { if (!S.supportsVolume) return; vdrag = true; S.volume = volFromX(e.clientX); renderNow(); });
-  window.addEventListener('pointermove', function (e) { if (vdrag) { S.volume = volFromX(e.clientX); renderNow(); } });
-  window.addEventListener('pointerup', function () { vdrag = false; });
+  var vSent = 0;
+  function sendVol(force) {
+    if (!NATIVE) return;
+    var t = Date.now(); if (!force && t - vSent < 250) return;
+    vSent = t; Android.volume(S.volume);
+  }
+  window.addEventListener('pointermove', function (e) { if (vdrag) { S.volume = volFromX(e.clientX); renderNow(); sendVol(false); } });
+  window.addEventListener('pointerup', function () { if (vdrag) { vdrag = false; sendVol(true); volHold = Date.now(); } });
+  var volHold = 0;       // ignore server volume for a moment after we set it, so the knob does not jump back
 
   // ----- pages + swipe -----
   var page = 0, track = $('track'), dots = $('dots').children;
@@ -459,8 +489,36 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
     sx = null; dragging = false;
   });
 
+  // ----- native bridge: the shell pushes Spotify state in here -----
+  var lastActive = Date.now(), wasPlaying = false;
+  window.__state = function (o) {
+    var changed = (o.id || '') !== S.id;
+    if (o.idle) {
+      S.idle = true; S.title = 'Nothing playing'; S.artist = 'Start music in Spotify'; S.album = ''; S.duration = 1; S.progress = 0;
+      S.playing = false; S.id = ''; S.lyrics = [];
+      if (changed) buildLyrics();
+    } else {
+      S.idle = false; S.id = o.id || ''; S.title = o.title; S.artist = o.artist; S.album = o.album || '';
+      S.duration = Math.max(1, o.duration); S.progress = o.progress; S.playing = !!o.playing;
+      if (changed) { S.lyrics = []; buildLyrics(); }
+    }
+    if (o.device !== undefined) { S.device = o.device || 'No device'; S.supportsVolume = !!o.supportsVolume; }
+    if (o.volume !== undefined && o.volume !== null && !vdrag && Date.now() - volHold > 2500) S.volume = o.volume;
+    if (S.playing) { lastActive = Date.now(); if (!wasPlaying && page === 0) showPage(1); }
+    wasPlaying = S.playing;
+    renderNow();
+  };
+  window.__art = function (id, url) { if (id === S.id) { S.art = url; renderNow(); } };
+  window.__lyrics = function (id, lines) { if (id === S.id) { S.lyrics = lines || []; buildLyrics(); renderNow(); } };
+  window.__devices = function (list) { S.devices = list || []; if ($('sheet').className === 'open') renderSheet(); };
+  window.__offline = function (msg) { $('vnote').textContent = ''; };
+  setInterval(function () {      // drift back to the clock after two idle minutes
+    if (NATIVE && !S.playing && page > 0 && Date.now() - lastActive > 120000 && $('sheet').className !== 'open') showPage(0);
+  }, 5000);
+
   // ----- run -----
-  loadTrack(trackIdx, true); renderNow(); renderClock(false); showPage(page, false);
+  if (!NATIVE) loadTrack(trackIdx, true);
+  renderNow(); renderClock(false); showPage(page, false);
   if (Q.get('sheet') === '1') { renderSheet(); $('sheet').className = 'open'; }
   if (!Q.get('frozen')) {
     setInterval(function () {
