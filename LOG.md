@@ -447,6 +447,14 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Options (none tested): (a) boot-time init script writing debugfs/PHY/MAC registers (uncertain; debugfs/SELinux availability unknown); (b) rebuild the kernel with CONFIG_MTK_MUSB_SW_WITCH_MODE=y and `echo device > swmode` from init (heavy, bootloop risk, recoverable via BROM; boot_a backed up); (c) modified cable (Chris declined); (d) skip USB ADB: iterate by flashing oem_a, and later add a Wi-Fi self-update path via a privileged app.
 - No writes.
 
+## 2026-10-01 — Chris's replies: dimming test, package list end; staging script abort and fix
+- Dim/Bright/Auto: Chris replied "1. yes" to the dimming test (read as: the buttons change the backlight; to be confirmed, including how Auto behaves).
+- PACKAGES list ends with: com.google.android.things.internal.adb v8.1.0, com.google.android.things.internal.net v8.1.0, com.google.android.things.customcheckin v8.1.0. No com.google.android.gms-style package appeared anywhere in the filtered list.
+- stage_block_updates.sh on the real dump ABORTED at the baseline fsck: system_a.bin (sha256 33b3c5b40ac6f60a7c465642d95d4ba346c4691b88eb7f4c85c3a8b6e317ccdc, hash verified OK) reports "Padding at end of inode bitmap is not set. Fix? no" (e2fsck exit 4) — a benign, pre-existing Android image quirk (fs: 1844/32256 files, 114192/128983 blocks). Nothing was staged or written.
+- Fix: the script now records the baseline fsck problem lines and exit code and requires the edited image to produce IDENTICAL problem lines and exit code (aborts on any new problem). Tested on synthetic images: clean case passes, benign-warning case passes (stub exit 4), new-problem case aborts. Also fixed a silent-exit bug (grep with no matches under set -e) found by the tests.
+- Next: Chris re-runs scripts/stage_block_updates.sh and pastes output; then rule-4 disclosure for writing system_a (~512 MiB) with update_engine disabled.
+- No writes to the clock.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|

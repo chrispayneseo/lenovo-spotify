@@ -10,6 +10,9 @@ STAGE="${STAGE:-$HOME/work/stage_sys}"
 SYS_SRC="${SYS_SRC:-dumps/partitions/system_a.bin}"
 RC=/system/etc/init/update_engine.rc
 mkdir -p "$STAGE"
+E2FSCK="${E2FSCK:-e2fsck}"
+# keep only the problem lines of an fsck report (drop version, pass headers, blank lines and the files/blocks summary)
+norm_fsck() { { grep -v -E '^e2fsck |^Pass [0-9]|^$|^[^ ]*: [0-9]+/[0-9]+ files' "$1" || true; } | sort; }
 die() { echo "ABORT: $*"; exit 1; }
 for t in debugfs e2fsck python3 sha256sum; do command -v "$t" >/dev/null || die "missing $t"; done
 [ -f "$SYS_SRC" ] || die "missing $SYS_SRC"
@@ -21,7 +24,14 @@ fi
 IMG="$STAGE/system_a.noupdate.bin"
 cp "$SYS_SRC" "$IMG"
 echo "-- baseline fsck (read-only)"
-e2fsck -fn "$IMG" >"$STAGE/fsck-before.txt" 2>&1 && echo clean || { tail -15 "$STAGE/fsck-before.txt"; die "baseline filesystem not clean; not touching it"; }
+set +e; "$E2FSCK" -fn "$IMG" >"$STAGE/fsck-before.txt" 2>&1; BASE_RC=$?; set -e
+norm_fsck "$STAGE/fsck-before.txt" > "$STAGE/fsck-before.norm"
+if [ "$BASE_RC" = 0 ]; then echo clean
+else
+  echo "baseline fsck exit code $BASE_RC with these pre-existing warnings (they are in the stock image; we only require that the edit adds none):"
+  cat "$STAGE/fsck-before.norm"
+  [ "$BASE_RC" -le 4 ] || die "baseline fsck failed badly (exit $BASE_RC); not touching it"
+fi
 
 echo "-- original file"
 debugfs -R "stat $RC" "$IMG" 2>/dev/null | grep -E "Mode|User|Group|Size" | head -3
@@ -62,7 +72,14 @@ CMDS
 debugfs -w -f "$STAGE/debugfs.cmds" "$IMG" >"$STAGE/debugfs-out.txt" 2>&1 || { tail -15 "$STAGE/debugfs-out.txt"; die "debugfs failed"; }
 
 echo "-- verify"
-e2fsck -fn "$IMG" >"$STAGE/fsck-after.txt" 2>&1 && echo "fsck after: clean" || { tail -15 "$STAGE/fsck-after.txt"; die "filesystem not clean after edit"; }
+set +e; "$E2FSCK" -fn "$IMG" >"$STAGE/fsck-after.txt" 2>&1; AFTER_RC=$?; set -e
+norm_fsck "$STAGE/fsck-after.txt" > "$STAGE/fsck-after.norm"
+if diff -q "$STAGE/fsck-before.norm" "$STAGE/fsck-after.norm" >/dev/null && [ "$AFTER_RC" = "$BASE_RC" ]; then
+  echo "fsck after: same result as before the edit (exit $AFTER_RC, no new problems)"
+else
+  diff "$STAGE/fsck-before.norm" "$STAGE/fsck-after.norm" || true
+  tail -15 "$STAGE/fsck-after.txt"; die "the edit changed the fsck result (exit $BASE_RC -> $AFTER_RC)"
+fi
 debugfs -R "stat $RC" "$IMG" 2>/dev/null | grep -E "Mode|User|Group|Size" | head -3
 NEW_MODE=$(debugfs -R "stat $RC" "$IMG" 2>/dev/null | awk '/Mode:/ {for (i=1;i<=NF;i++) if ($i=="Mode:") print $(i+1)}')
 [ "${NEW_MODE: -3}" = "$PERM" ] && echo "mode preserved: $NEW_MODE" || die "mode changed: $ORIG_MODE -> $NEW_MODE"
