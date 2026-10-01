@@ -606,3 +606,10 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - v6 (6.0-speaker): Speaker.java (supervisor: unpack binary → write credentials.json to a cache dir → run `librespot --name Clock --backend pipe --format S16 --bitrate 160 --device-type speaker --disable-discovery --disable-audio-cache --initial-volume 40 --cache … --proxy http://127.0.0.1:PORT`; pump stdout PCM to AudioTrack 44.1k stereo; restart with backoff; status line shows speaker state), ConnectProxy.java (HTTP CONNECT proxy so the static binary gets DNS from the platform; tested here with curl: tunnel by IP and name 200, plain request 405, closed port fails), make_config.py `--librespot-credentials`/`--speaker-name`, build.sh/stage_clock.sh now take the binary from ~/work/librespot-patched/librespot.stripped (the old SIGSYS binary was removed from git).
 - Needs on the Dell: one-off librespot OAuth login to produce credentials.json (apps/speaker/README.md), then make_config → build → stage → write (new typed yes).
 - Not verified on device: login with cached credentials, the proxy path, audio output of real music, CPU/RAM headroom, Spotify behaviour.
+
+## 2026-10-01 — oem_a v6 (speaker) write approved
+- librespot one-off OAuth login done by Chris on the Dell (credentials.json saved in ~/work/librespot-cache; secret, not committed). make_config.py reported librespot credentials included, ssid length 9, password length 16. (Chris's Wi-Fi name/password were accidentally pasted into the chat once; advised that changing the Wi-Fi password later is optional hygiene.)
+- Build on the Dell: config.json 752 B, index.html 35508 B, assets/librespot 12,198,748 B (d34c3079…3447), classes.dex 44,180 B, clock.apk sha c855e6b7…aad3. stage_clock.sh verified: fsck clean after edit, APK and librespot inside the image identical to the sources, size unchanged. Staged image sha256 dbbd5553…213c.
+- Chris typed: `yes, mtk w oem_a ~/work/stage_clock/oem_a.modified.bin`.
+- Undo: `mtk w oem_a ~/work/stage/oem_a.modified.bin` (v1), `mtk w oem_a dumps/partitions/oem_a.bin` (stock), or restage v4 from git.
+- Result: pending (run by Chris on the Dell).
