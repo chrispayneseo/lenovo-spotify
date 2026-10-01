@@ -474,6 +474,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Expected: boots as before; diag app shows init.svc.update_engine = stopped (was running).
 - To be run by Chris; result pending.
 
+## 2026-10-01 — W4 done: system_a written and verified by read-back
+- `mtk w system_a ~/work/stage_sys/system_a.noupdate.bin` (approved). Read-back `mtk r system_a /tmp/system_check.bin` (sector 265256, 1048576 sectors = 536870912 B) sha256 = 2663b1a30b2d02fb3e99f4eae2863c365e13f3db03cf874215137d0aadee753b == staged image => system_a on the clock has update_engine disabled.
+- Pending: normal boot (power-cycle both cables out, adapter only) and the diag app's init.svc.update_engine line (expect stopped).
+- Undo: `mtk w system_a dumps/partitions/system_a.bin` (33b3c5b4...ccdc).
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
