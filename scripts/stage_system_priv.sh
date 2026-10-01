@@ -51,6 +51,12 @@ done
 ! exists "$PKGDIR" || die "$PKGDIR already exists in the image"
 ! exists "$XMLP" || die "$XMLP already exists in the image"
 
+# native libraries of the app (librespot, Vosk, JNA) must be pre-extracted next to the APK for a system app: <app dir>/lib/arm/*.so
+LIBDIR=$PKGDIR/lib/arm
+rm -rf "$STAGE/libs" && mkdir -p "$STAGE/libs"
+unzip -q -o "$APK" 'lib/armeabi-v7a/*.so' -d "$STAGE/libs" 2>/dev/null || true
+LIBS=$(ls "$STAGE/libs/lib/armeabi-v7a/" 2>/dev/null || true)
+echo "-- native libraries from the APK: ${LIBS:-none}"
 cat > "$STAGE/privapp.xml" <<'X'
 <?xml version="1.0" encoding="utf-8"?>
 <permissions>
@@ -60,7 +66,7 @@ cat > "$STAGE/privapp.xml" <<'X'
     </privapp-permissions>
 </permissions>
 X
-cat > "$STAGE/debugfs.cmds" <<CMDS
+{ cat <<CMDS
 mkdir $PKGDIR
 sif $PKGDIR mode 040755
 sif $PKGDIR uid 0
@@ -72,6 +78,18 @@ sif $PKGDIR/ClockDisplay.apk mode 0100644
 sif $PKGDIR/ClockDisplay.apk uid 0
 sif $PKGDIR/ClockDisplay.apk gid 0
 ea_set -f $STAGE/label.apk $PKGDIR/ClockDisplay.apk security.selinux
+CMDS
+if [ -n "$LIBS" ]; then
+  echo "mkdir $PKGDIR/lib"; echo "sif $PKGDIR/lib mode 040755"; echo "sif $PKGDIR/lib uid 0"; echo "sif $PKGDIR/lib gid 0"; echo "ea_set -f $STAGE/label.dir $PKGDIR/lib security.selinux"
+  echo "mkdir $LIBDIR"; echo "sif $LIBDIR mode 040755"; echo "sif $LIBDIR uid 0"; echo "sif $LIBDIR gid 0"; echo "ea_set -f $STAGE/label.dir $LIBDIR security.selinux"
+  echo "cd $LIBDIR"
+  for f in $LIBS; do
+    echo "write $STAGE/libs/lib/armeabi-v7a/$f $f"
+    echo "sif $LIBDIR/$f mode 0100755"; echo "sif $LIBDIR/$f uid 0"; echo "sif $LIBDIR/$f gid 0"
+    echo "ea_set -f $STAGE/label.apk $LIBDIR/$f security.selinux"
+  done
+fi
+cat <<CMDS
 cd /system/etc/permissions
 write $STAGE/privapp.xml privapp-permissions-clockdisplay.xml
 sif $XMLP mode 0100644
@@ -79,6 +97,7 @@ sif $XMLP uid 0
 sif $XMLP gid 0
 ea_set -f $STAGE/label.xml $XMLP security.selinux
 CMDS
+} > "$STAGE/debugfs.cmds"
 debugfs -w -f "$STAGE/debugfs.cmds" "$IMG" >"$STAGE/debugfs-out.txt" 2>&1 || { tail -15 "$STAGE/debugfs-out.txt"; die "debugfs failed (out of space?)"; }
 grep -qi "no space\|error" "$STAGE/debugfs-out.txt" && { tail -15 "$STAGE/debugfs-out.txt"; die "debugfs reported a problem"; } || true
 
@@ -99,6 +118,12 @@ done
 debugfs -R "dump $PKGDIR/ClockDisplay.apk $STAGE/apk.readback" "$IMG" >/dev/null 2>&1
 a=$(sha256sum "$APK" | awk '{print $1}'); b=$(sha256sum "$STAGE/apk.readback" | awk '{print $1}')
 [ "$a" = "$b" ] || die "APK inside the image differs from the source"; echo "APK inside the image matches the source ($a)"
+for f in $LIBS; do
+  debugfs -R "dump $LIBDIR/$f $STAGE/lib.readback" "$IMG" >/dev/null 2>&1
+  [ "$(sha256sum < "$STAGE/libs/lib/armeabi-v7a/$f")" = "$(sha256sum < "$STAGE/lib.readback")" ] || die "$f inside the image differs from the APK's copy"
+  debugfs -R "stat $LIBDIR/$f" "$IMG" 2>/dev/null | grep -qE "Mode: +0755" || die "$f is not mode 0755 in the image"
+  echo "lib ok: $f ($(stat -c %s "$STAGE/libs/lib/armeabi-v7a/$f") bytes, 0755)"
+done
 debugfs -R "dump $XMLP $STAGE/xml.readback" "$IMG" >/dev/null 2>&1
 cmp -s "$STAGE/privapp.xml" "$STAGE/xml.readback" || die "permissions XML inside the image differs"; echo "permissions XML inside the image matches"
 [ "$(stat -c %s "$IMG")" = "$(stat -c %s "$SYS_SRC")" ] || die "image size changed"

@@ -22,8 +22,7 @@ else [ -f "$CFG" ] || { echo "ABORT: $CFG missing. Run: python3 make_config.py -
   cp "$CFG" build/assets/config.json; fi
 LR="${LIBRESPOT_BIN:-$HOME/work/librespot-patched/librespot.stripped}"   # built by apps/speaker/build_patched_librespot.sh
 if [ ! -f "$LR" ]; then echo "(WARNING: no patched librespot at $LR, the speaker will not work)";
-elif [ "${NO_CONFIG:-0}" = 1 ]; then echo "(update build: librespot ships only as the native library, $(sha256sum "$LR" | cut -c1-12)...)";
-else cp "$LR" build/assets/librespot && echo "(librespot bundled as asset + native library: $(sha256sum "$LR" | cut -c1-12)...)"; fi
+else echo "(librespot ships as a native library: $(sha256sum "$LR" | cut -c1-12)...)"; fi
 # Vosk speech recognition (prepared by tools/vosk/fetch_vosk.sh); optional: without it the app just has no voice input
 VOSK="${VOSK_DIR:-$HOME/work/vosk}"
 CP="$AJ"; EXTRA_JARS=""
