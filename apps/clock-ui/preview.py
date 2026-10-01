@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Render design previews of apps/clock-ui/index.html at the clock's 800x480 using headless Chromium.
+Usage (needs `pip install playwright pillow` and a Chromium; this sandbox has one under /opt/pw-browsers):
+    python3 apps/clock-ui/preview.py [outdir]
+Writes PNGs, a flip-animation contact sheet and an animated GIF. Preview uses mock data only."""
+import glob, os, sys
+from playwright.sync_api import sync_playwright
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "preview")
+os.makedirs(OUT, exist_ok=True)
+URL = "file://" + os.path.join(HERE, "index.html")
+chrome = (glob.glob("/opt/pw-browsers/chromium-*/chrome-linux*/chrome") or [None])[0]
+
+shots = [
+    ("clock-day",    "?page=clock&theme=day&time=10:42:36&frozen=1"),
+    ("clock-night",  "?page=clock&theme=night&time=23:07:12&frozen=1"),
+    ("now-day",      "?page=now&theme=day&time=10:42:36&frozen=1&t=71"),
+    ("now-night",    "?page=now&theme=night&time=23:07:12&frozen=1&t=71"),
+    ("lyrics-day",   "?page=lyrics&theme=day&time=10:42:36&frozen=1&t=72"),
+    ("lyrics-night", "?page=lyrics&theme=night&time=23:07:12&frozen=1&t=72"),
+    ("devices-day",  "?page=now&theme=day&time=10:42:36&frozen=1&t=71&sheet=1"),
+    ("novolume-night", "?page=now&theme=night&time=23:07:12&frozen=1&t=71&novol=1"),
+]
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
+    pg = b.new_page(viewport={"width": 800, "height": 480})
+    for name, q in shots:
+        pg.goto(URL + q); pg.wait_for_timeout(450)
+        pg.screenshot(path=os.path.join(OUT, name + ".png"))
+        print("wrote", name + ".png")
+    # deterministic flip frames: 10:42:59 -> 10:43:00 (units digit 2->3), animations paused and scrubbed
+    frames = []
+    for theme in ("day", "night"):
+        pg.goto(URL + "?page=clock&theme=%s&time=10:42:59&frozen=1" % theme); pg.wait_for_timeout(300)
+        pg.evaluate("window.__tick('10:43:00')")
+        pg.evaluate("document.getAnimations().forEach(a => a.pause())")
+        fr = []
+        for t in range(0, 661, 55):
+            pg.evaluate("t => document.getAnimations().forEach(a => { a.currentTime = t; })", t)
+            pg.wait_for_timeout(40)
+            path = os.path.join(OUT, "_f_%s_%03d.png" % (theme, t))
+            pg.screenshot(path=path)
+            fr.append(Image.open(path).convert("RGB"))
+        frames.append(fr)
+    b.close()
+
+# contact sheet (digits area only) and GIF
+box = (60, 60, 740, 350)
+for theme, fr in zip(("day", "night"), frames):
+    pick = [fr[i] for i in (0, 2, 4, 6, 8, 10, 12)]
+    w, h = (box[2]-box[0]) // 2, (box[3]-box[1]) // 2
+    g = 10
+    sheet = Image.new("RGB", (w * 4 + g * 5, h * 2 + g * 3), (120, 120, 120))
+    for i, im in enumerate(pick):
+        sheet.paste(im.crop(box).resize((w, h), Image.LANCZOS), (g + (i % 4) * (w + g), g + (i // 4) * (h + g)))
+    sheet.save(os.path.join(OUT, "flip-frames-%s.png" % theme))
+    fr[0].save(os.path.join(OUT, "flip-%s.gif" % theme), save_all=True, append_images=fr[1:] + [fr[-1]] * 6,
+               duration=70, loop=0)
+for f in glob.glob(os.path.join(OUT, "_f_*.png")):
+    os.remove(f)
+print("done ->", OUT)

@@ -487,3 +487,8 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
+
+## 2026-10-01 — Phase 5 UI design preview (Option B: native shell + WebView)
+- Built apps/clock-ui/index.html (single file, 800×480, flip clock black-on-white by day / white-on-black 20:00–07:00, now playing, synced lyrics, volume slider, device picker, no-volume state) + preview.py (Playwright, mock data only).
+- Rendered previews in apps/clock-ui/preview/ using Chromium 141; the clock's WebView is Chromium 87, so on-device behaviour is untested.
+- No device access, nothing written to the clock.

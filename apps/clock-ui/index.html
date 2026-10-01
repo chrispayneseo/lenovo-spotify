@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=800, initial-scale=1, user-scalable=no">
+<title>Clock display</title>
+<style>
+/* Written for Chromium 87 (the clock's WebView): no aspect-ratio, :is(), dvh, Array.at, etc. */
+:root{--bg:#fff;--fg:#000;--muted:#707070;--tile:#f4f4f4;--tile2:#e2e2e2;--seam:#fff;--line:#d4d4d4;--panel:#f2f2f2}
+html[data-theme=night]{--bg:#000;--fg:#fff;--muted:#8a8a8a;--tile:#1c1c1c;--tile2:#0c0c0c;--seam:#000;--line:#2e2e2e;--panel:#141414}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg);color:var(--fg);
+  font-family:Roboto,"Helvetica Neue",Arial,sans-serif;transition:background-color .6s,color .6s}
+#track{position:absolute;top:0;left:0;width:2400px;height:480px;display:flex;will-change:transform;
+  transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.page{width:800px;height:480px;position:relative;flex:none;overflow:hidden}
+#dots{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:12px;z-index:5}
+#dots i{width:9px;height:9px;border-radius:50%;background:var(--fg);opacity:.22;transition:opacity .3s}
+#dots i.on{opacity:.9}
+
+/* ---------- flip clock ---------- */
+.digits{position:absolute;left:0;right:0;top:74px;display:flex;justify-content:center;align-items:center}
+.pair{display:flex}
+.pair .flip + .flip{margin-left:14px}
+.colon{width:56px;height:250px;position:relative}
+.colon i{position:absolute;left:50%;width:17px;height:17px;margin-left:-8px;border-radius:50%;background:var(--fg)}
+.colon i:nth-child(1){top:90px}.colon i:nth-child(2){top:143px}
+.flip{position:relative;width:158px;height:250px;perspective:900px;font-weight:700;font-size:216px;
+  font-family:"Roboto Condensed",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--fg)}
+.half{position:absolute;left:0;width:100%;height:50%;overflow:hidden}
+.half span{position:absolute;left:0;width:100%;height:200%;display:flex;align-items:center;justify-content:center;line-height:1;padding-bottom:6px}
+.upper{top:0;border-radius:16px 16px 0 0;background:linear-gradient(var(--tile),var(--tile2))}
+.upper span{top:0}
+.lower{bottom:0;border-radius:0 0 16px 16px;background:linear-gradient(var(--tile2),var(--tile))}
+.lower span{bottom:0}
+.flip:after{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:var(--seam);z-index:4}
+.leaf{position:absolute;top:0;left:0;width:100%;height:50%;transform-origin:50% 100%;transform-style:preserve-3d;z-index:3}
+.leaf .half{height:100%;-webkit-backface-visibility:hidden;backface-visibility:hidden;top:0}
+.leaf .back{transform:rotateX(180deg)}
+.leaf .half:after{content:"";position:absolute;left:0;right:0;top:0;bottom:0;background:#000;opacity:0}
+.leaf.go{animation:flip .62s cubic-bezier(.55,.05,.3,1) forwards}
+.leaf.go .front:after{animation:shadeF .62s linear forwards}
+.leaf.go .back:after{animation:shadeB .62s linear forwards}
+@keyframes flip{from{transform:rotateX(0deg)}to{transform:rotateX(-180deg)}}
+@keyframes shadeF{from{opacity:0}to{opacity:.55}}
+@keyframes shadeB{from{opacity:.55}to{opacity:0}}
+#date{position:absolute;left:0;right:0;top:352px;text-align:center;font-size:25px;font-weight:500;letter-spacing:.5px;color:var(--muted)}
+#secbar{position:absolute;left:79px;right:79px;top:394px;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+#secfill{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--fg);transform-origin:0 50%;transform:scaleX(0)}
+
+/* ---------- now playing ---------- */
+#art{position:absolute;left:36px;top:46px;width:352px;height:352px;border-radius:14px;overflow:hidden;
+  background:linear-gradient(135deg,#f5a65b 0%,#d6406e 48%,#3b2a8a 100%);box-shadow:0 8px 26px rgba(0,0,0,.28)}
+#art:before{content:"";position:absolute;left:-60px;top:150px;width:300px;height:300px;border-radius:50%;background:rgba(255,255,255,.16)}
+#art:after{content:"";position:absolute;right:-40px;top:-50px;width:210px;height:210px;border-radius:50%;background:rgba(0,0,0,.18)}
+#np{position:absolute;left:412px;top:40px;width:356px;height:400px}
+#title{font-size:33px;font-weight:700;line-height:1.12;max-height:76px;overflow:hidden}
+#artist{margin-top:8px;font-size:22px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#album{margin-top:3px;font-size:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+#prog{position:absolute;left:0;top:142px;width:356px}
+.bar{position:relative;height:6px;border-radius:3px;background:var(--line)}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--fg)}
+.times{display:flex;justify-content:space-between;margin-top:8px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+#ctrl{position:absolute;left:0;top:188px;width:356px;display:flex;justify-content:space-between;align-items:center;padding:0 22px}
+.btn{width:76px;height:76px;border-radius:50%;border:0;background:var(--panel);color:var(--fg);display:flex;align-items:center;justify-content:center;padding:0}
+.btn.big{width:92px;height:92px;background:var(--fg);color:var(--bg)}
+.btn svg{width:36px;height:36px;fill:currentColor}
+.btn.big svg{width:44px;height:44px}
+#vol{position:absolute;left:0;top:292px;width:356px;display:flex;align-items:center}
+#vol svg{width:26px;height:26px;fill:var(--muted);flex:none}
+#vslider{position:relative;height:44px;flex:1;margin:0 12px 0 12px}
+#vslider .bar{position:absolute;left:0;right:0;top:19px;height:6px}
+#vknob{position:absolute;top:8px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:var(--fg);box-shadow:0 2px 6px rgba(0,0,0,.35)}
+#vpct{width:38px;text-align:right;font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums}
+#vol.off{opacity:.38}
+#vnote{position:absolute;left:38px;top:334px;font-size:13px;color:var(--muted)}
+#devbtn{position:absolute;left:0;top:356px;width:356px;height:44px;border-radius:22px;border:0;background:var(--panel);color:var(--fg);
+  display:flex;align-items:center;padding:0 18px;font-size:16px;font-family:inherit}
+#devbtn svg{width:22px;height:22px;fill:currentColor;margin-right:10px;flex:none}
+#devname{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#devbtn .chev{margin:0 0 0 8px;width:16px;height:16px}
+#sheet{position:absolute;left:0;top:0;width:800px;height:480px;z-index:9;display:none;background:rgba(0,0,0,.55)}
+#sheet.open{display:block}
+#sheetbox{position:absolute;left:150px;top:46px;width:500px;height:388px;border-radius:18px;background:var(--bg);color:var(--fg);padding:18px 22px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#sheetbox h3{margin:0 0 8px;font-size:20px}
+.dev{display:flex;align-items:center;height:52px;border-bottom:1px solid var(--line);font-size:19px}
+.dev:last-child{border-bottom:0}
+.dev svg{width:26px;height:26px;fill:var(--muted);margin-right:14px;flex:none}
+.dev .nm{flex:1}.dev .tag{font-size:13px;color:var(--muted)}
+.dev.sel .nm{font-weight:700}
+.dev.sel:after{content:"";width:10px;height:10px;border-radius:50%;background:var(--fg);margin-left:10px}
+
+/* ---------- lyrics ---------- */
+#lyhead{position:absolute;left:44px;top:24px;right:44px;font-size:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lylines{position:absolute;left:44px;right:44px;top:56px;height:380px;overflow:hidden}
+.ln{position:absolute;left:0;right:0;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .4s,font-size .4s;font-weight:700;line-height:1.18;opacity:.28;transform-origin:0 50%}
+.ln.cur{opacity:1}
+#lynone{position:absolute;left:0;right:0;top:190px;text-align:center;font-size:24px;color:var(--muted);display:none}
+</style>
+</head>
+<body>
+<div id="viewport">
+ <div id="track">
+  <!-- page 0: flip clock -->
+  <div class="page" id="p0">
+    <div class="digits">
+      <div class="pair" id="hh"></div>
+      <div class="colon"><i></i><i></i></div>
+      <div class="pair" id="mm"></div>
+    </div>
+    <div id="date"></div>
+    <div id="secbar"><div id="secfill"></div></div>
+  </div>
+  <!-- page 1: now playing -->
+  <div class="page" id="p1">
+    <div id="art"></div>
+    <div id="np">
+      <div id="title"></div><div id="artist"></div><div id="album"></div>
+      <div id="prog"><div class="bar"><div class="fill" id="pfill"></div></div>
+        <div class="times"><span id="tcur">0:00</span><span id="tdur">0:00</span></div></div>
+      <div id="ctrl" data-noswipe>
+        <button class="btn" id="bprev"><svg viewBox="0 0 24 24"><path d="M6 6h2.5v12H6zM20 6v12L10.5 12z"/></svg></button>
+        <button class="btn big" id="bplay"></button>
+        <button class="btn" id="bnext"><svg viewBox="0 0 24 24"><path d="M15.5 6H18v12h-2.5zM4 6l9.5 6L4 18z"/></svg></button>
+      </div>
+      <div id="vol" data-noswipe>
+        <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
+        <div id="vslider"><div class="bar"><div class="fill" id="vfill"></div></div><div id="vknob"></div></div>
+        <div id="vpct"></div>
+      </div>
+      <div id="vnote"></div>
+      <button id="devbtn" data-noswipe><svg viewBox="0 0 24 24"><path d="M4 6h16v10H4zM2 18h20v2H2z"/></svg><span id="devname"></span>
+        <svg class="chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></button>
+    </div>
+  </div>
+  <!-- page 2: lyrics -->
+  <div class="page" id="p2">
+    <div id="lyhead"></div>
+    <div id="lylines"></div>
+    <div id="lynone">Lyrics not available for this song</div>
+  </div>
+ </div>
+ <div id="dots"><i></i><i></i><i></i></div>
+ <div id="sheet" data-noswipe><div id="sheetbox"><h3>Play on</h3><div id="devlist"></div></div></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var Q = new URLSearchParams(location.search);
+  var NIGHT_FROM = 20, NIGHT_TO = 7;   // 20:00 - 07:00 uses the night theme
+
+  // ----- state (mock data; the real Spotify layer will replace this) -----
+  var S = {
+    playing: Q.get('playing') !== '0',
+    progress: parseFloat(Q.get('t') || '71'),
+    duration: 243,
+    title: 'Midnight City', artist: 'M83', album: 'Hurry Up, We’re Dreaming',
+    device: 'kitchen', volume: 29, supportsVolume: Q.get('novol') !== '1',
+    devices: [
+      {n: 'kitchen', t: 'Speaker', sel: true, v: true},
+      {n: 'Everywhere', t: 'Speaker group', v: true},
+      {n: 'Living room TV', t: 'TV', v: true},
+      {n: 'Chris’s MacBook Air', t: 'Computer', v: true},
+      {n: 'Chris’s S24', t: 'Smartphone', v: false}
+    ],
+    lyrics: Q.get('lyrics') === 'none' ? [] : [
+      [0, 'Waiting in a car'], [6, 'Waiting for a ride in the dark'], [13, 'The night city grows'],
+      [20, 'Look and see the sign for the shadows'], [28, 'Waiting in a car'], [35, 'Waiting for a ride in the dark'],
+      [42, 'Drinking in the lounge'], [49, 'Following the neon signs'], [57, 'Waiting for a roar'],
+      [64, 'Looking at the mutating skyline'], [72, 'The city is my church'], [79, 'And it wraps me in the sparkling twilight'],
+      [88, 'Waiting in a car'], [95, 'Waiting for a ride in the dark'], [103, 'Waiting in a car'], [110, 'Waiting for a ride in the dark']
+    ]
+  };
+
+  // ----- helpers -----
+  function $(id) { return document.getElementById(id); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function mmss(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + pad(s % 60); }
+  var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  // ----- time source (override with ?time=HH:MM[:SS] for previews) -----
+  var overrideT = Q.get('time'), tStart = Date.now(), live = Q.get('live') === '1';
+  function now() {
+    if (!overrideT) return new Date();
+    var p = overrideT.split(':'), d = new Date(2026, 9, 1, +p[0], +p[1], +(p[2] || 0));
+    return live ? new Date(d.getTime() + (Date.now() - tStart)) : d;
+  }
+  function isNight(d) { var h = d.getHours(); return h >= NIGHT_FROM || h < NIGHT_TO; }
+  function applyTheme(d) {
+    var want = Q.get('theme');
+    var t = (want === 'day' || want === 'night') ? want : (isNight(d) ? 'night' : 'day');
+    if (document.documentElement.getAttribute('data-theme') !== t) document.documentElement.setAttribute('data-theme', t);
+    if (window.Android && Android.setNight) { try { Android.setNight(t === 'night'); } catch (e) {} }
+  }
+
+  // ----- flip digits -----
+  function makeFlip(container, val) {
+    var f = document.createElement('div');
+    f.className = 'flip';
+    f.innerHTML = '<div class="half upper"><span></span></div><div class="half lower"><span></span></div>' +
+      '<div class="leaf"><div class="half upper front"><span></span></div><div class="half lower back"><span></span></div></div>';
+    container.appendChild(f);
+    f._v = null;
+    f._set = function (v, animate) {
+      var up = f.children[0].firstChild, lo = f.children[1].firstChild, leaf = f.children[2],
+          fr = leaf.children[0].firstChild, bk = leaf.children[1].firstChild;
+      if (f._v === v) return;
+      if (f._v === null || !animate) { up.textContent = lo.textContent = fr.textContent = bk.textContent = v; f._v = v; return; }
+      var old = f._v; f._v = v;
+      up.textContent = v; lo.textContent = old; fr.textContent = old; bk.textContent = v;
+      leaf.classList.remove('go'); void leaf.offsetWidth; leaf.classList.add('go');
+      var onEnd = function (e) {
+        if (e.target !== leaf) return;
+        leaf.removeEventListener('animationend', onEnd);
+        lo.textContent = v; fr.textContent = v;      // base and front now both show the new digit
+        leaf.classList.remove('go');
+      };
+      leaf.addEventListener('animationend', onEnd);
+    };
+    return f;
+  }
+  var digits = [makeFlip($('hh')), makeFlip($('hh')), makeFlip($('mm')), makeFlip($('mm'))];
+  var lastSec = -1;
+  function renderClock(animate) {
+    var d = now(), h = pad(d.getHours()), m = pad(d.getMinutes()), s = d.getSeconds();
+    digits[0]._set(h.charAt(0), animate); digits[1]._set(h.charAt(1), animate);
+    digits[2]._set(m.charAt(0), animate); digits[3]._set(m.charAt(1), animate);
+    $('date').textContent = DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+    var fill = $('secfill');
+    if (s !== lastSec) {
+      fill.style.transition = (s === 0) ? 'none' : 'transform 1s linear';
+      fill.style.transform = 'scaleX(' + (s + 1) / 60 + ')';
+      lastSec = s;
+    }
+    applyTheme(d);
+  }
+  window.__tick = function (hhmmss) { overrideT = hhmmss; renderClock(true); };   // preview hook
+
+  // ----- now playing -----
+  var PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+  var PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+  function renderNow() {
+    $('title').textContent = S.title; $('artist').textContent = S.artist; $('album').textContent = S.album;
+    $('bplay').innerHTML = S.playing ? PAUSE : PLAY;
+    var p = Math.min(1, S.progress / S.duration);
+    $('pfill').style.width = (p * 100) + '%';
+    $('tcur').textContent = mmss(S.progress); $('tdur').textContent = mmss(S.duration);
+    $('devname').textContent = S.device;
+    var vol = $('vol'); vol.className = S.supportsVolume ? '' : 'off';
+    $('vfill').style.width = S.volume + '%';
+    $('vknob').style.left = S.volume + '%';
+    $('vpct').textContent = S.supportsVolume ? S.volume + '%' : '';
+    $('vnote').textContent = S.supportsVolume ? '' : 'This device does not allow volume control from here';
+    $('vnote').style.display = S.supportsVolume ? 'none' : 'block';
+    renderLyrics();
+  }
+
+  // ----- lyrics -----
+  var LH = 74, lyNodes = [];
+  function buildLyrics() {
+    var box = $('lylines'); box.innerHTML = ''; lyNodes = [];
+    $('lynone').style.display = S.lyrics.length ? 'none' : 'block';
+    $('lyhead').textContent = S.title + ' • ' + S.artist;
+    for (var i = 0; i < S.lyrics.length; i++) {
+      var n = document.createElement('div'); n.className = 'ln'; n.textContent = S.lyrics[i][1]; box.appendChild(n); lyNodes.push(n);
+    }
+  }
+  function renderLyrics() {
+    var cur = -1;
+    for (var i = 0; i < S.lyrics.length; i++) if (S.progress >= S.lyrics[i][0]) cur = i;
+    for (var j = 0; j < lyNodes.length; j++) {
+      var rel = j - Math.max(cur, 0), n = lyNodes[j];
+      var y = 150 + rel * LH - (rel < 0 ? 6 : 0);
+      n.style.transform = 'translateY(' + y + 'px)';
+      n.style.fontSize = (j === cur ? 44 : 30) + 'px';
+      n.className = 'ln' + (j === cur ? ' cur' : '');
+      n.style.opacity = Math.abs(rel) > 2 ? 0 : (j === cur ? 1 : (Math.abs(rel) === 1 ? 0.38 : 0.2));
+    }
+  }
+  buildLyrics();
+
+  // ----- device sheet -----
+  var ICON = '<svg viewBox="0 0 24 24"><path d="M4 6h16v10H4zM2 18h20v2H2z"/></svg>';
+  function renderSheet() {
+    var h = '';
+    for (var i = 0; i < S.devices.length; i++) {
+      var d = S.devices[i];
+      h += '<div class="dev' + (d.sel ? ' sel' : '') + '" data-i="' + i + '">' + ICON + '<span class="nm">' + d.n + '</span><span class="tag">' +
+        d.t + (d.v ? '' : ' • no volume') + '</span></div>';
+    }
+    $('devlist').innerHTML = h;
+  }
+  $('devlist').addEventListener('click', function (e) {
+    var el = e.target; while (el && !el.getAttribute('data-i')) el = el.parentNode;
+    if (!el) return;
+    var d = S.devices[+el.getAttribute('data-i')];
+    for (var i = 0; i < S.devices.length; i++) S.devices[i].sel = false;
+    d.sel = true; S.device = d.n; S.supportsVolume = d.v; renderSheet(); renderNow();
+    setTimeout(function () { $('sheet').className = ''; }, 250);
+  });
+  $('devbtn').addEventListener('click', function () { renderSheet(); $('sheet').className = 'open'; });
+  $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) $('sheet').className = ''; });
+
+  // ----- controls -----
+  $('bplay').addEventListener('click', function () { S.playing = !S.playing; renderNow(); });
+  $('bnext').addEventListener('click', function () { S.progress = 0; renderNow(); });
+  $('bprev').addEventListener('click', function () { S.progress = 0; renderNow(); });
+  function volFromX(x) {
+    var r = $('vslider').getBoundingClientRect();
+    return Math.round(Math.max(0, Math.min(1, (x - r.left) / r.width)) * 100);
+  }
+  var vdrag = false;
+  $('vslider').addEventListener('pointerdown', function (e) { if (!S.supportsVolume) return; vdrag = true; S.volume = volFromX(e.clientX); renderNow(); });
+  window.addEventListener('pointermove', function (e) { if (vdrag) { S.volume = volFromX(e.clientX); renderNow(); } });
+  window.addEventListener('pointerup', function () { vdrag = false; });
+
+  // ----- pages + swipe -----
+  var page = 0, track = $('track'), dots = $('dots').children;
+  var want = Q.get('page');
+  if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2;
+  function showPage(p, animate) {
+    page = Math.max(0, Math.min(2, p));
+    track.style.transition = animate === false ? 'none' : '';
+    track.style.transform = 'translateX(' + (-page * 800) + 'px)';
+    for (var i = 0; i < 3; i++) dots[i].className = i === page ? 'on' : '';
+  }
+  var sx = null, sy = 0, st = 0, dragging = false, vp = $('viewport');
+  vp.addEventListener('pointerdown', function (e) {
+    var el = e.target; while (el && el !== vp) { if (el.hasAttribute && el.hasAttribute('data-noswipe')) return; el = el.parentNode; }
+    sx = e.clientX; sy = e.clientY; st = Date.now(); dragging = false;
+  });
+  window.addEventListener('pointermove', function (e) {
+    if (sx === null) return;
+    var dx = e.clientX - sx;
+    if (!dragging && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(e.clientY - sy)) dragging = true;
+    if (dragging) {
+      var edge = ((page === 0 && dx > 0) || (page === 2 && dx < 0)) ? 0.3 : 1;
+      track.style.transition = 'none';
+      track.style.transform = 'translateX(' + (-page * 800 + dx * edge) + 'px)';
+    }
+  });
+  window.addEventListener('pointerup', function (e) {
+    if (sx === null) return;
+    var dx = e.clientX - sx, fast = Date.now() - st < 300 && Math.abs(dx) > 50;
+    if (dragging && (Math.abs(dx) > 160 || fast)) showPage(page + (dx < 0 ? 1 : -1)); else if (dragging) showPage(page);
+    sx = null; dragging = false;
+  });
+
+  // ----- run -----
+  renderNow(); renderClock(false); showPage(page, false);
+  if (Q.get('sheet') === '1') { renderSheet(); $('sheet').className = 'open'; }
+  if (!Q.get('frozen')) {
+    setInterval(function () {
+      if (S.playing) { S.progress += 1; if (S.progress > S.duration) S.progress = 0; renderNow(); }
+      renderClock(true);
+    }, 1000);
+  }
+})();
+</script>
+</body>
+</html>
