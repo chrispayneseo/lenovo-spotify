@@ -113,6 +113,7 @@ public class MainActivity extends Activity {
         } }, 90000);
         JSONObject ls = config.optJSONObject("librespot");
         if (ls != null && ls.optString("credentials").length() > 0) speaker = new Speaker(this, ls);
+        if (speaker != null) speaker.log(updater.diag()); else Log.i(TAG, updater.diag());
         hideSystemUi();
     }
 

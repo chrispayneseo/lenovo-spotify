@@ -62,7 +62,21 @@ final class Updater {
 
     String status() {
         boolean priv = ctx.checkSelfPermission("android.permission.INSTALL_PACKAGES") == android.content.pm.PackageManager.PERMISSION_GRANTED;
-        return "update " + status + " (v" + versionCode(ctx) + ", " + (isUpdatedSystemApp(ctx) ? "updated-system-app" : "system-copy") + ", install-permission " + (priv ? "granted" : "NOT granted") + ")";
+        return "UPDATE [" + (priv ? "priv OK" : "priv MISSING") + ", v" + versionCode(ctx) + (isUpdatedSystemApp(ctx) ? " data-update" : " system-copy") + "] " + status;
+    }
+
+    /** One-line facts about the app's privilege state, for the log view. */
+    String diag() {
+        StringBuilder sb = new StringBuilder("privilege diag: ");
+        try {
+            android.content.pm.PackageManager pm = ctx.getPackageManager();
+            String[] perms = {"android.permission.INSTALL_PACKAGES", "android.permission.DELETE_PACKAGES", "android.permission.RECORD_AUDIO"};
+            for (String s : perms) sb.append(s.substring(s.lastIndexOf('.') + 1)).append('=').append(ctx.checkSelfPermission(s) == android.content.pm.PackageManager.PERMISSION_GRANTED ? "yes" : "NO").append(' ');
+            ApplicationInfo ai = ctx.getApplicationInfo();
+            sb.append("flags=0x").append(Integer.toHexString(ai.flags)).append(" privFlag=").append((ai.flags & (1 << 30)) != 0 ? "yes" : "no")   // hidden FLAG_PRIVILEGED
+              .append(" src=").append(ai.sourceDir).append(" installer=").append(pm.getInstallerPackageName(ctx.getPackageName()));
+        } catch (Throwable e) { sb.append(e); }
+        return sb.toString();
     }
 
     boolean enabled() { return baseUrl.length() > 0 && pub != null; }
