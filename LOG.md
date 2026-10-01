@@ -411,6 +411,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Reads all 200 (device list now 5 devices).
 - Next: rerun `probe --writes` with playback on a speaker/computer device to get a real volume answer; then `--transport` and `--skip`.
 
+## 2026-10-01 — Spotify probe --writes on a speaker (Chris pasted; device names withheld)
+- Active device a Speaker (volume 29). PUT /me/player/volume (same value) -> 204; PUT /me/player (transfer to same device, play=false) -> 204. Reads all 200 (6 devices).
+- => volume slider and device picker are viable for a dev-mode app; phones refuse remote volume (403 "Cannot control device volume"), so the UI should disable/grey the slider on such devices (a device-level restriction).
+- Still untested: pause/play (`--transport`), next/previous (`--skip`) — optional; no reason to expect a block.
+- Outstanding from Chris: output of stage_v2 staging and of recon3_updates.sh (not yet pasted).
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
