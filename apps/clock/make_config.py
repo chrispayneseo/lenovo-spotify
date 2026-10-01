@@ -6,6 +6,7 @@ Needs ~/work/spotify/client_id and ~/work/spotify/tokens.json from `scripts/spot
 import argparse, json, os
 ap = argparse.ArgumentParser()
 ap.add_argument("--ssid", required=True); ap.add_argument("--psk", default="")
+ap.add_argument("--hidden", action="store_true", help="SSID is hidden")
 ap.add_argument("--tz", default="Europe/London"); ap.add_argument("--night", type=float, default=0.12)
 a = ap.parse_args()
 sp = os.path.expanduser("~/work/spotify")
@@ -15,6 +16,8 @@ out = os.path.expanduser("~/work/clock-private"); os.makedirs(out, exist_ok=True
 path = os.path.join(out, "config.json")
 fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
 with os.fdopen(fd, "w") as f:
-    json.dump({"wifi": {"ssid": a.ssid, "psk": a.psk}, "timezone": a.tz, "nightBrightness": a.night,
+    json.dump({"wifi": {"ssid": a.ssid, "psk": a.psk, "hidden": a.hidden}, "timezone": a.tz, "nightBrightness": a.night,
                "spotify": {"client_id": cid, "refresh_token": rt}}, f, indent=1)
-print("wrote", path, "(secrets inside; not for git)")
+if a.ssid in ("WIFI NAME", "YourWifi") or a.psk in ("WIFI PASSWORD", "your-password"):
+    print("WARNING: that looks like the placeholder text from the docs, not a real network")
+print("wrote", path, "(secrets inside; not for git)", "- ssid length", len(a.ssid), "password length", len(a.psk))

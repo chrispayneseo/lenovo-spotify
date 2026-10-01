@@ -525,3 +525,5 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - v3b (fit + swipe fix) boots: page fits, loading line under the date is the seconds bar. Status line read: Wi-Fi offline, unknown SSID, Spotify "waiting for network" — the clock did not join Wi-Fi.
 - Not yet known why (addNetwork failure / restriction, wrong password, 5 GHz or security mode, hidden SSID?). Added to the shell: supplicant-state receiver (error 1 = authentication failed) and a status line showing radio state, config count, addNetwork/enable/reconnect results and exceptions; `wifi.hidden` config flag; stale same-SSID entry is replaced on the first attempt.
 - Next: build v3c on the Dell, stage, new typed yes, read the status line.
+
+- Cause of "wifi offline" found: Chris had not entered his network yet; the baked config.json (343 B) came from the README's placeholder command (`WIFI NAME` / `WIFI PASSWORD`). make_config.py now has --hidden, warns on placeholder text and prints SSID/password lengths (not the values).
