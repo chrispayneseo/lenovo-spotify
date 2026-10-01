@@ -9,6 +9,7 @@ ap.add_argument("--ssid", required=True); ap.add_argument("--psk", default="")
 ap.add_argument("--hidden", action="store_true", help="SSID is hidden")
 ap.add_argument("--librespot-credentials", default=os.path.expanduser("~/work/librespot-cache/credentials.json"), help="credentials.json from the one-off librespot login (the clock becomes a Spotify Connect speaker); skipped if missing")
 ap.add_argument("--speaker-name", default="Smart Clock")
+ap.add_argument("--update-url", default="", help="base URL of the public update repo (raw files), e.g. https://raw.githubusercontent.com/OWNER/REPO/main")
 ap.add_argument("--tz", default="Europe/London"); ap.add_argument("--night", type=float, default=0.12)
 a = ap.parse_args()
 sp = os.path.expanduser("~/work/spotify")
@@ -19,6 +20,8 @@ path = os.path.join(out, "config.json")
 fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
 cfg = {"wifi": {"ssid": a.ssid, "psk": a.psk, "hidden": a.hidden}, "timezone": a.tz, "nightBrightness": a.night,
        "spotify": {"client_id": cid, "refresh_token": rt}}
+if a.update_url:
+    cfg["updates"] = {"baseUrl": a.update_url}
 if os.path.exists(a.librespot_credentials):
     cfg["librespot"] = {"name": a.speaker_name, "credentials": open(a.librespot_credentials).read()}
     print("including librespot credentials from", a.librespot_credentials)

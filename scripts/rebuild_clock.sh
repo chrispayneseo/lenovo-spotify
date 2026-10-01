@@ -15,6 +15,8 @@ read -r -s -p "Wi-Fi password (hidden while typing): " PSK; echo
 read -r -p "Is the network name hidden? [y/N]: " HID
 [ -n "$SSID" ] || die "empty SSID"
 ARGS=(--ssid "$SSID" --psk "$PSK")
+# optional: base URL of the public update repo (one line in ~/work/clock-private/update_url, e.g. https://raw.githubusercontent.com/OWNER/REPO/main)
+if [ -f "$HOME/work/clock-private/update_url" ]; then ARGS+=(--update-url "$(tr -d '\n' < "$HOME/work/clock-private/update_url")"); echo "(update URL: $(cat "$HOME/work/clock-private/update_url"))"; fi
 case "${HID:-n}" in y|Y) ARGS+=(--hidden);; esac
 
 echo; echo "== 1/4 config"

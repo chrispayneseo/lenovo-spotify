@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.chris.hello"
-    android:versionCode="9"
-    android:versionName="6.3-speaker">
+    android:versionCode="10"
+    android:versionName="7.0-updater">
 
     <uses-sdk android:minSdkVersion="27" android:targetSdkVersion="27" />
 
@@ -11,6 +11,9 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- self-update (only granted when the app is installed as a privileged system app, see scripts/stage_system_priv.sh) -->
+    <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.DELETE_PACKAGES" />
 
     <application
         android:label="Clock Display"

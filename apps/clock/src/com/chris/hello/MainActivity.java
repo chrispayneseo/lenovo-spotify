@@ -30,6 +30,7 @@ import android.webkit.WebViewClient;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import android.content.SharedPreferences;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -68,6 +69,7 @@ public class MainActivity extends Activity {
     private long webCreatedAt = System.currentTimeMillis();
     private long offlineSince = -1;
     private Speaker speaker;
+    private Updater updater;
     private volatile String testNote = "";
     private volatile long testNoteAt;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -75,6 +77,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (Updater.noteStart(this)) { Log.w(TAG, "rolling back a bad update"); }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
         loadConfig();
         IntentFilter f = new IntentFilter();
@@ -92,6 +95,11 @@ public class MainActivity extends Activity {
 
         JSONObject sp = config.optJSONObject("spotify");
         if (sp != null) spotify = new Spotify(this, sp.optString("client_id"), sp.optString("refresh_token"));
+        updater = new Updater(this, config.optJSONObject("updates"));
+        updater.start();
+        ui.postDelayed(new Runnable() { @Override public void run() {          // 90 s of a responsive page = this version is healthy
+            if (pageReady && System.currentTimeMillis() - lastBeat < 20000) Updater.markGood(MainActivity.this);
+        } }, 90000);
         JSONObject ls = config.optJSONObject("librespot");
         if (ls != null && ls.optString("credentials").length() > 0) speaker = new Speaker(this, ls);
         hideSystemUi();
@@ -136,12 +144,42 @@ public class MainActivity extends Activity {
         }
     };
 
+    /**
+     * The private config (Wi-Fi, tokens, credentials) is baked into the flashed APK as assets/config.json. It is copied into
+     * the app's own storage the first time it is seen (and again whenever a re-flashed APK carries a different one), so that
+     * secret-free update APKs, which have no config asset, keep working with the stored copy.
+     */
     private void loadConfig() {
+        File stored = new File(getFilesDir(), "config.json");
+        SharedPreferences sp = getSharedPreferences("cfg", MODE_PRIVATE);
         try {
-            InputStream in = getAssets().open("config.json");
-            byte[] buf = new byte[in.available()]; in.read(buf); in.close();
-            config = new JSONObject(new String(buf, "UTF-8"));
-        } catch (Exception e) { Log.w(TAG, "no config.json: " + e); }
+            String asset = null;
+            try {
+                InputStream in = getAssets().open("config.json");
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                byte[] b = new byte[4096]; int n;
+                while ((n = in.read(b)) > 0) o.write(b, 0, n);
+                in.close();
+                asset = o.toString("UTF-8");
+            } catch (java.io.FileNotFoundException e) { /* update APK without config */ }
+            if (asset != null) {
+                String tag = Integer.toHexString(asset.hashCode());
+                if (!stored.exists() || !tag.equals(sp.getString("seed", ""))) {
+                    OutputStream out = new FileOutputStream(stored);
+                    out.write(asset.getBytes("UTF-8"));
+                    out.close();
+                    sp.edit().putString("seed", tag).commit();
+                }
+            }
+            if (stored.exists()) {
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                InputStream in = new java.io.FileInputStream(stored);
+                byte[] b = new byte[4096]; int n;
+                while ((n = in.read(b)) > 0) o.write(b, 0, n);
+                in.close();
+                config = new JSONObject(o.toString("UTF-8"));
+            }
+        } catch (Exception e) { Log.w(TAG, "config: " + e); }
     }
 
     private void hideSystemUi() {
@@ -232,7 +270,7 @@ public class MainActivity extends Activity {
         // only worry the user when something has been wrong for a while
         boolean problem = (!on && offlineSince > 0 && t0 - offlineSince > 120000) || failures >= 3;
         String t = "wifi " + (on ? "online" : "offline") + " [" + supState + "] " + wifiNote + " | spotify " + spStatus
-                + (speaker != null ? " | speaker " + speaker.status() : "");
+                + (speaker != null ? " | speaker " + speaker.status() : "") + " | " + updater.status();
         if (t.length() > 260) t = t.substring(0, 260);
         if (testNote.length() > 0 && t0 - testNoteAt < 120000) { t = "TEST: " + testNote + " || " + t; problem = true; }
         if (t.length() > 520) t = t.substring(0, 520);
@@ -382,7 +420,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void speakerTest() { runSpeakerTest(); }
-        @JavascriptInterface public String speakerLog() { return speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText(); }
+        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
+        @JavascriptInterface public void checkUpdate() { updater.checkSoon(); }
         @JavascriptInterface public void beat() { lastBeat = System.currentTimeMillis(); }
         @JavascriptInterface public void seek(int ms) { command("seek", String.valueOf(Math.max(0, ms)), true); }
 
