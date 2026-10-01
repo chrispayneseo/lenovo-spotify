@@ -29,6 +29,8 @@ shots = [
     ("art1-lyrics-day","?page=lyrics&theme=day&time=10:42:36&frozen=1&t=72&art=1"),
     ("art2-devices",   "?page=now&theme=day&time=10:42:36&frozen=1&t=71&art=2&sheet=1"),
     ("devices-many",  "?page=now&theme=day&time=10:42:36&frozen=1&t=71&art=2&sheet=1&devs=many"),
+    ("lyrics-longline","?page=lyrics&theme=night&time=23:07:12&frozen=1&t=73&art=3"),
+    ("lyrics-plain",   "?page=lyrics&theme=day&time=10:42:36&frozen=1&t=0&art=1&lyrics=plain"),
     ("novolume-night", "?page=now&theme=night&time=23:07:12&frozen=1&t=71&novol=1"),
 ]
 with sync_playwright() as p:

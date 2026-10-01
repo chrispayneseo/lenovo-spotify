@@ -12,6 +12,8 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.wifi.SupplicantState;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
@@ -55,6 +57,10 @@ public class MainActivity extends Activity {
     private int wifiAttempts;
     private int ourNetId = -1;
     private double nightBrightness = 0.12;
+    private volatile long lastBeat = System.currentTimeMillis();   // page heartbeat (JS calls Android.beat() every 5 s)
+    private long webCreatedAt = System.currentTimeMillis();
+    private long offlineSince = -1;
+    private final Handler ui = new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle b) {
@@ -72,6 +78,15 @@ public class MainActivity extends Activity {
         }, f);
         nightBrightness = config.optDouble("nightBrightness", 0.12);
 
+        createWebView();
+
+        JSONObject sp = config.optJSONObject("spotify");
+        if (sp != null) spotify = new Spotify(this, sp.optString("client_id"), sp.optString("refresh_token"));
+        hideSystemUi();
+    }
+
+    private void createWebView() {
+        pageReady = false; lastBeat = System.currentTimeMillis(); webCreatedAt = lastBeat; lastId = "";
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -92,11 +107,22 @@ public class MainActivity extends Activity {
         });
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
-
-        JSONObject sp = config.optJSONObject("spotify");
-        if (sp != null) spotify = new Spotify(this, sp.optString("client_id"), sp.optString("refresh_token"));
-        hideSystemUi();
     }
+
+    /** If the page stops sending heartbeats (renderer crashed or hung, or the load failed) rebuild the WebView. */
+    private final Runnable watchdog = new Runnable() {
+        @Override public void run() {
+            long now = System.currentTimeMillis();
+            boolean stale = pageReady ? now - lastBeat > 40000 : now - webCreatedAt > 60000;
+            if (stale) {
+                Log.w(TAG, "watchdog: page unresponsive, recreating WebView");
+                try { if (web != null) { web.removeAllViews(); web.destroy(); } } catch (Exception e) { Log.w(TAG, "destroy: " + e); }
+                createWebView();
+                hideSystemUi();
+            }
+            ui.postDelayed(this, 10000);
+        }
+    };
 
     private void loadConfig() {
         try {
@@ -120,8 +146,8 @@ public class MainActivity extends Activity {
         return super.onKeyDown(code, e);
     }
 
-    @Override protected void onStart() { super.onStart(); active = true; gen++; net.execute(newLoop(gen)); }
-    @Override protected void onStop() { active = false; super.onStop(); }
+    @Override protected void onStart() { super.onStart(); ui.removeCallbacks(watchdog); ui.postDelayed(watchdog, 15000); active = true; gen++; net.execute(newLoop(gen)); }
+    @Override protected void onStop() { active = false; ui.removeCallbacks(watchdog); super.onStop(); }
     @Override protected void onDestroy() { active = false; super.onDestroy(); }
 
     // ------------------------------------------------------------------ polling
@@ -187,9 +213,14 @@ public class MainActivity extends Activity {
     }
 
     private void pushStatus() {
-        String t = "wifi " + (online() ? "online" : "offline") + " [" + supState + "] " + wifiNote + " | spotify " + spStatus;
+        boolean on = online(), now2 = true;
+        long t0 = System.currentTimeMillis();
+        if (on) offlineSince = -1; else if (offlineSince < 0) offlineSince = t0;
+        // only worry the user when something has been wrong for a while
+        boolean problem = (!on && offlineSince > 0 && t0 - offlineSince > 120000) || failures >= 3;
+        String t = "wifi " + (on ? "online" : "offline") + " [" + supState + "] " + wifiNote + " | spotify " + spStatus;
         if (t.length() > 220) t = t.substring(0, 220);
-        js("window.__status&&window.__status(" + JSONObject.quote(t) + ")");
+        js("window.__status&&window.__status(" + JSONObject.quote(t) + "," + problem + ")");
     }
 
     private void js(final String code) {
@@ -258,6 +289,9 @@ public class MainActivity extends Activity {
                 getWindow().setAttributes(lp);
             } });
         }
+
+        @JavascriptInterface public void beat() { lastBeat = System.currentTimeMillis(); }
+        @JavascriptInterface public void seek(int ms) { command("seek", String.valueOf(Math.max(0, ms)), true); }
 
         @JavascriptInterface public void cmd(final String c) { command(c, null, false); }
         @JavascriptInterface public void volume(int v) { command("volume", String.valueOf(Math.max(0, Math.min(100, v))), true); }

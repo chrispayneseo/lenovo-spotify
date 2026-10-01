@@ -16,8 +16,8 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 #track{position:absolute;top:0;left:0;width:2400px;height:480px;display:flex;will-change:transform;
   transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .page{width:800px;height:480px;position:relative;flex:none;overflow:hidden;color:var(--fg)}
-#status{position:absolute;left:10px;right:10px;bottom:5px;font-size:10px;line-height:12px;color:rgba(128,128,128,.9);z-index:6;pointer-events:none;max-height:26px;overflow:hidden}
-#dots{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:12px;z-index:5}
+#status{display:none;position:absolute;left:10px;right:10px;bottom:5px;font-size:10px;line-height:12px;color:rgba(128,128,128,.9);z-index:6;pointer-events:none;max-height:26px;overflow:hidden}
+#dots{position:absolute;left:250px;right:250px;bottom:0;height:40px;align-items:center;display:flex;justify-content:center;gap:12px;z-index:5}
 #dots i{width:9px;height:9px;border-radius:50%;background:var(--dotc,var(--fg));opacity:.22;transition:opacity .3s}
 #dots i.on{opacity:.9}
 
@@ -61,7 +61,7 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 #title{font-size:33px;font-weight:700;line-height:1.12;max-height:76px;overflow:hidden}
 #artist{margin-top:8px;font-size:22px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #album{margin-top:3px;font-size:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
-#prog{position:absolute;left:0;top:142px;width:324px}
+#prog{position:absolute;left:0;top:122px;width:324px;padding-top:20px}
 .bar{position:relative;height:6px;border-radius:3px;background:var(--line)}
 .bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--accent,var(--fg))}
 .times{display:flex;justify-content:space-between;margin-top:8px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -101,6 +101,11 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 #lylines{position:absolute;left:44px;right:44px;top:56px;height:380px;overflow:hidden}
 .ln{position:absolute;left:0;right:0;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .4s,font-size .4s;font-weight:700;line-height:1.18;opacity:.28;transform-origin:0 50%}
 .ln.cur{opacity:1}
+.ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lylines.plain{overflow-y:auto;touch-action:pan-y}
+#lylines.plain::-webkit-scrollbar{display:none}
+#lylines.plain .ln{position:relative;white-space:normal;overflow:visible;font-size:27px;font-weight:600;opacity:.92;margin:0 0 16px;transform:none!important;line-height:1.25}
+#lylines.plain .ln.cur{font-size:27px}
 #lynone{position:absolute;left:0;right:0;top:190px;text-align:center;font-size:24px;color:var(--muted);display:none}
 </style>
 </head>
@@ -122,7 +127,7 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
     <div id="art"><img id="artimg" alt=""></div>
     <div id="np">
       <div id="title"></div><div id="artist"></div><div id="album"></div>
-      <div id="prog"><div class="bar"><div class="fill" id="pfill"></div></div>
+      <div id="prog" data-noswipe><div class="bar"><div class="fill" id="pfill"></div></div>
         <div class="times"><span id="tcur">0:00</span><span id="tdur">0:00</span></div></div>
       <div id="ctrl" data-noswipe>
         <button class="btn" id="bprev"><svg viewBox="0 0 24 24"><path d="M6 6h2.5v12H6zM20 6v12L10.5 12z"/></svg></button>
@@ -166,6 +171,7 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
   var NIGHT_FROM = 20, NIGHT_TO = 7;   // 20:00 - 07:00 uses the night theme
 
   // ----- state (mock data; the real Spotify layer will replace this) -----
+  var PLAIN = (function () { var o = [], t = ['Waiting in a car', 'Waiting for a ride in the dark', 'The night city grows', 'Look and see the sign for the shadows', 'Waiting in a car', 'Waiting for a ride in the dark', 'Drinking in the lounge', 'Following the neon signs', 'Waiting for a roar', 'Looking at the mutating skyline', 'The city is my church and it wraps me in the sparkling twilight of a thousand windows']; for (var i = 0; i < t.length; i++) o.push([-1, t[i]]); return o; })();
   var S = {
     playing: Q.get('playing') !== '0',
     progress: parseFloat(Q.get('t') || '71'),
@@ -182,11 +188,11 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
       {n: 'Bedroom', t: 'Speaker', v: true}, {n: 'Office', t: 'Speaker', v: true}, {n: 'Garden', t: 'Speaker', v: true},
       {n: 'Bathroom', t: 'Speaker', v: true}, {n: 'Hallway', t: 'Speaker', v: true}
     ] : []),
-    lyrics: Q.get('lyrics') === 'none' ? [] : [
+    lyrics: Q.get('lyrics') === 'none' ? [] : Q.get('lyrics') === 'plain' ? PLAIN : [
       [0, 'Waiting in a car'], [6, 'Waiting for a ride in the dark'], [13, 'The night city grows'],
       [20, 'Look and see the sign for the shadows'], [28, 'Waiting in a car'], [35, 'Waiting for a ride in the dark'],
       [42, 'Drinking in the lounge'], [49, 'Following the neon signs'], [57, 'Waiting for a roar'],
-      [64, 'Looking at the mutating skyline'], [72, 'The city is my church'], [79, 'And it wraps me in the sparkling twilight'],
+      [64, 'Looking at the mutating skyline'], [72, 'The city is my church and it wraps me in the sparkling twilight'], [79, 'And it wraps me in the sparkling twilight'],
       [88, 'Waiting in a car'], [95, 'Waiting for a ride in the dark'], [103, 'Waiting in a car'], [110, 'Waiting for a ride in the dark']
     ]
   };
@@ -375,7 +381,7 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
     $('title').textContent = S.title; $('artist').textContent = S.artist; $('album').textContent = S.album;
     $('bplay').innerHTML = S.playing ? PAUSE : PLAY;
     var p = Math.min(1, S.progress / Math.max(1, S.duration));
-    $('lyhead').textContent = S.idle ? '' : S.title + ' • ' + S.artist;
+    $('lyhead').textContent = S.idle ? '' : S.title + ' • ' + S.artist + (lyPlain ? ' • lyrics not time-synced' : '');
     $('pfill').style.width = (p * 100) + '%';
     $('tcur').textContent = mmss(S.progress); $('tdur').textContent = mmss(S.duration);
     $('devname').textContent = S.device;
@@ -396,18 +402,35 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
     var box = $('lylines'); box.innerHTML = ''; lyNodes = [];
     $('lynone').style.display = S.lyrics.length ? 'none' : 'block';
     $('lyhead').textContent = S.title + ' • ' + S.artist;
+    lyPlain = S.lyrics.length > 0 && S.lyrics[0][0] < 0;       // unsynced lyrics: static scrollable text
+    box.className = lyPlain ? 'plain' : ''; box.scrollTop = 0;
     for (var i = 0; i < S.lyrics.length; i++) {
       var n = document.createElement('div'); n.className = 'ln'; n.textContent = S.lyrics[i][1]; box.appendChild(n); lyNodes.push(n);
     }
+    if (!lyPlain) {                       // natural width at 44px, so each line can be shrunk to fit on one row
+      var ms = document.createElement('span');
+      ms.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;font-weight:700;font-size:44px';
+      document.body.appendChild(ms);
+      for (var k = 0; k < lyNodes.length; k++) { ms.textContent = S.lyrics[k][1]; lyNodes[k]._w = ms.offsetWidth || 1; }
+      document.body.removeChild(ms);
+    }
+    $('lyhead').textContent = S.idle ? '' : S.title + ' • ' + S.artist + (lyPlain ? ' • lyrics not time-synced' : '');
   }
+  var lyPlain = false;
+  function lyFit(n, base) {
+    var maxW = box720 - 2, w = n._w * base / 44;
+    return w <= maxW ? base : Math.max(22, Math.floor(base * maxW / w));
+  }
+  var box720 = 712;
   function renderLyrics() {
+    if (lyPlain) return;
     var cur = -1;
     for (var i = 0; i < S.lyrics.length; i++) if (S.progress >= S.lyrics[i][0]) cur = i;
     for (var j = 0; j < lyNodes.length; j++) {
       var rel = j - Math.max(cur, 0), n = lyNodes[j];
       var y = 150 + rel * LH - (rel < 0 ? 6 : 0);
       n.style.transform = 'translateY(' + y + 'px)';
-      n.style.fontSize = (j === cur ? 44 : 30) + 'px';
+      n.style.fontSize = lyFit(n, j === cur ? 44 : 30) + 'px';
       n.className = 'ln' + (j === cur ? ' cur' : '');
       n.style.opacity = Math.abs(rel) > 2 ? 0 : (j === cur ? 1 : (Math.abs(rel) === 1 ? 0.38 : 0.2));
     }
@@ -450,6 +473,18 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
   }
   var vdrag = false;
   $('vslider').addEventListener('pointerdown', function (e) { if (!S.supportsVolume) return; vdrag = true; S.volume = volFromX(e.clientX); renderNow(); });
+  var seeking = false, seekHold = 0;
+  function seekFromX(x) {
+    var r = $('prog').getElementsByClassName('bar')[0].getBoundingClientRect();
+    return Math.max(0, Math.min(1, (x - r.left) / r.width)) * S.duration;
+  }
+  $('prog').addEventListener('pointerdown', function (e) { if (S.idle) return; seeking = true; S.progress = seekFromX(e.clientX); renderNow(); });
+  window.addEventListener('pointermove', function (e) { if (seeking) { S.progress = seekFromX(e.clientX); renderNow(); } });
+  window.addEventListener('pointerup', function () {
+    if (!seeking) return;
+    seeking = false; seekHold = Date.now();
+    if (NATIVE) Android.seek(Math.round(S.progress * 1000));
+  });
   var vSent = 0;
   function sendVol(force) {
     if (!NATIVE) return;
@@ -503,7 +538,8 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
       if (changed) buildLyrics();
     } else {
       S.idle = false; S.id = o.id || ''; S.title = o.title; S.artist = o.artist; S.album = o.album || '';
-      S.duration = Math.max(1, o.duration); S.progress = o.progress; S.playing = !!o.playing;
+      S.duration = Math.max(1, o.duration); S.playing = !!o.playing;
+      if (!seeking && Date.now() - seekHold > 2500) S.progress = o.progress;
       if (changed) { S.lyrics = []; buildLyrics(); }
     }
     if (o.device !== undefined) { S.device = o.device || 'No device'; S.supportsVolume = !!o.supportsVolume; }
@@ -516,7 +552,13 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
   window.__art = function (id, url) { if (id === S.id) { S.art = url; renderNow(); } };
   window.__lyrics = function (id, lines) { if (id === S.id) { S.lyrics = lines || []; buildLyrics(); renderNow(); } };
   window.__devices = function (list) { S.devices = list || []; if ($('sheet').className === 'open') renderSheet(); };
-  window.__status = function (t) { $('status').textContent = t; };
+  var statusProblem = false, statusForce = false;
+  function showStatus() { $('status').style.display = (statusProblem || statusForce) ? 'block' : 'none'; }
+  window.__status = function (t, problem) { $('status').textContent = t; statusProblem = !!problem; showStatus(); };
+  var lpTimer = null;                    // long-press the page dots (1 s) to toggle the status line
+  $('dots').addEventListener('pointerdown', function () { lpTimer = setTimeout(function () { statusForce = !statusForce; showStatus(); }, 1000); });
+  window.addEventListener('pointerup', function () { clearTimeout(lpTimer); });
+  if (NATIVE && Android.beat) setInterval(function () { try { Android.beat(); } catch (e) {} }, 5000);
   var lastTouch = Date.now(), IDLE_BACK_MS = 60000;
   window.addEventListener('pointerdown', function () { lastTouch = Date.now(); }, true);
   setInterval(function () {      // nothing playing and no touch for a minute: back to the clock
@@ -529,7 +571,7 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
   if (Q.get('sheet') === '1') { renderSheet(); $('sheet').className = 'open'; }
   if (!Q.get('frozen')) {
     setInterval(function () {
-      if (S.playing) { S.progress += 1; if (S.progress > S.duration) S.progress = 0; renderNow(); }
+      if (S.playing && !seeking) { S.progress += 1; if (S.progress > S.duration) S.progress = 0; renderNow(); }
       renderClock(true);
     }, 1000);
   }

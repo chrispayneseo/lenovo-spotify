@@ -180,6 +180,9 @@ final class Spotify {
         if ("pause".equals(cmd)) return api("PUT", "/me/player/pause" + (dq.length() > 0 ? "?" + dq : ""), null).code;
         if ("next".equals(cmd)) return api("POST", "/me/player/next" + (dq.length() > 0 ? "?" + dq : ""), null).code;
         if ("prev".equals(cmd)) return api("POST", "/me/player/previous" + (dq.length() > 0 ? "?" + dq : ""), null).code;
+        if ("seek".equals(cmd)) {
+            return api("PUT", "/me/player/seek?position_ms=" + arg + (dq.length() > 0 ? "&" + dq : ""), null).code;
+        }
         if ("volume".equals(cmd)) {
             return api("PUT", "/me/player/volume?volume_percent=" + arg + (dq.length() > 0 ? "&" + dq : ""), null).code;
         }
@@ -208,8 +211,11 @@ final class Spotify {
             String q = "track_name=" + URLEncoder.encode(title, "UTF-8") + "&artist_name=" + URLEncoder.encode(artist.split(", ")[0], "UTF-8")
                     + "&album_name=" + URLEncoder.encode(album, "UTF-8") + "&duration=" + Math.round(duration);
             Resp r = http("GET", "https://lrclib.net/api/get?" + q, null, null, null);
-            String synced = null;
-            if (r.code == 200) synced = new JSONObject(r.body).optString("syncedLyrics", "");
+            String synced = null, plain = null;
+            if (r.code == 200) {
+                JSONObject lj = new JSONObject(r.body);
+                synced = lj.optString("syncedLyrics", ""); plain = lj.optString("plainLyrics", "");
+            }
             if (synced == null || synced.length() == 0) {
                 Resp s = http("GET", "https://lrclib.net/api/search?track_name=" + URLEncoder.encode(title, "UTF-8")
                         + "&artist_name=" + URLEncoder.encode(artist.split(", ")[0], "UTF-8"), null, null, null);
@@ -217,15 +223,24 @@ final class Spotify {
                     JSONArray a = new JSONArray(s.body);
                     for (int i = 0; i < a.length() && (synced == null || synced.length() == 0); i++) {
                         JSONObject c = a.getJSONObject(i);
-                        if (Math.abs(c.optDouble("duration", 0) - duration) <= 3 && c.optString("syncedLyrics", "").length() > 0) synced = c.getString("syncedLyrics");
+                        if (Math.abs(c.optDouble("duration", 0) - duration) > 3) continue;
+                        if (c.optString("syncedLyrics", "").length() > 0) synced = c.getString("syncedLyrics");
+                        else if ((plain == null || plain.length() == 0) && c.optString("plainLyrics", "").length() > 0) plain = c.getString("plainLyrics");
                     }
                 }
             }
-            if (synced != null) lines = parseLrc(synced);
+            if (synced != null && synced.length() > 0) lines = parseLrc(synced);
+            if (lines.length() == 0 && plain != null && plain.length() > 0) lines = parsePlain(plain);   // time -1 = not synced
         } catch (Exception e) { return null; }     // network error: do not cache, try again next time
         if (lyricCache.size() > 40) lyricCache.clear();
         lyricCache.put(id, lines);
         return lines;
+    }
+
+    static JSONArray parsePlain(String text) throws Exception {
+        JSONArray out = new JSONArray();
+        for (String line : text.split("\n")) { line = line.trim(); if (line.length() > 0) out.put(new JSONArray().put(-1).put(line)); }
+        return out;
     }
 
     static JSONArray parseLrc(String lrc) throws Exception {

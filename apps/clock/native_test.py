@@ -8,7 +8,7 @@ URL = "file://" + os.path.join(HERE, "..", "clock-ui", "index.html")
 chrome = (glob.glob("/opt/pw-browsers/chromium-*/chrome-linux*/chrome") or [None])[0]
 STUB = """window.__calls=[];window.Android={isNative:function(){return true},tz:function(){return 'Europe/London'},
 setNight:function(n){__calls.push('setNight '+n)},cmd:function(c){__calls.push('cmd '+c)},volume:function(v){__calls.push('volume '+v)},
-transfer:function(i){__calls.push('transfer '+i)},refreshDevices:function(){__calls.push('refreshDevices')}};"""
+transfer:function(i){__calls.push('transfer '+i)},beat:function(){__calls.push('beat')},seek:function(m){__calls.push('seek '+m)},refreshDevices:function(){__calls.push('refreshDevices')}};"""
 cv = """(function(){var c=document.createElement('canvas');c.width=c.height=300;var g=c.getContext('2d');var r=g.createLinearGradient(0,0,300,300);
 r.addColorStop(0,'#9be15d');r.addColorStop(1,'#00799e');g.fillStyle=r;g.fillRect(0,0,300,300);return c.toDataURL('image/jpeg')})()"""
 out = os.path.join(HERE, "build"); os.makedirs(out, exist_ok=True)
@@ -40,5 +40,22 @@ with sync_playwright() as p:
     print("page now:", pg.evaluate("document.getElementById('lyhead').textContent"), "| lyric nodes:", pg.evaluate("document.querySelectorAll('.ln').length"))
     print("clock text:", pg.evaluate("document.getElementById('date').textContent"))
     print("bridge calls:", pg.evaluate("window.__calls"))
+    pg.wait_for_timeout(500)
+    # seek: tap 75% along the progress bar
+    r = pg.evaluate("(function(){var r=document.querySelector('#prog .bar').getBoundingClientRect();return [r.left,r.width,r.top]})()")
+    pg.mouse.move(r[0] + r[1] * 0.75, r[2] + 3); pg.mouse.down(); pg.mouse.up()
+    print("seek calls:", [c for c in pg.evaluate("window.__calls") if c.startswith("seek")])
+    # status line hidden normally, shown on a problem, toggled by long-press on the dots
+    pg.evaluate("window.__status('wifi offline test', false)")
+    print("status shown when ok:", pg.evaluate("getComputedStyle(document.getElementById('status')).display"))
+    pg.evaluate("window.__status('wifi offline test', true)")
+    print("status shown on problem:", pg.evaluate("getComputedStyle(document.getElementById('status')).display"))
+    pg.evaluate("window.__status('x', false)")
+    pg.mouse.move(400, 462); pg.mouse.down(); pg.wait_for_timeout(1200); pg.mouse.up()
+    print("status after long-press:", pg.evaluate("getComputedStyle(document.getElementById('status')).display"))
+    # plain lyrics
+    pg.evaluate("window.__lyrics('t1', [[-1,'plain one'],[-1,'plain two']])")
+    print("plain mode:", pg.evaluate("document.getElementById('lylines').className"), "|", pg.evaluate("document.getElementById('lyhead').textContent"))
+    pg.wait_for_timeout(5200); print("beats:", len([c for c in pg.evaluate("window.__calls") if c == "beat"]))
     print("page errors:", errs)
     b.close()
