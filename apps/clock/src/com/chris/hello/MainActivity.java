@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
     private volatile long lastBeat = System.currentTimeMillis();   // page heartbeat (JS calls Android.beat() every 5 s)
     private long webCreatedAt = System.currentTimeMillis();
     private long offlineSince = -1;
+    private Speaker speaker;
     private volatile String testNote = "";
     private volatile long testNoteAt;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -91,6 +92,8 @@ public class MainActivity extends Activity {
 
         JSONObject sp = config.optJSONObject("spotify");
         if (sp != null) spotify = new Spotify(this, sp.optString("client_id"), sp.optString("refresh_token"));
+        JSONObject ls = config.optJSONObject("librespot");
+        if (ls != null && ls.optString("credentials").length() > 0) speaker = new Speaker(this, ls);
         hideSystemUi();
     }
 
@@ -157,7 +160,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onStart() { super.onStart(); ui.removeCallbacks(watchdog); ui.postDelayed(watchdog, 15000); active = true; gen++; net.execute(newLoop(gen)); }
     @Override protected void onStop() { active = false; ui.removeCallbacks(watchdog); super.onStop(); }
-    @Override protected void onDestroy() { active = false; super.onDestroy(); }
+    @Override protected void onDestroy() { active = false; if (speaker != null) speaker.stop(); super.onDestroy(); }
 
     // ------------------------------------------------------------------ polling
 
@@ -168,6 +171,7 @@ public class MainActivity extends Activity {
             long delay = 8000;
             try {
                 ensureWifi();
+                if (speaker != null && !speaker.isRunning() && online()) speaker.start();
                 if (spotify != null && spotify.configured() && online()) {
                     JSONObject st = spotify.playerState();
                     failures = 0; spStatus = st == null ? "ok, nothing playing" : "ok";
@@ -227,8 +231,9 @@ public class MainActivity extends Activity {
         if (on) offlineSince = -1; else if (offlineSince < 0) offlineSince = t0;
         // only worry the user when something has been wrong for a while
         boolean problem = (!on && offlineSince > 0 && t0 - offlineSince > 120000) || failures >= 3;
-        String t = "wifi " + (on ? "online" : "offline") + " [" + supState + "] " + wifiNote + " | spotify " + spStatus;
-        if (t.length() > 150) t = t.substring(0, 150);
+        String t = "wifi " + (on ? "online" : "offline") + " [" + supState + "] " + wifiNote + " | spotify " + spStatus
+                + (speaker != null ? " | speaker " + speaker.status() : "");
+        if (t.length() > 260) t = t.substring(0, 260);
         if (testNote.length() > 0 && t0 - testNoteAt < 120000) { t = "TEST: " + testNote + " || " + t; problem = true; }
         if (t.length() > 520) t = t.substring(0, 520);
         js("window.__status&&window.__status(" + JSONObject.quote(t) + "," + problem + ")");

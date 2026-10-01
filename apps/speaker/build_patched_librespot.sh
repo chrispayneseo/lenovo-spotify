@@ -8,7 +8,7 @@
 #   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh     (then open a new shell, or: source ~/.cargo/env)
 #   rustup target add armv7-unknown-linux-musleabihf
 # Run:  bash apps/speaker/build_patched_librespot.sh
-# Result: ~/work/librespot-patched/librespot.stripped, copied over apps/speaker/prebuilt/librespot-armv7 (do not commit it).
+# Result: ~/work/librespot-patched/librespot.stripped (used by apps/clock/build.sh and scripts/stage_clock.sh; not committed).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 REPO=$PWD
@@ -73,8 +73,7 @@ if grep -qE "$FORBID" sys.summary; then
 fi
 echo "PASS: none of the known-blocked syscalls were made in these runs"
 
-echo "== 4/4 install"
-cp librespot.stripped "$REPO/apps/speaker/prebuilt/librespot-armv7"
+echo "== 4/4 result"
 sha256sum librespot.stripped
 ls -l librespot.stripped
-echo "Copied over apps/speaker/prebuilt/librespot-armv7 (local only, do not commit). Paste the PASS/FAIL line, the syscall list and the sha256 back to Claude."
+echo "Patched librespot: $W/librespot.stripped (apps/clock/build.sh and scripts/stage_clock.sh pick it up from there). Not committed to git."

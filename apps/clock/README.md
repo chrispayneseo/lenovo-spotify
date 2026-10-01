@@ -20,5 +20,8 @@ bash scripts/stage_clock.sh                                                   # 
 
 `native_test.py` drives the page with a fake bridge in headless Chromium (no device, no network).
 
+## Speaker (v6)
+`Speaker.java` runs the bundled librespot (assets/librespot, from `apps/speaker/build_patched_librespot.sh`, a musl-syscall-patched static ARMv7 build that Android 8.1's seccomp filter accepts) with the pipe backend and plays its PCM through AudioTrack; `ConnectProxy.java` gives it DNS through the platform. Login = cached credentials baked into the private config (`make_config.py --librespot-credentials`, from a one-off `--enable-oauth` run, see apps/speaker/README.md). The clock then shows up as "Clock" in Spotify's device list.
+
 ## Not verified
 Everything that needs the device or the internet: Wi-Fi join, TLS on Android 8.1, Spotify calls from the app, LRCLIB, WebView 87 performance, auto-brightness interplay. The Java compiles and the page logic is exercised with the fake bridge only.

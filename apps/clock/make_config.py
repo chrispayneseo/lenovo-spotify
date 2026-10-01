@@ -7,6 +7,8 @@ import argparse, json, os
 ap = argparse.ArgumentParser()
 ap.add_argument("--ssid", required=True); ap.add_argument("--psk", default="")
 ap.add_argument("--hidden", action="store_true", help="SSID is hidden")
+ap.add_argument("--librespot-credentials", default=os.path.expanduser("~/work/librespot-cache/credentials.json"), help="credentials.json from the one-off librespot login (the clock becomes a Spotify Connect speaker); skipped if missing")
+ap.add_argument("--speaker-name", default="Clock")
 ap.add_argument("--tz", default="Europe/London"); ap.add_argument("--night", type=float, default=0.12)
 a = ap.parse_args()
 sp = os.path.expanduser("~/work/spotify")
@@ -15,9 +17,15 @@ rt = json.load(open(os.path.join(sp, "tokens.json")))["refresh_token"]
 out = os.path.expanduser("~/work/clock-private"); os.makedirs(out, exist_ok=True)
 path = os.path.join(out, "config.json")
 fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+cfg = {"wifi": {"ssid": a.ssid, "psk": a.psk, "hidden": a.hidden}, "timezone": a.tz, "nightBrightness": a.night,
+       "spotify": {"client_id": cid, "refresh_token": rt}}
+if os.path.exists(a.librespot_credentials):
+    cfg["librespot"] = {"name": a.speaker_name, "credentials": open(a.librespot_credentials).read()}
+    print("including librespot credentials from", a.librespot_credentials)
+else:
+    print("no librespot credentials found at", a.librespot_credentials, "- the clock will not be a speaker yet")
 with os.fdopen(fd, "w") as f:
-    json.dump({"wifi": {"ssid": a.ssid, "psk": a.psk, "hidden": a.hidden}, "timezone": a.tz, "nightBrightness": a.night,
-               "spotify": {"client_id": cid, "refresh_token": rt}}, f, indent=1)
+    json.dump(cfg, f, indent=1)
 if a.ssid in ("WIFI NAME", "YourWifi") or a.psk in ("WIFI PASSWORD", "your-password"):
     print("WARNING: that looks like the placeholder text from the docs, not a real network")
 print("wrote", path, "(secrets inside; not for git)", "- ssid length", len(a.ssid), "password length", len(a.psk))
