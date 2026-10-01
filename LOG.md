@@ -558,3 +558,9 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 ## 2026-10-01 — v4 result
 - Chris: "all good" after the oem_a v4 write (image sha ffa26756…cb1e). CLAUDE.md Findings and RESTORE.md updated. Readback hash not reported in chat.
 - Readback hash reported by Chris: ffa267569922d849bfca14d31039ccb192874f018cc2832f84a29eb79343cb1e — matches the staged v4 image, so oem_a on the clock is byte-identical to what was staged.
+
+## 2026-10-01 — Speaker feasibility (clock's own speaker as a Spotify Connect device)
+- Chris: the clock does not appear in Spotify's device list (so no Cast/mediashell route).
+- Dump check (read-only, Chris ran debugfs on the Dell): vendor_a has audio.primary.mt8167.so, android.hardware.audio@2.0-impl.so and audio_platform_info.xml; only /lib/hw (32-bit) → userland is 32-bit ARM; oem_a original has com.google.android.apps.mediashell.
+- Cloud build (no device): librespot 0.8.0 cross-compiled to armv7-unknown-linux-musleabihf, static ELF, 17 MB (12 MB stripped), runs under qemu-arm (version/help OK). Backends: pipe (default), subprocess. Has `--proxy` (applies to AP socket, dealer websocket and HTTP via the proxy → DNS can be done by a tiny CONNECT proxy in the app, since the static binary has no Android resolver), `--oauth-port`, `--cache`, `--initial-volume`, `--format S16`.
+- Not tested: running it on the clock (exec location/SELinux, RAM/CPU), AudioTrack playback from our app, Spotify behaviour. apps/speaker/build_librespot.sh documents the build; binary not committed.
