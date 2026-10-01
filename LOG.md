@@ -504,3 +504,8 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Shared throwaway debug keystore moved to apps/signing/debug.keystore (same cert 3a37ca0d…88a8) so the Dell can build and upgrade cleanly.
 - scripts/stage_clock.sh stages oem_a.modified.bin with clock.apk (reads dumps only).
 - Secret-free build compiled and verified in the cloud (33 KB). The real build (with Wi-Fi + Spotify token) is made on the Dell. No device access, nothing written.
+
+## 2026-10-01 — oem_a v3 (clock app) write approved
+- Chris typed: `yes, mtk w oem_a ~/work/stage_clock/oem_a.modified.bin` (image sha256 12faf505…1672; APK sha fa4b0f77…1546, contains assets/config.json 343 B, index.html, classes.dex — checked on the Dell).
+- Undo: `mtk w oem_a ~/work/stage/oem_a.modified.bin` (v1, edd71d4b…2f3d) or `mtk w oem_a dumps/partitions/oem_a.bin` (stock).
+- Result of the write: pending (run by Chris on the Dell).
