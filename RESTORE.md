@@ -46,7 +46,7 @@ What differs from stock now:
 3. **vbmeta_a patched**: header flags 0 -> 1 (HASHTREE_DISABLED); signature no longer valid. Patched sha256 7446f2803f0834a801bbe954a9d406d8c5f923a688c26cb33b7f26eaf497e5a6.
 4. **oem_a modified**: adds /app/com.chris.hello/app.apk (hello app, HOME filter). Modified sha256 edd71d4bc802697beada06c833634b3aa68aae0c3d1e01e067653ccdfee92f3d.
 5. **system_a modified (2026-10-01)**: `/system/etc/init/update_engine.rc` has an added `    disabled` line (update_engine never starts). Modified sha256 2663b1a30b2d02fb3e99f4eae2863c365e13f3db03cf874215137d0aadee753b.
-6. **oem_a now holds the v2 diagnostic app** (Hello Clock 2.0-diag, sha256 of the image 49e4d48166800a233babd61f6c5bacdc74a3e3486c8a8d5e80839953f9b6e555), not the v1 hello app (edd71d4b...).
+6. **oem_a now holds the v3c Clock Display app** (com.chris.hello 3.0-clock, image sha256 627fde85412e2973eb144f4db2de98e010d967394e72a64dddca895a06e5ed2e; contains Wi-Fi + Spotify credentials, which is why the staged image stays on the Dell). Earlier images: v2 diag 49e4d481…e555, v1 hello edd71d4b…2f3d.
 7. **userdata changed at runtime**: Android stored "Hello Clock = default home" (and whatever first-boot-after-unlock did). Our userdata.bin dump predates all of this.
 Return to stock (each command WRITES and needs Chris's explicit yes; BootROM entry: start mtk first, then Vol+ while adding power):
   a. `mtk w oem_a dumps/partitions/oem_a.bin`   (sha256 b75e38d8...16e73)
