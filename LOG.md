@@ -542,3 +542,4 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Reported: tapping a button draws a yellow box (WebView focus ring). Fix queued: `outline:none` on focus/active, appearance none on buttons.
 - Candidate batch: status line only on error/long-press, tap-to-seek, lyric wrapping + plain-lyrics fallback, WebView crash recovery, volume message, plus Chris's list.
 - Seconds bar removed from the clock page; digits and date moved down 18 px to re-centre (queued for the next build).
+- Album cover enlarged 352 → 400 px (left 28, top 34); text column narrowed to 324 px at left 452; app now fetches Spotify's 640 px cover (smallest ≥ 400); volume note shortened to "Volume can’t be set on this device" (queued for the next build).

@@ -145,7 +145,7 @@ final class Spotify {
             o.put("supportsVolume", hasVol);
             if (hasVol) o.put("volume", d.optInt("volume_percent"));
         }
-        // cover URL, picked for the 352px tile: smallest image >= 300px, else the largest
+        // cover URL, picked for the 400px tile: smallest image >= 400px (Spotify's 640), else the largest
         JSONArray imgs = null;
         if (album != null) imgs = album.optJSONArray("images");
         else if (item.optJSONArray("images") != null) imgs = item.optJSONArray("images");
@@ -153,7 +153,7 @@ final class Spotify {
         String best = null; int bestW = 0;
         if (imgs != null) for (int i = 0; i < imgs.length(); i++) {
             JSONObject im = imgs.getJSONObject(i); int w = im.optInt("width", 0);
-            boolean better = best == null || (bestW < 300 ? w > bestW : (w >= 300 && w < bestW));
+            boolean better = best == null || (bestW < 400 ? w > bestW : (w >= 400 && w < bestW));
             if (better) { best = im.optString("url"); bestW = w; }
         }
         if (best != null) o.put("artUrl", best);
