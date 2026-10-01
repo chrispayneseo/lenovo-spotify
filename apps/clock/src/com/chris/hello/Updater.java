@@ -133,6 +133,11 @@ final class Updater {
             if (m.code != 200 || s.code != 200) { status = "no manifest (HTTP " + m.code + "/" + s.code + ")"; return; }
             if (!UpdateVerify.verify(m.raw, UpdateVerify.b64(s.body), pub)) { status = "REJECTED: bad signature"; return; }
             JSONObject j = new JSONObject(m.body);
+            JSONObject vm = j.optJSONObject("voice");            // signed hint: where the speech model lives and its SHA-256
+            if (vm != null && vm.optString("modelUrl").length() > 0 && vm.optString("modelSha256").length() > 0) {
+                ctx.getSharedPreferences("voice", Context.MODE_PRIVATE).edit()
+                        .putString("model_url", vm.optString("modelUrl")).putString("model_sha", vm.optString("modelSha256")).apply();
+            }
             int have = versionCode(ctx), want = j.getInt("versionCode");
             int blocked = p(ctx).getInt("blocked_vc", 0);
             if (want <= have) { status = "up to date"; return; }

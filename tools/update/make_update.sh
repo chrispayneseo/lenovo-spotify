@@ -24,11 +24,14 @@ VN=$("$BT/aapt" dump badging "$APK" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p
 SHA=$(sha256sum "$APK" | cut -d' ' -f1)
 NAME="app-$VC.apk"
 cp "$APK" "$UPD_REPO/$NAME"
-python3 - "$UPD_REPO/manifest.json" "$VC" "$VN" "$NAME" "$SHA" "$NOTES" <<'PY'
-import json, sys, time
-path, vc, vn, name, sha, notes = sys.argv[1:7]
-json.dump({"versionCode": int(vc), "versionName": vn, "apkUrl": name, "apkSha256": sha, "notes": notes,
-           "published": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, open(path, "w"), indent=1)
+python3 - "$UPD_REPO/manifest.json" "$VC" "$VN" "$NAME" "$SHA" "$NOTES" "$UPD_REPO/voice.json" <<'PY'
+import json, os, sys, time
+path, vc, vn, name, sha, notes, voice = sys.argv[1:8]
+m = {"versionCode": int(vc), "versionName": vn, "apkUrl": name, "apkSha256": sha, "notes": notes,
+     "published": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+if os.path.exists(voice):          # written by tools/vosk/prepare_model.sh: where the speech model lives + its SHA-256 (signed with the manifest)
+    m["voice"] = json.load(open(voice))
+json.dump(m, open(path, "w"), indent=1)
 PY
 openssl dgst -sha256 -sign "$D/update_key.pem" "$UPD_REPO/manifest.json" | base64 -w0 > "$UPD_REPO/manifest.sig"
 # self-check with the public key
@@ -42,6 +45,6 @@ if [ -d "$UPD_REPO/.git" ]; then
   echo "Publish:  cd $UPD_REPO && git add -A && git commit -m 'update v$VC' && git push"
 else
   echo "Publish by hand: open your public update repo on github.com -> Add file -> Upload files, and upload these three files from $UPD_REPO:"
-  echo "    manifest.json   manifest.sig   $NAME"
+  echo "    manifest.json   manifest.sig   $NAME      (voice.json stays local: it only feeds the manifest)"
   echo "then Commit changes. (Upload the APK first and the manifest last, so the clock never sees a manifest whose APK is missing.)"
 fi

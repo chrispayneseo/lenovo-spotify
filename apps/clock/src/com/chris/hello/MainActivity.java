@@ -70,6 +70,7 @@ public class MainActivity extends Activity {
     private long offlineSince = -1;
     private Speaker speaker;
     private Updater updater;
+    private Voice voice;
     private volatile String testNote = "";
     private volatile String micNote = "";
     private volatile java.util.concurrent.CountDownLatch permLatch;
@@ -97,6 +98,14 @@ public class MainActivity extends Activity {
 
         JSONObject sp = config.optJSONObject("spotify");
         if (sp != null) spotify = new Spotify(this, sp.optString("client_id"), sp.optString("refresh_token"));
+        voice = new Voice(this, new Voice.Sink() { @Override public void state(String st, String text) {
+            js("window.__voice&&window.__voice(" + JSONObject.quote(st) + "," + JSONObject.quote(text == null ? "" : text) + ")");
+            if ("done".equals(st)) Log.i(TAG, "voice heard: " + text);
+        } });
+        ui.postDelayed(new Runnable() { @Override public void run() {          // free the speech model's RAM when it has not been used for a while
+            voice.releaseIfIdle(120000);
+            ui.postDelayed(this, 60000);
+        } }, 60000);
         updater = new Updater(this, config.optJSONObject("updates"));
         updater.start();
         ui.postDelayed(new Runnable() { @Override public void run() {          // 90 s of a responsive page = this version is healthy
@@ -468,6 +477,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
         @JavascriptInterface public void checkUpdate() { updater.checkSoon(); }
         @JavascriptInterface public void micTest() { runMicTest(); }
+        @JavascriptInterface public void voiceStart() { voice.start(); }
+        @JavascriptInterface public void voiceCancel() { voice.cancel(); }
+        @JavascriptInterface public boolean voiceAvailable() { return Voice.libraryPresent(); }
         @JavascriptInterface public void micLoop() { runMicLoop(); }
         @JavascriptInterface public void beat() { lastBeat = System.currentTimeMillis(); }
         @JavascriptInterface public void seek(int ms) { command("seek", String.valueOf(Math.max(0, ms)), true); }

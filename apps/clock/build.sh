@@ -21,17 +21,25 @@ if [ "${NO_CONFIG:-0}" = 1 ]; then echo "(building WITHOUT config: no Wi-Fi/Spot
 else [ -f "$CFG" ] || { echo "ABORT: $CFG missing. Run: python3 make_config.py --ssid ... --psk ...  (or NO_CONFIG=1)"; exit 1; }
   cp "$CFG" build/assets/config.json; fi
 LR="${LIBRESPOT_BIN:-$HOME/work/librespot-patched/librespot.stripped}"   # built by apps/speaker/build_patched_librespot.sh
-if [ -f "$LR" ]; then cp "$LR" build/assets/librespot && echo "(librespot bundled as asset: $(sha256sum "$LR" | cut -c1-12)...)"; else echo "(WARNING: no patched librespot at $LR, the speaker will not work)"; fi
-javac --release 8 -Xlint:-options -cp "$AJ" -d build/classes $(find src -name '*.java')
-"$BT/dx" --dex --output=build/classes.dex build/classes
+if [ ! -f "$LR" ]; then echo "(WARNING: no patched librespot at $LR, the speaker will not work)";
+elif [ "${NO_CONFIG:-0}" = 1 ]; then echo "(update build: librespot ships only as the native library, $(sha256sum "$LR" | cut -c1-12)...)";
+else cp "$LR" build/assets/librespot && echo "(librespot bundled as asset + native library: $(sha256sum "$LR" | cut -c1-12)...)"; fi
+# Vosk speech recognition (prepared by tools/vosk/fetch_vosk.sh); optional: without it the app just has no voice input
+VOSK="${VOSK_DIR:-$HOME/work/vosk}"
+CP="$AJ"; EXTRA_JARS=""
+if [ -f "$VOSK/vosk-core.jar" ] && [ -f "$VOSK/jna.jar" ] && [ -f "$VOSK/libvosk.so" ] && [ -f "$VOSK/libjnidispatch.so" ]; then
+  CP="$AJ:$VOSK/vosk-core.jar:$VOSK/jna.jar"; EXTRA_JARS="$VOSK/vosk-core.jar $VOSK/jna.jar"; echo "(Vosk speech recognition bundled)"
+else echo "(no Vosk in $VOSK: voice input off; run tools/vosk/fetch_vosk.sh)"; fi
+javac --release 8 -Xlint:-options -cp "$CP" -d build/classes $(find src -name '*.java')
+"$BT/dx" --dex --output=build/classes.dex build/classes $EXTRA_JARS
 "$BT/aapt" package -f -M AndroidManifest.xml -I "$AJ" -A build/assets -F build/unsigned.apk
 ( cd build && "$BT/aapt" add unsigned.apk classes.dex >/dev/null )
 # also ship librespot as a native library: when the app is installed under /data (self-updates) Android extracts it to the app's native lib dir,
 # the one place apps are always allowed to run programs from (the copy in app storage can be refused for privileged apps)
-if [ -f "$LR" ]; then
-  rm -rf build/libstage && mkdir -p build/libstage/lib/armeabi-v7a && cp "$LR" build/libstage/lib/armeabi-v7a/liblibrespot.so
-  ( cd build/libstage && "$BT/aapt" add ../unsigned.apk lib/armeabi-v7a/liblibrespot.so >/dev/null )
-fi
+rm -rf build/libstage && mkdir -p build/libstage/lib/armeabi-v7a
+[ -f "$LR" ] && cp "$LR" build/libstage/lib/armeabi-v7a/liblibrespot.so
+[ -n "$EXTRA_JARS" ] && cp "$VOSK/libvosk.so" "$VOSK/libjnidispatch.so" build/libstage/lib/armeabi-v7a/
+for f in build/libstage/lib/armeabi-v7a/*.so; do [ -f "$f" ] && ( cd build/libstage && "$BT/aapt" add ../unsigned.apk "lib/armeabi-v7a/$(basename "$f")" >/dev/null ); done
 "$BT/zipalign" -f 4 build/unsigned.apk build/aligned.apk
 "$BT/apksigner" sign --v1-signing-enabled true --v2-signing-enabled true --ks "$KS" --ks-pass pass:android --key-pass pass:android --out build/clock.apk build/aligned.apk
 "$BT/apksigner" verify -v build/clock.apk | head -5
