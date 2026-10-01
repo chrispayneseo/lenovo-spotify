@@ -641,3 +641,7 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Chris typed: `yes, mtk w oem_a ~/work/stage_clock/oem_a.modified.bin`.
 - Undo: `mtk w oem_a ~/work/stage/oem_a.modified.bin` (v1), `mtk w oem_a dumps/partitions/oem_a.bin` (stock), or restage v4 from git.
 - Result: pending (run by Chris on the Dell).
+
+## 2026-10-01 — v6.3 result
+- Chris: "its working" after the oem_a v6.3 write (image sha 768c17e2…fc4e; read-back hash not reported in chat). The clock registers as "Smart Clock" in Spotify and plays. CLAUDE.md Findings and RESTORE.md updated.
+- Open follow-ups: confirm playback quality/CPU headroom with the display running; the dealer-proxy workaround depends on the patched musl RESOLV_CONF; speaker status/log only visible via the on-screen log view; optional hygiene: rotate the Wi-Fi password (it was pasted into chat once); keep ~/work/clock-private, ~/work/librespot-cache and staged images private; consider disabling Google check-in apps; self-update path.
