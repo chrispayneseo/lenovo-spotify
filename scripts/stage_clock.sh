@@ -8,5 +8,7 @@ cd "$(dirname "$0")/.."
 APK=apps/clock/build/clock.apk
 [ -f "$APK" ] || { echo "ABORT: build it first: apps/clock/build.sh"; exit 1; }
 export STAGE="${STAGE:-$HOME/work/stage_clock}" APK
+# speaker test: also place the librespot binary at /oem/app/com.chris.hello/librespot (mode 0755), if present
+if [ -f apps/speaker/prebuilt/librespot-armv7 ]; then export EXTRA_FILE=apps/speaker/prebuilt/librespot-armv7 EXTRA_NAME=librespot; fi
 bash scripts/stage_option1.sh
 echo; echo "== sha256 of the file you would write (paste this back):"; sha256sum "$STAGE/oem_a.modified.bin"

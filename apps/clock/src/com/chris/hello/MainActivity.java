@@ -11,6 +11,10 @@ import android.content.BroadcastReceiver;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.wifi.SupplicantState;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.AudioTrack;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -26,7 +30,10 @@ import android.webkit.WebViewClient;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -60,6 +67,8 @@ public class MainActivity extends Activity {
     private volatile long lastBeat = System.currentTimeMillis();   // page heartbeat (JS calls Android.beat() every 5 s)
     private long webCreatedAt = System.currentTimeMillis();
     private long offlineSince = -1;
+    private volatile String testNote = "";
+    private volatile long testNoteAt;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     @Override
@@ -219,7 +228,9 @@ public class MainActivity extends Activity {
         // only worry the user when something has been wrong for a while
         boolean problem = (!on && offlineSince > 0 && t0 - offlineSince > 120000) || failures >= 3;
         String t = "wifi " + (on ? "online" : "offline") + " [" + supState + "] " + wifiNote + " | spotify " + spStatus;
-        if (t.length() > 220) t = t.substring(0, 220);
+        if (t.length() > 150) t = t.substring(0, 150);
+        if (testNote.length() > 0 && t0 - testNoteAt < 120000) { t = "TEST: " + testNote + " || " + t; problem = true; }
+        if (t.length() > 520) t = t.substring(0, 520);
         js("window.__status&&window.__status(" + JSONObject.quote(t) + "," + problem + ")");
     }
 
@@ -274,6 +285,81 @@ public class MainActivity extends Activity {
         } catch (Exception e) { wifiNote = "try" + wifiAttempts + " EXC " + e; Log.w(TAG, "wifi: " + e); }
     }
 
+    // ------------------------------------------------------------------ speaker test (long-press the date on the clock page)
+
+    private void note(String n) { testNote = n; testNoteAt = System.currentTimeMillis(); pushStatus(); }
+
+    private void runSpeakerTest() {
+        extras.execute(new Runnable() { @Override public void run() {
+            StringBuilder r = new StringBuilder();
+            note("running...");
+            // 1) quiet 440 Hz tone through AudioTrack
+            try {
+                AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), cur = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+                if (cur * 10 < max * 3) { am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.max(1, max * 4 / 10), 0); }
+                r.append("vol ").append(cur).append("/").append(max).append("->").append(am.getStreamVolume(AudioManager.STREAM_MUSIC)).append("; ");
+                int rate = 44100, ch = AudioFormat.CHANNEL_OUT_STEREO, enc = AudioFormat.ENCODING_PCM_16BIT;
+                int min = AudioTrack.getMinBufferSize(rate, ch, enc);
+                AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
+                AudioFormat af = new AudioFormat.Builder().setSampleRate(rate).setEncoding(enc).setChannelMask(ch).build();
+                AudioTrack t = new AudioTrack(aa, af, Math.max(min, 16384), AudioTrack.MODE_STREAM, AudioManager.AUDIO_SESSION_ID_GENERATE);
+                int frames = (int) (rate * 1.2);
+                short[] buf = new short[frames * 2];
+                for (int i = 0; i < frames; i++) {
+                    double env = Math.min(1.0, Math.min(i, frames - i) / (rate * 0.05));
+                    short v = (short) (Math.sin(2 * Math.PI * 440 * i / rate) * 0.12 * 32767 * env);
+                    buf[2 * i] = v; buf[2 * i + 1] = v;
+                }
+                r.append("track state=").append(t.getState()).append(" min=").append(min).append("; ");
+                t.play();
+                int w = t.write(buf, 0, buf.length);
+                try { Thread.sleep(1500); } catch (InterruptedException e) { }
+                t.stop(); t.release();
+                r.append("tone wrote=").append(w).append("; ");
+            } catch (Throwable e) { r.append("TONE FAIL ").append(e).append("; "); }
+            note(r.toString());
+            // 2) exec librespot from the app's own files dir (copied out of the APK assets)
+            try {
+                File dst = new File(getFilesDir(), "librespot");
+                InputStream in = getAssets().open("librespot");
+                OutputStream out = new FileOutputStream(dst);
+                byte[] b = new byte[65536]; int n; long total = 0;
+                while ((n = in.read(b)) > 0) { out.write(b, 0, n); total += n; }
+                out.close(); in.close();
+                dst.setExecutable(true, false);
+                r.append("data-exec: ").append(runVersion(dst.getAbsolutePath())).append(" (").append(total).append("B); ");
+            } catch (Throwable e) { r.append("DATA-EXEC FAIL ").append(e).append("; "); }
+            note(r.toString());
+            // 3) exec librespot from the oem partition, next to the APK
+            try {
+                File oem = new File("/oem/app/com.chris.hello/librespot");
+                r.append("oem-exec: exists=").append(oem.exists()).append(" ");
+                if (oem.exists()) r.append(runVersion(oem.getAbsolutePath()));
+            } catch (Throwable e) { r.append("OEM-EXEC FAIL ").append(e); }
+            note(r.toString());
+            Log.i(TAG, "speaker test: " + r);
+        } });
+    }
+
+    /** Runs `<bin> --version`, returns the first output line (or the failure). 6 s limit. */
+    private String runVersion(String bin) {
+        try {
+            ProcessBuilder pb = new ProcessBuilder(bin, "--version");
+            pb.redirectErrorStream(true);
+            Process p = pb.start();
+            long end = System.currentTimeMillis() + 6000; Integer code = null;
+            while (System.currentTimeMillis() < end && code == null) {
+                try { code = p.exitValue(); } catch (IllegalThreadStateException e) { try { Thread.sleep(100); } catch (InterruptedException ie) { } }
+            }
+            if (code == null) { p.destroy(); return "timeout"; }
+            InputStream is = p.getInputStream();
+            byte[] b = new byte[300]; int n = is.read(b);
+            String line = n > 0 ? new String(b, 0, n, "UTF-8").split("\n")[0] : "";
+            return "exit " + code + " '" + (line.length() > 60 ? line.substring(0, 60) : line) + "'";
+        } catch (Throwable e) { return "FAIL " + e; }
+    }
+
     // ------------------------------------------------------------------ bridge to the page
 
     private final class Bridge {
@@ -290,6 +376,7 @@ public class MainActivity extends Activity {
             } });
         }
 
+        @JavascriptInterface public void speakerTest() { runSpeakerTest(); }
         @JavascriptInterface public void beat() { lastBeat = System.currentTimeMillis(); }
         @JavascriptInterface public void seek(int ms) { command("seek", String.valueOf(Math.max(0, ms)), true); }
 

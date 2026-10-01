@@ -17,6 +17,7 @@ cp ../clock-ui/index.html build/assets/index.html
 if [ "${NO_CONFIG:-0}" = 1 ]; then echo "(building WITHOUT config: no Wi-Fi/Spotify)";
 else [ -f "$CFG" ] || { echo "ABORT: $CFG missing. Run: python3 make_config.py --ssid ... --psk ...  (or NO_CONFIG=1)"; exit 1; }
   cp "$CFG" build/assets/config.json; fi
+[ -f ../speaker/prebuilt/librespot-armv7 ] && cp ../speaker/prebuilt/librespot-armv7 build/assets/librespot && echo "(librespot bundled as asset)"
 javac --release 8 -Xlint:-options -cp "$AJ" -d build/classes $(find src -name '*.java')
 "$BT/dx" --dex --output=build/classes.dex build/classes
 "$BT/aapt" package -f -M AndroidManifest.xml -I "$AJ" -A build/assets -F build/unsigned.apk

@@ -61,6 +61,16 @@ sif /app/$PKG/app.apk uid 0
 sif /app/$PKG/app.apk gid 0
 ea_set -f $STAGE/label.bin /app/$PKG/app.apk security.selinux
 EOF
+if [ -n "${EXTRA_FILE:-}" ]; then   # optional extra executable placed next to the apk (name = EXTRA_NAME, mode 0755)
+  [ -f "$EXTRA_FILE" ] || die "missing EXTRA_FILE $EXTRA_FILE"
+  cat >> "$CMDS" <<EOF
+write $EXTRA_FILE ${EXTRA_NAME:-extra}
+sif /app/$PKG/${EXTRA_NAME:-extra} mode 0100755
+sif /app/$PKG/${EXTRA_NAME:-extra} uid 0
+sif /app/$PKG/${EXTRA_NAME:-extra} gid 0
+ea_set -f $STAGE/label.bin /app/$PKG/${EXTRA_NAME:-extra} security.selinux
+EOF
+fi
 debugfs -w -f "$CMDS" "$IMG" >"$STAGE/debugfs-out.txt" 2>&1 || { tail -20 "$STAGE/debugfs-out.txt"; die "debugfs failed"; }
 
 echo "-- verify"
@@ -71,6 +81,14 @@ debugfs -R "dump /app/$PKG/app.apk $STAGE/app.apk.readback" "$IMG" >/dev/null 2>
 a=$(sha256sum "$APK" | awk '{print $1}'); b=$(sha256sum "$STAGE/app.apk.readback" | awk '{print $1}')
 [ "$a" = "$b" ] || die "APK read back from the image differs from the source"
 echo "APK inside the image matches the source ($a)"
+if [ -n "${EXTRA_FILE:-}" ]; then
+  debugfs -R "dump /app/$PKG/${EXTRA_NAME:-extra} $STAGE/extra.readback" "$IMG" >/dev/null 2>&1
+  c1=$(sha256sum "$EXTRA_FILE" | awk '{print $1}'); c2=$(sha256sum "$STAGE/extra.readback" | awk '{print $1}')
+  [ "$c1" = "$c2" ] || die "extra file read back from the image differs from the source"
+  echo "extra file ${EXTRA_NAME:-extra} inside the image matches the source ($c1)"
+  debugfs -R "stat /app/$PKG/${EXTRA_NAME:-extra}" "$IMG" 2>/dev/null | grep -E "Mode|User" | head -2
+  debugfs -R "ea_list /app/$PKG/${EXTRA_NAME:-extra}" "$IMG" 2>/dev/null | head -3
+fi
 [ "$(stat -c %s "$IMG")" = "$(stat -c %s "$OEM_SRC")" ] || die "image size changed"
 echo "image size unchanged: $(stat -c %s "$IMG") bytes"
 

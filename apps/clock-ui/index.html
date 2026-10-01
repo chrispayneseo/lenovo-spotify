@@ -16,7 +16,7 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 #track{position:absolute;top:0;left:0;width:2400px;height:480px;display:flex;will-change:transform;
   transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .page{width:800px;height:480px;position:relative;flex:none;overflow:hidden;color:var(--fg)}
-#status{display:none;position:absolute;left:10px;right:10px;bottom:5px;font-size:10px;line-height:12px;color:rgba(128,128,128,.9);z-index:6;pointer-events:none;max-height:26px;overflow:hidden}
+#status{display:none;position:absolute;left:10px;right:10px;bottom:5px;font-size:10px;line-height:12px;color:rgba(128,128,128,.9);z-index:6;pointer-events:none;max-height:38px;overflow:hidden}
 #dots{position:absolute;left:250px;right:250px;bottom:0;height:40px;align-items:center;display:flex;justify-content:center;gap:12px;z-index:5}
 #dots i{width:9px;height:9px;border-radius:50%;background:var(--dotc,var(--fg));opacity:.22;transition:opacity .3s}
 #dots i.on{opacity:.9}
@@ -555,6 +555,9 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
   var statusProblem = false, statusForce = false;
   function showStatus() { $('status').style.display = (statusProblem || statusForce) ? 'block' : 'none'; }
   window.__status = function (t, problem) { $('status').textContent = t; statusProblem = !!problem; showStatus(); };
+  var spTimer = null;                    // long-press the date (1.5 s): speaker/exec self-test, result shows on the status line
+  $('date').addEventListener('pointerdown', function () { if (NATIVE && Android.speakerTest) spTimer = setTimeout(function () { Android.speakerTest(); }, 1500); });
+  window.addEventListener('pointerup', function () { clearTimeout(spTimer); });
   var lpTimer = null;                    // long-press the page dots (1 s) to toggle the status line
   $('dots').addEventListener('pointerdown', function () { lpTimer = setTimeout(function () { statusForce = !statusForce; showStatus(); }, 1000); });
   window.addEventListener('pointerup', function () { clearTimeout(lpTimer); });
