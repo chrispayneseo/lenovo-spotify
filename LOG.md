@@ -599,3 +599,4 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Pre-write checks pasted by Chris: e2fsck clean (exit 0); librespot inside the image d34c3079…3447; app.apk inside identical to the built clock.apk (5fdb5949…4f43). Same v5 app as before; only the bundled librespot changed (patched musl build).
 - Undo: restage v4 and write it, or `mtk w oem_a ~/work/stage/oem_a.modified.bin` (v1), or `mtk w oem_a dumps/partitions/oem_a.bin` (stock).
 - Result: pending (run by Chris on the Dell).
+- v5b write result: mtk read-back of oem_a (sector 2739496, 1,024,000 sectors) hashed 4da1eba45aed5f5a73abdf03b282afef719abdbaf635f7d6e10dbc6ca7cd3648, identical to the staged image — the write is byte-verified. Device test (tone + exec of the patched librespot from /data and /oem) pending Chris's TEST: line.
