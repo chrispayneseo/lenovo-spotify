@@ -557,3 +557,4 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 
 ## 2026-10-01 — v4 result
 - Chris: "all good" after the oem_a v4 write (image sha ffa26756…cb1e). CLAUDE.md Findings and RESTORE.md updated. Readback hash not reported in chat.
+- Readback hash reported by Chris: ffa267569922d849bfca14d31039ccb192874f018cc2832f84a29eb79343cb1e — matches the staged v4 image, so oem_a on the clock is byte-identical to what was staged.
