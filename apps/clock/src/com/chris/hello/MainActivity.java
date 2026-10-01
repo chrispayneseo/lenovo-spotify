@@ -7,6 +7,10 @@ import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.net.wifi.WifiConfiguration;
 import android.net.wifi.WifiManager;
+import android.content.BroadcastReceiver;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.net.wifi.SupplicantState;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -46,6 +50,10 @@ public class MainActivity extends Activity {
     private long lastWifiCheck;
     private int failures;
     private volatile String spStatus = "starting";
+    private volatile String wifiNote = "no attempt yet";    // what ensureWifi() last did / what the supplicant last reported
+    private volatile String supState = "-";
+    private int wifiAttempts;
+    private int ourNetId = -1;
     private double nightBrightness = 0.12;
 
     @Override
@@ -53,6 +61,15 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
         loadConfig();
+        IntentFilter f = new IntentFilter();
+        f.addAction(WifiManager.SUPPLICANT_STATE_CHANGED_ACTION);
+        registerReceiver(new BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                SupplicantState st = i.getParcelableExtra(WifiManager.EXTRA_NEW_STATE);
+                int err = i.getIntExtra(WifiManager.EXTRA_SUPPLICANT_ERROR, 0);
+                supState = String.valueOf(st) + (err != 0 ? " err" + err : "");     // err1 = authentication failed (wrong password)
+            }
+        }, f);
         nightBrightness = config.optDouble("nightBrightness", 0.12);
 
         web = new WebView(this);
@@ -170,10 +187,8 @@ public class MainActivity extends Activity {
     }
 
     private void pushStatus() {
-        String ssid = "-";
-        try { ssid = ((WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE)).getConnectionInfo().getSSID(); } catch (Exception e) { }
-        String t = "wifi " + (online() ? "online" : "offline") + " " + ssid + " | spotify " + spStatus;
-        if (t.length() > 150) t = t.substring(0, 150);
+        String t = "wifi " + (online() ? "online" : "offline") + " [" + supState + "] " + wifiNote + " | spotify " + spStatus;
+        if (t.length() > 220) t = t.substring(0, 220);
         js("window.__status&&window.__status(" + JSONObject.quote(t) + ")");
     }
 
@@ -192,31 +207,40 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return false; }
     }
 
-    /** Join the configured Wi-Fi (config.json "wifi": {ssid, psk}); re-checked about every 30 s while offline. */
+    /** Join the configured Wi-Fi (config.json "wifi": {ssid, psk, hidden}); re-checked about every 30 s while offline. */
     private void ensureWifi() {
         JSONObject w = config.optJSONObject("wifi");
-        if (w == null || online()) return;
+        if (w == null) { wifiNote = "no wifi in config"; return; }
+        if (online()) return;
         long t = System.currentTimeMillis();
         if (t - lastWifiCheck < 30000) return;
         lastWifiCheck = t;
+        wifiAttempts++;
         try {
             WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-            if (!wm.isWifiEnabled()) wm.setWifiEnabled(true);
-            String quoted = "\"" + w.optString("ssid") + "\"";
-            int netId = -1;
+            boolean wasOn = wm.isWifiEnabled();
+            if (!wasOn) wm.setWifiEnabled(true);
+            String ssid = w.optString("ssid"), psk = w.optString("psk");
+            String quoted = "\"" + ssid + "\"";
+            int existing = -1, n = 0;
             List<WifiConfiguration> cfgs = wm.getConfiguredNetworks();
-            if (cfgs != null) for (WifiConfiguration c : cfgs) if (quoted.equals(c.SSID)) { netId = c.networkId; break; }
-            if (netId < 0) {
+            if (cfgs != null) { n = cfgs.size(); for (WifiConfiguration c : cfgs) if (quoted.equals(c.SSID)) { existing = c.networkId; break; } }
+            String how = "reuse";
+            if (wifiAttempts == 1 || existing < 0) {      // first attempt: replace any stale entry so a changed password takes effect
+                if (existing >= 0) wm.removeNetwork(existing);
                 WifiConfiguration c = new WifiConfiguration();
                 c.SSID = quoted;
-                String psk = w.optString("psk");
+                c.hiddenSSID = w.optBoolean("hidden", false);
                 if (psk.length() > 0) { c.preSharedKey = "\"" + psk + "\""; c.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.WPA_PSK); }
                 else c.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.NONE);
-                netId = wm.addNetwork(c);
-            }
-            if (netId >= 0) { wm.enableNetwork(netId, true); wm.reconnect(); }
-            Log.i(TAG, "wifi: requested join, netId=" + netId);
-        } catch (Exception e) { Log.w(TAG, "wifi: " + e); }
+                ourNetId = wm.addNetwork(c);
+                how = "add";
+            } else ourNetId = existing;
+            boolean en = ourNetId >= 0 && wm.enableNetwork(ourNetId, true);
+            boolean rc = ourNetId >= 0 && wm.reconnect();
+            wifiNote = "try" + wifiAttempts + " radio=" + (wasOn ? "on" : "turned-on") + " cfgs=" + n + " " + how + "=" + ourNetId + " enable=" + en + " reconnect=" + rc;
+            Log.i(TAG, "wifi: " + wifiNote);
+        } catch (Exception e) { wifiNote = "try" + wifiAttempts + " EXC " + e; Log.w(TAG, "wifi: " + e); }
     }
 
     // ------------------------------------------------------------------ bridge to the page
