@@ -2,6 +2,9 @@ package com.chris.hello;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.net.ConnectivityManager;
+import android.net.LinkProperties;
+import android.net.Network;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioManager;
@@ -42,10 +45,10 @@ final class Speaker {
         synchronized (ring) { ring.add(line.length() > 200 ? line.substring(0, 200) : line); while (ring.size() > 120) ring.removeFirst(); }
     }
 
-    /** Last lines of librespot's output and the proxy's connection log, newest last (shown by the page's log view). */
+    /** Last lines of librespot's output and the proxy's connection log, NEWEST FIRST (shown by the page's log view). */
     String logText() {
         StringBuilder sb = new StringBuilder();
-        synchronized (ring) { int skip = Math.max(0, ring.size() - 60), i = 0; for (String l : ring) { if (i++ >= skip) sb.append(l).append('\n'); } }
+        synchronized (ring) { int n = 0; java.util.Iterator<String> it = ring.descendingIterator(); while (it.hasNext() && n++ < 70) sb.append(it.next()).append('\n'); }
         return sb.toString();
     }
     private Thread supervisor;
@@ -138,6 +141,24 @@ final class Speaker {
         return dir;
     }
 
+    /** resolv.conf for the static binary (patched musl reads $RESOLV_CONF): the network's own DNS servers, plus public ones as a fallback. */
+    private File writeResolvConf() {
+        StringBuilder sb = new StringBuilder();
+        try {
+            ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+            Network n = cm.getActiveNetwork();
+            LinkProperties lp = n == null ? null : cm.getLinkProperties(n);
+            if (lp != null) for (java.net.InetAddress a : lp.getDnsServers()) {
+                if (a instanceof java.net.Inet4Address) sb.append("nameserver ").append(a.getHostAddress()).append('\n');
+            }
+        } catch (Throwable e) { log("dns: " + e); }
+        sb.append("nameserver 1.1.1.1\nnameserver 8.8.8.8\n");
+        File f = new File(ctx.getFilesDir(), "resolv.conf");
+        try { OutputStream o = new FileOutputStream(f); o.write(sb.toString().getBytes("UTF-8")); o.close(); } catch (Exception e) { log("resolv.conf: " + e); }
+        log("dns: " + sb.toString().replace('\n', ' ').trim());
+        return f;
+    }
+
     private void runOnce(File bin, File cache, int proxyPort) {
         AudioTrack track = null;
         try {
@@ -149,13 +170,14 @@ final class Speaker {
             cmd.add("--bitrate"); cmd.add("160");
             cmd.add("--device-type"); cmd.add("speaker");
             cmd.add("--disable-discovery");
-            cmd.add("--verbose");
             cmd.add("--disable-audio-cache");
             cmd.add("--initial-volume"); cmd.add(String.valueOf(initialVolume));
             cmd.add("--cache"); cmd.add(cache.getAbsolutePath());
             cmd.add("--proxy"); cmd.add("http://127.0.0.1:" + proxyPort);
             ProcessBuilder pb = new ProcessBuilder(cmd);
             pb.environment().put("HOME", ctx.getFilesDir().getAbsolutePath());
+            pb.environment().put("RESOLV_CONF", writeResolvConf().getAbsolutePath());
+            pb.environment().put("RUST_LOG", "info,librespot_core::dealer=debug,librespot_connect=debug,librespot_core::session=debug,librespot_core::socket=debug");
             pb.environment().put("TMPDIR", ctx.getCacheDir().getAbsolutePath());
             status = "starting";
             proc = pb.start();
@@ -195,7 +217,8 @@ final class Speaker {
             String line;
             while ((line = r.readLine()) != null) {
                 Log.i(TAG, line);
-                log(line.replaceFirst("^\\[[^ ]+ ", "["));
+                // keep only real log lines (they start with '['): drops the multi-line account dump; drop TRACE and anything with tokens
+                if (line.startsWith("[") && !line.contains("TRACE") && !line.contains("oken") && !line.contains("access_")) log(line.replaceFirst("^\\[[^ ]+ ", "["));
                 // keep the last line that says something useful (login / errors)
                 if (line.contains("Authenticated") || line.contains("ERROR") || line.contains("WARN") || line.contains("Connected")
                         || line.contains("Loading") || line.contains("panicked")) {

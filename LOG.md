@@ -626,3 +626,10 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Chris typed: `yes, mtk w oem_a ~/work/stage_clock/oem_a.modified.bin`.
 - Undo: `mtk w oem_a ~/work/stage/oem_a.modified.bin` (v1), `mtk w oem_a dumps/partitions/oem_a.bin` (stock), or restage v4 from git.
 - Result: pending (run by Chris on the Dell).
+
+## 2026-10-01 — v6.1 result: root cause of the speaker failure found; v6.3 prepared
+- v6.1 log view (photographed by Chris): login OK through the proxy (`Authenticated as …`, login5 token, MercuryManager), then `ERROR librespot_connect::spirc] starting dealer failed: Invalid state { Websocket couldn't be started because: failed to lookup address information: Try again }` → `Spirc shut down unexpectedly` → `shut down too often, not reconnecting automatically`.
+- Cause (read in librespot-core 0.8.0 source): `dealer/manager.rs` calls `.launch(get_url, None)`, i.e. the dealer websocket ignores `--proxy` and does its own `getaddrinfo`; the static musl binary has no /etc/resolv.conf on Android, so it asks 127.0.0.1 and fails ("Try again").
+- Fix (v6.3 / versionCode 9): patch_musl.py step 4 makes musl read its resolver config from `$RESOLV_CONF` (verified: patched libc.a builds and contains the string); Speaker.java writes `<files>/resolv.conf` with the active network's IPv4 DNS servers + 1.1.1.1/8.8.8.8 and passes RESOLV_CONF; build_patched_librespot.sh additionally straces a direct-DNS run. Requires rebuilding librespot on the Dell (≈10 min), then rebuild/stage/write.
+- Also in this build (v6.2 items): log view newest-first with the account dump/TRACE/token lines filtered (RUST_LOG instead of --verbose); `touch-action:pan-y` now also applied to children of the scrollable lists (device picker, plain lyrics) — the global `*{touch-action:none}` made them non-scrollable by touch on the real clock (found via the log view not scrolling); log view bottom padding.
+- Not verified on device: that resolver patch + DNS syscalls (sendmmsg/recvfrom/poll) pass Android's filter; that the dealer then connects; playback.

@@ -61,6 +61,11 @@ run ./librespot.stripped --help
 # exercise sockets, timers, epoll, threads: connect through a proxy port that refuses, with a throwaway cache dir
 mkdir -p "$W/tmpcache"
 run ./librespot.stripped --backend pipe --disable-discovery --cache "$W/tmpcache" --name test --proxy http://127.0.0.1:9 --access-token dummy
+# direct name resolution (what the dealer websocket does): musl reads the nameserver from $RESOLV_CONF
+printf 'nameserver 1.1.1.1\n' > "$W/resolv.test"
+RESOLV_CONF="$W/resolv.test" run ./librespot.stripped --backend pipe --disable-discovery --cache "$W/tmpcache" --name test --access-token dummy
+echo "-- did the resolver use RESOLV_CONF? (open of the test file, then sockets to 1.1.1.1):"
+RESOLV_CONF="$W/resolv.test" timeout 25 qemu-arm-static -strace ./librespot.stripped --backend pipe --disable-discovery --cache "$W/tmpcache" --name test --access-token dummy 2>&1 | grep -aE "resolv.test|1\.1\.1\.1|resolv.conf" | head -5
 sort sys.all | uniq -c | sort -rn > sys.summary
 echo "syscalls seen (count name):"; cat sys.summary | head -60
 if grep -qE "$FORBID" sys.summary; then

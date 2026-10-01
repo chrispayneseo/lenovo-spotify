@@ -8,7 +8,8 @@ older kernels and then falling back to the classic ones correctly. Android kills
      0xf0000+ range used for set_tls is excluded) now returns -ENOSYS WITHOUT entering the kernel, in the inline
      __syscallN helpers and in the cancellable-syscall path. musl's own fallbacks then do the right thing.
   2. clock_gettime no longer uses the vDSO (always the classic syscall).
-  3. fstatat() on ARM only has a statx implementation, so it is reimplemented with the classic fstatat64 syscall.
+  3. the resolver reads its nameservers from $RESOLV_CONF if set (Android has no /etc/resolv.conf; the app writes one)
+  4. fstatat() on ARM only has a statx implementation, so it is reimplemented with the classic fstatat64 syscall.
 This changes which syscalls OUR program makes; it does not touch or bypass the filter on the device.
   python3 patch_musl.py /path/to/musl-1.2.4"""
 import re, sys, os
@@ -98,3 +99,12 @@ weak_alias(__fstatat, fstatat);
 i = s.index('struct statx {')
 open(p, 'w').write(s[:i] + new + s[i:] + '\n#endif\n')
 print('patched fstatat.c')
+
+# 4) resolver config path from the environment (Android has no /etc/resolv.conf; without it musl asks 127.0.0.1 and fails)
+p = os.path.join(root, 'src/network/resolvconf.c')
+s = open(p).read()
+a = 'f = __fopen_rb_ca("/etc/resolv.conf", &_f, _buf, sizeof _buf);'
+assert a in s, 'resolvconf.c layout differs from musl 1.2.4'
+s = s.replace(a, 'f = __fopen_rb_ca(getenv("RESOLV_CONF") ? getenv("RESOLV_CONF") : "/etc/resolv.conf", &_f, _buf, sizeof _buf);')
+open(p, 'w').write(s)
+print('patched resolvconf.c')
