@@ -7,7 +7,8 @@ older kernels and then falling back to the classic ones correctly. Android kills
   1. every ARM syscall number in [386, 0xf0000) (everything newer than memfd_create/getrandom; the ARM private
      0xf0000+ range used for set_tls is excluded) now returns -ENOSYS WITHOUT entering the kernel, in the inline
      __syscallN helpers and in the cancellable-syscall path. musl's own fallbacks then do the right thing.
-  2. fstatat() on ARM only has a statx implementation, so it is reimplemented with the classic fstatat64 syscall.
+  2. clock_gettime no longer uses the vDSO (always the classic syscall).
+  3. fstatat() on ARM only has a statx implementation, so it is reimplemented with the classic fstatat64 syscall.
 This changes which syscalls OUR program makes; it does not touch or bypass the filter on the device.
   python3 patch_musl.py /path/to/musl-1.2.4"""
 import re, sys, os
@@ -36,6 +37,15 @@ assert m, 'pthread_cancel.c layout differs from musl 1.2.4'
 s = s[:m.end()] + '\tif (nr >= %d && nr < 0xf0000) return -38; /* ENOSYS: Android seccomp */\n' % LOW + s[m.end():]
 open(p, 'w').write(s)
 print('patched __syscall_cp_c')
+
+# 1c) do not use the vDSO for clock_gettime: always go through the (classic, allowed) syscall. On the device the kernel vDSO
+#     has no 64-bit variant anyway; under qemu-user the emulator's vDSO does a time64 syscall that would confuse the check.
+p = os.path.join(root, 'arch/arm/syscall_arch.h')
+s = open(p).read()
+s, n = re.subn(r'^#define VDSO_(USEFUL|CGT32_SYM|CGT32_VER|CGT_SYM|CGT_VER|CGT_WORKAROUND)\b.*\n', '', s, flags=re.M)
+assert n == 6, 'expected 6 VDSO defines, found %d' % n
+open(p, 'w').write(s)
+print('removed %d VDSO defines' % n)
 
 # 2) fstatat via fstatat64
 p = os.path.join(root, 'src/stat/fstatat.c')
