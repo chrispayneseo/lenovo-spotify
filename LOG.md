@@ -468,6 +468,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Staged: ~/work/stage_sys/system_a.noupdate.bin sha256 2663b1a30b2d02fb3e99f4eae2863c365e13f3db03cf874215137d0aadee753b. NOT yet written; W4 awaits explicit yes.
 - Expected after boot: diag app PROPS init.svc.update_engine = stopped (was running).
 
+## 2026-10-01 — W4 approved: system_a with update_engine disabled
+- Chris typed: "yes, mtk w system_a ~/work/stage_sys/system_a.noupdate.bin" after the rule-4 disclosure (overwrites system_a, 536870912 B, the only meaningful difference being `disabled` added to /system/etc/init/update_engine.rc; expected sha256 2663b1a30b2d02fb3e99f4eae2863c365e13f3db03cf874215137d0aadee753b; largest write so far, interrupted-write risk explained).
+- Undo: `mtk w system_a dumps/partitions/system_a.bin` (33b3c5b4...ccdc; SanDisk copy).
+- Expected: boots as before; diag app shows init.svc.update_engine = stopped (was running).
+- To be run by Chris; result pending.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
