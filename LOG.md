@@ -613,3 +613,4 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Chris typed: `yes, mtk w oem_a ~/work/stage_clock/oem_a.modified.bin`.
 - Undo: `mtk w oem_a ~/work/stage/oem_a.modified.bin` (v1), `mtk w oem_a dumps/partitions/oem_a.bin` (stock), or restage v4 from git.
 - Result: pending (run by Chris on the Dell).
+- v6 write result: read-back of oem_a hashed dbbd55534f3c975079d1361e80b7c38ecac87e2b8d3bfbdda25c90386a43213c, identical to the staged image — write byte-verified. Device test (does "Clock" appear in Spotify, playback, volume, UI smoothness) pending Chris's report.
