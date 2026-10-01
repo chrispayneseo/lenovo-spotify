@@ -645,3 +645,4 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 ## 2026-10-01 — v6.3 result
 - Chris: "its working" after the oem_a v6.3 write (image sha 768c17e2…fc4e; read-back hash not reported in chat). The clock registers as "Smart Clock" in Spotify and plays. CLAUDE.md Findings and RESTORE.md updated.
 - Open follow-ups: confirm playback quality/CPU headroom with the display running; the dealer-proxy workaround depends on the patched musl RESOLV_CONF; speaker status/log only visible via the on-screen log view; optional hygiene: rotate the Wi-Fi password (it was pasted into chat once); keep ~/work/clock-private, ~/work/librespot-cache and staged images private; consider disabling Google check-in apps; self-update path.
+- Chris pasted the v6.3 read-back hash: 768c17e288ba2b8fe74deaa3bf9292fa81f248d9cc72c3fecceebaf3fe43fc4e — identical to the staged image, so the oem_a write is byte-verified.
