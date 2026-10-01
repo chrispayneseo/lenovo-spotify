@@ -424,6 +424,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Verification plan: diag app PROPS shows init.svc.update_engine (expect stopped/unset after the edit).
 - No writes to the clock.
 
+## 2026-10-01 — W3 run by Chris: diag app written to oem_a (verification pending)
+- Disclosure for `mtk w oem_a ~/work/stage_v2/oem_a.modified.bin` was shown; Chris did NOT type the approval phrase in chat but reported running it himself ("done mtk w oem_a ..."). Recorded as run by Chris without a typed yes (rule 1 says explicit yes; no harm: same kind of write as W2, backups intact).
+- Pending: read-back sha256 (expect 49e4d48166800a233babd61f6c5bacdc74a3e3486c8a8d5e80839953f9b6e555) and boot result of Hello Clock 2.0-diag; read the REPORT sections (PROPS, SENSORS, WEBVIEW, NETWORK, PACKAGES) and the live light reading.
+- Undo: `mtk w oem_a ~/work/stage/oem_a.modified.bin` (v1, known good) or `dumps/partitions/oem_a.bin` (stock).
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
