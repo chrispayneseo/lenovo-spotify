@@ -3,7 +3,7 @@
 #   bash tools/update/make_update.sh [notes text]
 # Before: bump android:versionCode (and versionName) in apps/clock/AndroidManifest.xml; the clock only installs a HIGHER versionCode.
 # Needs: the key pair from keygen.sh, the patched librespot (~/work/librespot-patched/librespot.stripped), and a git clone of the public
-# update repo at $UPD_REPO (default ~/work/lenovo-spotify-updates). Nothing here touches the clock.
+# update repo at $UPD_REPO (default ~/work/lenovo-spotify-updates; a plain folder is fine if you upload by hand). Nothing here touches the clock.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 D="${CLOCK_PRIVATE:-$HOME/work/clock-private}"
@@ -11,7 +11,7 @@ UPD_REPO="${UPD_REPO:-$HOME/work/lenovo-spotify-updates}"
 BT=/usr/lib/android-sdk/build-tools/debian
 die() { echo "ABORT: $*"; exit 1; }
 [ -f "$D/update_key.pem" ] || die "no signing key (run tools/update/keygen.sh)"
-[ -d "$UPD_REPO" ] || die "no update repo working copy at $UPD_REPO (git clone your public updates repo there)"
+[ -d "$UPD_REPO" ] || die "no output folder at $UPD_REPO (mkdir -p it, or git clone your public updates repo there)"
 NOTES="${1:-}"
 
 NO_CONFIG=1 apps/clock/build.sh 2>&1 | grep -E "librespot bundled|update public|versionCode|clock.apk|WARNING|ABORT|error" || true
@@ -38,4 +38,10 @@ ls -1 "$UPD_REPO"/app-*.apk | sort -t- -k2 -n | head -n -2 | xargs -r rm -f
 echo
 echo "== update v$VC ($VN) ready in $UPD_REPO"
 sha256sum "$UPD_REPO/$NAME" "$UPD_REPO/manifest.json"
-echo "Publish:  cd $UPD_REPO && git add -A && git commit -m 'update v$VC' && git push"
+if [ -d "$UPD_REPO/.git" ]; then
+  echo "Publish:  cd $UPD_REPO && git add -A && git commit -m 'update v$VC' && git push"
+else
+  echo "Publish by hand: open your public update repo on github.com -> Add file -> Upload files, and upload these three files from $UPD_REPO:"
+  echo "    manifest.json   manifest.sig   $NAME"
+  echo "then Commit changes. (Upload the APK first and the manifest last, so the clock never sees a manifest whose APK is missing.)"
+fi
