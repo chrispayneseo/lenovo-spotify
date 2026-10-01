@@ -544,3 +544,4 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Seconds bar removed from the clock page; digits and date moved down 18 px to re-centre (queued for the next build).
 - Album cover enlarged 352 → 400 px (left 28, top 34); text column narrowed to 324 px at left 452; app now fetches Spotify's 640 px cover (smallest ≥ 400); volume note shortened to "Volume can’t be set on this device" (queued for the next build).
 - Device picker: box now sizes to its content (vertically centred, max 420 px) and the list scrolls by touch (touch-action: pan-y) with a half-visible row as the scroll cue; `?devs=many` mock for previews (queued for the next build).
+- Idle return: with nothing playing the UI goes back to the clock 60 s after the last touch (was: 2 min after music last played, so a swipe after a long idle bounced straight back). Checked with a fake clock in headless Chromium: stays at 50 s, returns by 65 s. Queued for the next build.

@@ -509,6 +509,7 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
     if (o.device !== undefined) { S.device = o.device || 'No device'; S.supportsVolume = !!o.supportsVolume; }
     if (o.volume !== undefined && o.volume !== null && !vdrag && Date.now() - volHold > 2500) S.volume = o.volume;
     if (S.playing) { lastActive = Date.now(); if (!wasPlaying && page === 0) showPage(1); }
+    if (!S.playing && wasPlaying) lastTouch = Date.now();     // paused/stopped: a fresh minute before drifting back
     wasPlaying = S.playing;
     renderNow();
   };
@@ -516,8 +517,10 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
   window.__lyrics = function (id, lines) { if (id === S.id) { S.lyrics = lines || []; buildLyrics(); renderNow(); } };
   window.__devices = function (list) { S.devices = list || []; if ($('sheet').className === 'open') renderSheet(); };
   window.__status = function (t) { $('status').textContent = t; };
-  setInterval(function () {      // drift back to the clock after two idle minutes
-    if (NATIVE && !S.playing && page > 0 && Date.now() - lastActive > 120000 && $('sheet').className !== 'open') showPage(0);
+  var lastTouch = Date.now(), IDLE_BACK_MS = 60000;
+  window.addEventListener('pointerdown', function () { lastTouch = Date.now(); }, true);
+  setInterval(function () {      // nothing playing and no touch for a minute: back to the clock
+    if (NATIVE && !S.playing && page > 0 && Date.now() - lastTouch > IDLE_BACK_MS && $('sheet').className !== 'open') showPage(0);
   }, 5000);
 
   // ----- run -----
