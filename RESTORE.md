@@ -45,9 +45,12 @@ What differs from stock now:
 2. **Active slot = a** (stock was b).
 3. **vbmeta_a patched**: header flags 0 -> 1 (HASHTREE_DISABLED); signature no longer valid. Patched sha256 7446f2803f0834a801bbe954a9d406d8c5f923a688c26cb33b7f26eaf497e5a6.
 4. **oem_a modified**: adds /app/com.chris.hello/app.apk (hello app, HOME filter). Modified sha256 edd71d4bc802697beada06c833634b3aa68aae0c3d1e01e067653ccdfee92f3d.
-5. **userdata changed at runtime**: Android stored "Hello Clock = default home" (and whatever first-boot-after-unlock did). Our userdata.bin dump predates all of this.
+5. **system_a modified (2026-10-01)**: `/system/etc/init/update_engine.rc` has an added `    disabled` line (update_engine never starts). Modified sha256 2663b1a30b2d02fb3e99f4eae2863c365e13f3db03cf874215137d0aadee753b.
+6. **oem_a now holds the v2 diagnostic app** (Hello Clock 2.0-diag, sha256 of the image 49e4d48166800a233babd61f6c5bacdc74a3e3486c8a8d5e80839953f9b6e555), not the v1 hello app (edd71d4b...).
+7. **userdata changed at runtime**: Android stored "Hello Clock = default home" (and whatever first-boot-after-unlock did). Our userdata.bin dump predates all of this.
 Return to stock (each command WRITES and needs Chris's explicit yes; BootROM entry: start mtk first, then Vol+ while adding power):
   a. `mtk w oem_a dumps/partitions/oem_a.bin`   (sha256 b75e38d8...16e73)
+  a2. `mtk w system_a dumps/partitions/system_a.bin`   (sha256 33b3c5b4...ccdc; restores update_engine; 512 MiB, a few minutes)
   b. `mtk w vbmeta_a dumps/partitions/vbmeta_a.bin`   (sha256 a0e8c2ab...7ce06)
   c. in fastboot: `fastboot oem at-lock-vboot!`, then `fastboot set_active b`, then `fastboot reboot`
   d. if the stock UI misbehaves because of stale settings: `mtk w userdata dumps/partitions/userdata.bin` (~5.3 GB, roughly 13-25 min).

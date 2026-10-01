@@ -479,6 +479,11 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Pending: normal boot (power-cycle both cables out, adapter only) and the diag app's init.svc.update_engine line (expect stopped).
 - Undo: `mtk w system_a dumps/partitions/system_a.bin` (33b3c5b4...ccdc).
 
+## 2026-10-01 — UPDATES BLOCKED: update_engine no longer starts
+- After booting the new system_a (Chris, power adapter only): diag app PROPS show init.svc.update_engine = <unset> (was running) and init.svc.adbd = running. => update_engine is disabled; the clock can no longer apply OTA payloads.
+- Remaining online behaviour: CustomCheckinService (com.google.android.things.checkin) and customcheckin still exist and will check in with Google when online (device registration/config/telemetry as on stock); they cannot apply updates without update_engine. Optional later: disable/remove check-in apps.
+- Next: Wi-Fi + Spotify app. Design decision pending: native Java/Kotlin UI vs thin Java shell with a full-screen WebView (Chromium 87, ~727 MB free RAM) so the UI can be previewed with headless Chromium in the cloud and iterated quickly.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
