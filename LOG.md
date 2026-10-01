@@ -532,3 +532,7 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Chris typed: `yes, mtk w oem_a ~/work/stage_clock/oem_a.modified.bin` (image sha256 627fde85…ed2e; APK config.json 365 B, index.html 31409 B, classes.dex 27772 B — checked on the Dell).
 - Undo: `mtk w oem_a ~/work/stage/oem_a.modified.bin` (v1) or `mtk w oem_a dumps/partitions/oem_a.bin` (stock).
 - Result: pending (run by Chris on the Dell).
+
+## 2026-10-01 — v3c result
+- Chris: "its working" (Wi-Fi joined with the real config; app running). Detailed status-line text and Spotify/lyrics/volume behaviour not yet reported.
+- Open: confirm playback control, volume, device picker, lyrics, night brightness; decide whether to hide the status line; RESTORE.md note that oem_a now holds the clock app (its undo list is unchanged).
