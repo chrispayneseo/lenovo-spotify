@@ -1,5 +1,11 @@
 # Self-update over Wi-Fi
 
+**Design change (2026-10-01): two packages.** A privileged app that has a /data update loses its privileged status (INSTALL_PACKAGES, priv_app domain) after the next reboot, so the single-package design could update exactly once. Now:
+- `com.chris.updater` (apps/updater): tiny, in /system/priv-app, NEVER updated through the update path. Every 6 h and 2 minutes after boot it fetches the signed manifest, verifies it, downloads the APK, checks the SHA-256 and silently installs it as an update of `com.chris.hello`. Holds the public key and URL as assets.
+- `com.chris.hello` (apps/clock): a normal app in /system/app. No install privilege; `Updater.java` is only a client (check now, status, health reports, rollback request) over broadcasts protected by the signature permission `com.chris.updater.CONTROL`.
+- Rollback: the clock app asks for it after 4 unhealthy starts; the updater also rolls back by itself if an installed version has not reported healthy within 15 minutes. Rollback = uninstall the update so the /system copy takes over, and block that version.
+- Flash it with `bash scripts/rebuild_two.sh` (Dell), then `mtk w system_a ~/work/stage_two/system_a.two.bin` (typed yes). The older text below that mentions the app installing itself describes the retired single-package design.
+
 How it works
 - The app (`Updater.java`) checks `<baseUrl>/manifest.json` + `manifest.sig` 2 minutes after start and every 6 hours (log view → "check update" to force it).
 - `manifest.sig` is a base64 RSA SHA-256 signature made on the Dell with `~/work/clock-private/update_key.pem`; the app verifies it with `assets/update_pub.der`. A bad signature or APK hash is rejected; nothing is installed.

@@ -36,3 +36,4 @@ token.json
 apps/hello/build/
 apps/diag/build/
 apps/clock/build/
+apps/updater/build/
