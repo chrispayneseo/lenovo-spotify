@@ -417,6 +417,13 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Still untested: pause/play (`--transport`), next/previous (`--skip`) — optional; no reason to expect a block.
 - Outstanding from Chris: output of stage_v2 staging and of recon3_updates.sh (not yet pasted).
 
+## 2026-10-01 — Diag app staged on the real dumps; recon3 results; update-blocking script
+- stage_v2 (Chris pasted): inputs verified; oem_a baseline fsck clean; after adding diag.apk (16,721 B, sha256 ad6ef379...beb1e) fsck clean, APK read back identical, size 524288000 unchanged. Staged: ~/work/stage_v2/oem_a.modified.bin sha256 49e4d48166800a233babd61f6c5bacdc74a3e3486c8a8d5e80839953f9b6e555; vbmeta_a.patched.bin 7446f280...e5a6 (same as the one already on the clock). NOT yet written; W3 awaits explicit yes.
+- recon3 (Chris pasted): update_engine.rc = `service update_engine /system/bin/update_engine --logtostderr --logtofile --foreground; class late_start; user root; group root system wakelock inet cache; writepid ...` (no `disabled`). /system/etc/update_engine has only update-payload-key.pub.pem; otacerts.zip present. The strings-based hostname search matched embedded dictionary text — no real update URLs found; GMS grep empty. CustomCheckin (com.google.android.things.customcheckin v27) and CustomCheckinService (com.google.android.things.checkin 1.1.101) are the Things check-in components (many checkin_* flags). /etc/hosts is plain localhost.
+- Decision direction: do NOT rely on router DNS blocking (hostnames unknown); disable update_engine in our system_a copy instead (one line `disabled`). Added scripts/stage_block_updates.sh (debugfs edit of /system/etc/init/update_engine.rc in a COPY of system_a; preserves mode/owner/label; fsck before/after; tested on synthetic ext4 incl. a non-default mode 0640, which exposed and fixed a mode-parsing bug). Not yet run on the real dump; write (system_a, 512 MiB) needs explicit yes after a disclosure.
+- Verification plan: diag app PROPS shows init.svc.update_engine (expect stopped/unset after the edit).
+- No writes to the clock.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
