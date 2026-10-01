@@ -620,3 +620,9 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - No logs available without ADB, so v6.1 (6.1-speaker, versionCode 7): tap the status line → full-screen log view (last 60 lines of librespot at --verbose + proxy connection log, refreshes every 2 s, close button); ConnectProxy now tries all resolved addresses (IPv4 first; the old code used only the first, which could be an unreachable IPv6 one), proper half-close, logs connect failures; default device name "Smart Clock" (new device id), also in make_config.py. native_test.py covers the log view.
 - Suspects, unverified: proxy/IPv6 first-address, TLS/dealer websocket through the proxy, an old device registration.
 - Chris repeatedly pasted multi-line command blocks that the shell joined into one line (git pull got --ssid). Added scripts/rebuild_clock.sh: prompts for the Wi-Fi name/password (password hidden), then make_config → build → unzip check → stage → read-only checks, printing the image hash. Not yet run by Chris.
+
+## 2026-10-01 — oem_a v6.1 write approved
+- Built with scripts/rebuild_clock.sh on the Dell: config.json 758 B (includes librespot credentials; ssid length 9, password length 16), index.html 36,928 B, assets/librespot 12,198,748 B (d34c3079…3447), classes.dex 46,632 B; clock.apk sha a45f0bf2…c0b4. Staged image checks: fsck clean, APK and librespot inside the image identical to their sources, size unchanged. Staged image sha256 69123372…54eb.
+- Chris typed: `yes, mtk w oem_a ~/work/stage_clock/oem_a.modified.bin`.
+- Undo: `mtk w oem_a ~/work/stage/oem_a.modified.bin` (v1), `mtk w oem_a dumps/partitions/oem_a.bin` (stock), or restage v4 from git.
+- Result: pending (run by Chris on the Dell).
