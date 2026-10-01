@@ -22,7 +22,7 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 #dots i.on{opacity:.9}
 
 /* ---------- flip clock ---------- */
-.digits{position:absolute;left:0;right:0;top:74px;display:flex;justify-content:center;align-items:center}
+.digits{position:absolute;left:0;right:0;top:92px;display:flex;justify-content:center;align-items:center}
 .pair{display:flex}
 .pair .flip + .flip{margin-left:14px}
 .colon{width:56px;height:250px;position:relative}
@@ -47,9 +47,7 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 @keyframes flip{from{transform:rotateX(0deg)}to{transform:rotateX(-180deg)}}
 @keyframes shadeF{from{opacity:0}to{opacity:.55}}
 @keyframes shadeB{from{opacity:.55}to{opacity:0}}
-#date{position:absolute;left:0;right:0;top:352px;text-align:center;font-size:25px;font-weight:500;letter-spacing:.5px;color:var(--muted)}
-#secbar{position:absolute;left:79px;right:79px;top:394px;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
-#secfill{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--fg);transform-origin:0 50%;transform:scaleX(0)}
+#date{position:absolute;left:0;right:0;top:370px;text-align:center;font-size:25px;font-weight:500;letter-spacing:.5px;color:var(--muted)}
 
 /* ---------- now playing ---------- */
 #art{position:absolute;left:36px;top:46px;width:352px;height:352px;border-radius:14px;overflow:hidden;
@@ -115,7 +113,6 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
       <div class="pair" id="mm"></div>
     </div>
     <div id="date"></div>
-    <div id="secbar"><div id="secfill"></div></div>
   </div>
   <!-- page 1: now playing -->
   <div class="page" id="p1">
@@ -278,18 +275,11 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
     return f;
   }
   var digits = [makeFlip($('hh')), makeFlip($('hh')), makeFlip($('mm')), makeFlip($('mm'))];
-  var lastSec = -1;
   function renderClock(animate) {
     var d = now(), h = pad(d.getHours()), m = pad(d.getMinutes()), s = d.getSeconds();
     digits[0]._set(h.charAt(0), animate); digits[1]._set(h.charAt(1), animate);
     digits[2]._set(m.charAt(0), animate); digits[3]._set(m.charAt(1), animate);
     $('date').textContent = DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
-    var fill = $('secfill');
-    if (s !== lastSec) {
-      fill.style.transition = (s === 0) ? 'none' : 'transform 1s linear';
-      fill.style.transform = 'scaleX(' + (s + 1) / 60 + ')';
-      lastSec = s;
-    }
     applyTheme(d);
   }
   window.__tick = function (hhmmss) { overrideT = hhmmss; renderClock(true); };   // preview hook

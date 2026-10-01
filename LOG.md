@@ -541,3 +541,4 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Chris: playback, controls, lyrics work; volume refused on phone (expected, 403 on phones); status line OK ("wifi online (completed) … spotify ok"). Declared this a minimum viable product; wants fixes batched into one build.
 - Reported: tapping a button draws a yellow box (WebView focus ring). Fix queued: `outline:none` on focus/active, appearance none on buttons.
 - Candidate batch: status line only on error/long-press, tap-to-seek, lyric wrapping + plain-lyrics fallback, WebView crash recovery, volume message, plus Chris's list.
+- Seconds bar removed from the clock page; digits and date moved down 18 px to re-centre (queued for the next build).
