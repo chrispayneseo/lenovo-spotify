@@ -575,3 +575,9 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - The pre-write checks (e2fsck -fn, dump+sha256 of librespot and app.apk from the staged image) were requested; results were not pasted before the yes.
 - Undo: restage v4 and `mtk w oem_a ...`, or `mtk w oem_a ~/work/stage/oem_a.modified.bin` (v1), or `mtk w oem_a dumps/partitions/oem_a.bin` (stock).
 - Result: pending (run by Chris on the Dell).
+
+## 2026-10-01 — v5 speaker test result and the seccomp finding
+- Chris's status line: tone played OK (AudioTrack, music volume already 100/100, min buffer 14848, wrote 105840 samples). data-exec and oem-exec both ended with exit code 159 and no output.
+- Exit 159 = 128 + 31 = SIGSYS: Android's app seccomp filter killed the program, same result from /data and /oem, so it is not SELinux or noexec. qemu-arm strace of our static musl librespot shows `clock_gettime64` (syscall 403), a 32-bit time64 call that Android 8.1's filter does not allow (the filter is inherited by child processes of the app).
+- Options considered: (a) rebuild musl with the time64/statx/faccessat2 syscalls disabled so it falls back to classic syscalls (source obtained via apt-get source musl 1.2.4; the attempt to build the patched libc was blocked by the tool permission classifier and was NOT pursued further), (b) go-librespot (pure Go uses classic 32-bit syscalls, but its Vorbis decoder is cgo/libvorbis and would need a pure-Go port), (c) in-process Java Spotify Connect client (no seccomp issue; needs a desugaring toolchain), (d) stop at remote-control only.
+- Side effect to be aware of: /etc/apt/sources.list.d/ubuntu.sources in the cloud sandbox was edited to enable deb-src (sandbox only, not the repo or the clock).
