@@ -455,6 +455,13 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Next: Chris re-runs scripts/stage_block_updates.sh and pastes output; then rule-4 disclosure for writing system_a (~512 MiB) with update_engine disabled.
 - No writes to the clock.
 
+## 2026-10-01 — Auto brightness works; staging aborted again (script too strict), fixed
+- Chris: in the diag app the Auto button works and the backlight visibly follows the ambient light. => the platform's own auto-brightness uses the clock's ALS even though no Android light sensor is exposed to apps. The Spotify app can leave brightness on Auto (window brightness BRIGHTNESS_OVERRIDE_NONE); a night cap can be added on top later.
+- stage_block_updates.sh on the real dump: baseline fsck exit 4 with the benign "Padding at end of inode bitmap is not set" warning; after the edit fsck was fully CLEAN (exit 0; 1844/32256 files, 114192/128983 blocks unchanged) because debugfs rewrote the bitmaps. The script aborted because it required an identical result. Not a problem with the image.
+- Fix: rule is now "no NEW problem lines and exit code not worse"; disappearing pre-existing warnings are reported and allowed. Tested: clean image, same warning, warning->clean (the real case), new problem (aborts).
+- Edit itself (from Chris's output): /system/etc/init/update_engine.rc inode 555, mode 0644 root:root, label u:object_r:system_file:s0; new file differs only by an added `    disabled` line after `    class late_start`.
+- No writes to the clock.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|

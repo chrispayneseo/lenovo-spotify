@@ -74,11 +74,16 @@ debugfs -w -f "$STAGE/debugfs.cmds" "$IMG" >"$STAGE/debugfs-out.txt" 2>&1 || { t
 echo "-- verify"
 set +e; "$E2FSCK" -fn "$IMG" >"$STAGE/fsck-after.txt" 2>&1; AFTER_RC=$?; set -e
 norm_fsck "$STAGE/fsck-after.txt" > "$STAGE/fsck-after.norm"
-if diff -q "$STAGE/fsck-before.norm" "$STAGE/fsck-after.norm" >/dev/null && [ "$AFTER_RC" = "$BASE_RC" ]; then
-  echo "fsck after: same result as before the edit (exit $AFTER_RC, no new problems)"
+NEW_PROBLEMS=$(comm -13 "$STAGE/fsck-before.norm" "$STAGE/fsck-after.norm")
+if [ -n "$NEW_PROBLEMS" ] || [ "$AFTER_RC" -gt "$BASE_RC" ]; then
+  echo "NEW fsck problems introduced by the edit:"; echo "$NEW_PROBLEMS"
+  tail -15 "$STAGE/fsck-after.txt"; die "the edit made the fsck result worse (exit $BASE_RC -> $AFTER_RC)"
+fi
+GONE=$(comm -23 "$STAGE/fsck-before.norm" "$STAGE/fsck-after.norm")
+if [ -n "$GONE" ] || [ "$AFTER_RC" -lt "$BASE_RC" ]; then
+  echo "fsck after: no new problems; the pre-existing warning(s) disappeared (debugfs rewrote the bitmaps): exit $BASE_RC -> $AFTER_RC"
 else
-  diff "$STAGE/fsck-before.norm" "$STAGE/fsck-after.norm" || true
-  tail -15 "$STAGE/fsck-after.txt"; die "the edit changed the fsck result (exit $BASE_RC -> $AFTER_RC)"
+  echo "fsck after: same result as before the edit (exit $AFTER_RC, no new problems)"
 fi
 debugfs -R "stat $RC" "$IMG" 2>/dev/null | grep -E "Mode|User|Group|Size" | head -3
 NEW_MODE=$(debugfs -R "stat $RC" "$IMG" 2>/dev/null | awk '/Mode:/ {for (i=1;i<=NF;i++) if ($i=="Mode:") print $(i+1)}')
