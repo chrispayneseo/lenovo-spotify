@@ -71,6 +71,8 @@ public class MainActivity extends Activity {
     private Speaker speaker;
     private Updater updater;
     private volatile String testNote = "";
+    private volatile String micNote = "";
+    private volatile java.util.concurrent.CountDownLatch permLatch;
     private volatile long testNoteAt;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -328,6 +330,33 @@ public class MainActivity extends Activity {
         } catch (Exception e) { wifiNote = "try" + wifiAttempts + " EXC " + e; Log.w(TAG, "wifi: " + e); }
     }
 
+    // ------------------------------------------------------------------ microphone test (log view -> "mic test")
+
+    @Override public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        micNote = "permission dialog result: " + (results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED ? "GRANTED" : "denied");
+        java.util.concurrent.CountDownLatch l = permLatch;
+        if (l != null) l.countDown();
+    }
+
+    private void runMicTest() {
+        extras.execute(new Runnable() { @Override public void run() {
+            micNote = "running... make some noise (talk or clap) for ~10 s";
+            try {
+                if (!MicTest.hasPermission(MainActivity.this)) {
+                    micNote = "RECORD_AUDIO not granted, asking...";
+                    permLatch = new java.util.concurrent.CountDownLatch(1);
+                    runOnUiThread(new Runnable() { @Override public void run() {
+                        try { requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, 42); } catch (Throwable e) { micNote = "requestPermissions failed: " + e; permLatch.countDown(); }
+                    } });
+                    permLatch.await(25, java.util.concurrent.TimeUnit.SECONDS);
+                }
+                String r = MicTest.run(MainActivity.this);
+                micNote = r;
+                Log.i(TAG, "mic test: " + r);
+            } catch (Throwable e) { micNote = "mic test crashed: " + e; }
+        } });
+    }
+
     // ------------------------------------------------------------------ speaker test (long-press the date on the clock page)
 
     private void note(String n) { testNote = n; testNoteAt = System.currentTimeMillis(); pushStatus(); }
@@ -420,8 +449,9 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void speakerTest() { runSpeakerTest(); }
-        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
+        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
         @JavascriptInterface public void checkUpdate() { updater.checkSoon(); }
+        @JavascriptInterface public void micTest() { runMicTest(); }
         @JavascriptInterface public void beat() { lastBeat = System.currentTimeMillis(); }
         @JavascriptInterface public void seek(int ms) { command("seek", String.valueOf(Math.max(0, ms)), true); }
 
