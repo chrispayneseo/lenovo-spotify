@@ -39,11 +39,11 @@ RL="$(rustc --print sysroot)/lib/rustlib/armv7-unknown-linux-musleabihf/lib/self
 cat > link-patched-musl.sh <<EOF
 #!/bin/sh
 # Link static ARM executables against the patched musl instead of the toolchain's bundled libc (libunwind.a still comes from the toolchain).
-exec arm-linux-gnueabihf-gcc -static -nostartfiles -nostdlib -L$M "\$@" -L$RL -lgcc $M/crtn.o
+exec arm-linux-gnueabihf-gcc -static -nostartfiles -nostdlib -L$M $M/crt1.o $M/crti.o "\$@" -L$RL -Wl,--start-group -lc -lgcc -Wl,--end-group $M/crtn.o
 EOF
 chmod +x link-patched-musl.sh
 export CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER="$W/link-patched-musl.sh"
-export CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_RUSTFLAGS="-C link-self-contained=no -C link-arg=$M/crt1.o -C link-arg=$M/crti.o"
+export CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_RUSTFLAGS="-C link-self-contained=no"
 export CC_armv7_unknown_linux_musleabihf=arm-linux-gnueabihf-gcc
 rm -rf rsout
 cargo install librespot --version 0.8.0 --locked --target armv7-unknown-linux-musleabihf \
