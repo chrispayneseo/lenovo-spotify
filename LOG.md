@@ -569,3 +569,9 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - apps/clock v5 (5.0-speakertest): long-press the date on the clock page for 1.5 s runs a self-test whose result appears on the status line (prefix TEST:): (1) quiet 440 Hz AudioTrack tone, sets music volume to ~40% only if it is below 30%; (2) copies assets/librespot to the app files dir and runs `--version`; (3) runs /oem/app/com.chris.hello/librespot --version.
 - apps/speaker/prebuilt/librespot-armv7 committed (static ARMv7, 12,252,112 B, sha256 a7d6f40e…03500ec). stage_clock.sh now also places it at /app/com.chris.hello/librespot (0755, oemfs label); stage_option1.sh gained optional EXTRA_FILE/EXTRA_NAME with read-back verification (tested on a synthetic ext2 image in the cloud: fsck clean, APK and extra file read back identical).
 - Manifest adds MODIFY_AUDIO_SETTINGS; page status area allows 3 lines.
+
+## 2026-10-01 — oem_a v5 (speaker test) write approved
+- Chris typed: `yes, mtk w oem_a ~/work/stage_clock/oem_a.modified.bin` (image sha256 88316cb1…3401; APK has config.json 365 B, index.html 35508 B, assets/librespot 12,252,112 B, classes.dex 34604 B; debugfs log shows app.apk and librespot written 0644/0755 with oemfs label).
+- The pre-write checks (e2fsck -fn, dump+sha256 of librespot and app.apk from the staged image) were requested; results were not pasted before the yes.
+- Undo: restage v4 and `mtk w oem_a ...`, or `mtk w oem_a ~/work/stage/oem_a.modified.bin` (v1), or `mtk w oem_a dumps/partitions/oem_a.bin` (stock).
+- Result: pending (run by Chris on the Dell).
