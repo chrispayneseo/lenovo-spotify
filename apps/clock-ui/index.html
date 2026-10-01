@@ -2,18 +2,19 @@
 <html lang="en" data-theme="day">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=800, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=800, user-scalable=no">
 <title>Clock display</title>
 <style>
 /* Written for Chromium 87 (the clock's WebView): no aspect-ratio, :is(), dvh, Array.at, etc. */
 :root{--bg:#fff;--fg:#000;--muted:#707070;--tile:#f4f4f4;--tile2:#e2e2e2;--seam:#fff;--line:#d4d4d4;--panel:#f2f2f2}
 html[data-theme=night]{--bg:#000;--fg:#fff;--muted:#8a8a8a;--tile:#1c1c1c;--tile2:#0c0c0c;--seam:#000;--line:#2e2e2e;--panel:#141414}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+*{touch-action:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg);color:var(--fg);
   font-family:Roboto,"Helvetica Neue",Arial,sans-serif;transition:background-color .6s,color .6s}
 #track{position:absolute;top:0;left:0;width:2400px;height:480px;display:flex;will-change:transform;
   transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .page{width:800px;height:480px;position:relative;flex:none;overflow:hidden;color:var(--fg)}
+#status{position:absolute;left:10px;bottom:5px;font-size:10px;color:rgba(128,128,128,.85);z-index:6;pointer-events:none;white-space:nowrap}
 #dots{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:12px;z-index:5}
 #dots i{width:9px;height:9px;border-radius:50%;background:var(--dotc,var(--fg));opacity:.22;transition:opacity .3s}
 #dots i.on{opacity:.9}
@@ -145,6 +146,7 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
     <div id="lynone">Lyrics not available for this song</div>
   </div>
  </div>
+ <div id="status"></div>
  <div id="dots"><i></i><i></i><i></i></div>
  <div id="sheet" data-noswipe><div id="sheetbox"><h3>Play on</h3><div id="devlist"></div></div></div>
 </div>
@@ -153,6 +155,11 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 (function () {
   'use strict';
   var Q = new URLSearchParams(location.search);
+  // Safety net: if the WebView still lays the page out narrower than 800 CSS px, scale the whole page to fit.
+  (function fit() {
+    var w = window.innerWidth;
+    if (w && w < 790) { var de = document.documentElement; de.style.transformOrigin = '0 0'; de.style.transform = 'scale(' + (w / 800) + ')'; }
+  })();
   // Running inside the clock's shell app? It injects `Android` (see apps/clock/.../MainActivity.java).
   var NATIVE = (typeof Android !== 'undefined') && !!Android.isNative;
   var NIGHT_FROM = 20, NIGHT_TO = 7;   // 20:00 - 07:00 uses the night theme
@@ -511,7 +518,7 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
   window.__art = function (id, url) { if (id === S.id) { S.art = url; renderNow(); } };
   window.__lyrics = function (id, lines) { if (id === S.id) { S.lyrics = lines || []; buildLyrics(); renderNow(); } };
   window.__devices = function (list) { S.devices = list || []; if ($('sheet').className === 'open') renderSheet(); };
-  window.__offline = function (msg) { $('vnote').textContent = ''; };
+  window.__status = function (t) { $('status').textContent = t; };
   setInterval(function () {      // drift back to the clock after two idle minutes
     if (NATIVE && !S.playing && page > 0 && Date.now() - lastActive > 120000 && $('sheet').className !== 'open') showPage(0);
   }, 5000);

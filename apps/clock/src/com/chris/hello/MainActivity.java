@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
     private volatile boolean pageReady;
     private long lastWifiCheck;
     private int failures;
+    private volatile String spStatus = "starting";
     private double nightBrightness = 0.12;
 
     @Override
@@ -62,6 +63,8 @@ public class MainActivity extends Activity {
         WebSettings ws = web.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
+        ws.setUseWideViewPort(true);          // honour the page's <meta viewport width=800> (else it lays out at 533 CSS px)
+        ws.setLoadWithOverviewMode(true);
         ws.setSupportZoom(false);
         ws.setBuiltInZoomControls(false);
         ws.setAllowFileAccess(true);
@@ -115,17 +118,19 @@ public class MainActivity extends Activity {
                 ensureWifi();
                 if (spotify != null && spotify.configured() && online()) {
                     JSONObject st = spotify.playerState();
-                    failures = 0;
+                    failures = 0; spStatus = st == null ? "ok, nothing playing" : "ok";
                     push(st);
                     delay = playing ? 3000 : 8000;
                 } else {
                     delay = 6000;
+                    spStatus = spotify == null || !spotify.configured() ? "no token in config" : "waiting for network";
                 }
             } catch (Exception e) {
-                failures++;
+                failures++; spStatus = "error: " + e.getMessage();
                 Log.w(TAG, "poll: " + e);
                 delay = Math.min(60000, 5000L * failures);
             }
+            pushStatus();
             if (active && g == gen) net.schedule(this, delay, TimeUnit.MILLISECONDS);
         }
     }; }
@@ -162,6 +167,14 @@ public class MainActivity extends Activity {
                 if (lines != null) js("window.__lyrics(" + jid + "," + lines.toString() + ")");
             } });
         }
+    }
+
+    private void pushStatus() {
+        String ssid = "-";
+        try { ssid = ((WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE)).getConnectionInfo().getSSID(); } catch (Exception e) { }
+        String t = "wifi " + (online() ? "online" : "offline") + " " + ssid + " | spotify " + spStatus;
+        if (t.length() > 150) t = t.substring(0, 150);
+        js("window.__status&&window.__status(" + JSONObject.quote(t) + ")");
     }
 
     private void js(final String code) {
