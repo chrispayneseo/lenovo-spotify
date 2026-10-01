@@ -527,3 +527,8 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Next: build v3c on the Dell, stage, new typed yes, read the status line.
 
 - Cause of "wifi offline" found: Chris had not entered his network yet; the baked config.json (343 B) came from the README's placeholder command (`WIFI NAME` / `WIFI PASSWORD`). make_config.py now has --hidden, warns on placeholder text and prints SSID/password lengths (not the values).
+
+## 2026-10-01 — oem_a v3c write approved (real Wi-Fi config + diagnostics)
+- Chris typed: `yes, mtk w oem_a ~/work/stage_clock/oem_a.modified.bin` (image sha256 627fde85…ed2e; APK config.json 365 B, index.html 31409 B, classes.dex 27772 B — checked on the Dell).
+- Undo: `mtk w oem_a ~/work/stage/oem_a.modified.bin` (v1) or `mtk w oem_a dumps/partitions/oem_a.bin` (stock).
+- Result: pending (run by Chris on the Dell).
