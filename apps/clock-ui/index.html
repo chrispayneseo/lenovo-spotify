@@ -85,8 +85,10 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 #devbtn .chev{margin:0 0 0 8px;width:16px;height:16px}
 #sheet{position:absolute;left:0;top:0;width:800px;height:480px;z-index:9;display:none;background:rgba(0,0,0,.55)}
 #sheet.open{display:block}
-#sheetbox{position:absolute;left:150px;top:46px;width:500px;height:388px;border-radius:18px;background:var(--bg);color:var(--fg);padding:18px 22px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#sheetbox{position:absolute;left:150px;top:50%;transform:translateY(-50%);width:500px;max-height:420px;border-radius:18px;background:var(--bg);color:var(--fg);padding:18px 22px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
 #sheetbox h3{margin:0 0 8px;font-size:20px}
+#devlist{max-height:288px;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#devlist::-webkit-scrollbar{display:none}
 .dev{display:flex;align-items:center;height:52px;border-bottom:1px solid var(--line);font-size:19px}
 .dev:last-child{border-bottom:0}
 .dev svg{width:26px;height:26px;fill:var(--muted);margin-right:14px;flex:none}
@@ -176,7 +178,10 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
       {n: 'Living room TV', t: 'TV', v: true},
       {n: 'Chris’s MacBook Air', t: 'Computer', v: true},
       {n: 'Chris’s S24', t: 'Smartphone', v: false}
-    ],
+    ].concat(Q.get('devs') === 'many' ? [
+      {n: 'Bedroom', t: 'Speaker', v: true}, {n: 'Office', t: 'Speaker', v: true}, {n: 'Garden', t: 'Speaker', v: true},
+      {n: 'Bathroom', t: 'Speaker', v: true}, {n: 'Hallway', t: 'Speaker', v: true}
+    ] : []),
     lyrics: Q.get('lyrics') === 'none' ? [] : [
       [0, 'Waiting in a car'], [6, 'Waiting for a ride in the dark'], [13, 'The night city grows'],
       [20, 'Look and see the sign for the shadows'], [28, 'Waiting in a car'], [35, 'Waiting for a ride in the dark'],

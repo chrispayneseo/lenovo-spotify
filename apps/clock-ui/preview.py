@@ -28,6 +28,7 @@ shots = [
     ("art5-now-day",   "?page=now&theme=day&time=10:42:36&frozen=1&t=71&art=5"),
     ("art1-lyrics-day","?page=lyrics&theme=day&time=10:42:36&frozen=1&t=72&art=1"),
     ("art2-devices",   "?page=now&theme=day&time=10:42:36&frozen=1&t=71&art=2&sheet=1"),
+    ("devices-many",  "?page=now&theme=day&time=10:42:36&frozen=1&t=71&art=2&sheet=1&devs=many"),
     ("novolume-night", "?page=now&theme=night&time=23:07:12&frozen=1&t=71&novol=1"),
 ]
 with sync_playwright() as p:
