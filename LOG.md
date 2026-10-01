@@ -462,6 +462,12 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Edit itself (from Chris's output): /system/etc/init/update_engine.rc inode 555, mode 0644 root:root, label u:object_r:system_file:s0; new file differs only by an added `    disabled` line after `    class late_start`.
 - No writes to the clock.
 
+## 2026-10-01 — system_a with update_engine disabled: staged on the real dump (Chris pasted)
+- Input system_a.bin sha256 33b3c5b40ac6f60a7c465642d95d4ba346c4691b88eb7f4c85c3a8b6e317ccdc (verified OK). Baseline fsck exit 4 with the benign inode-bitmap padding warning; after the edit fsck exit 0 (no new problems).
+- Edit: /system/etc/init/update_engine.rc (inode 555) gets `    disabled` after `    class late_start`; mode 0644, root:root, label u:object_r:system_file:s0 preserved; content verified by read-back; image size 536870912 unchanged; inode flag 0x80080 -> 0x80000 (noatime flag dropped, irrelevant).
+- Staged: ~/work/stage_sys/system_a.noupdate.bin sha256 2663b1a30b2d02fb3e99f4eae2863c365e13f3db03cf874215137d0aadee753b. NOT yet written; W4 awaits explicit yes.
+- Expected after boot: diag app PROPS init.svc.update_engine = stopped (was running).
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
