@@ -662,3 +662,4 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Chris typed: `yes, mtk w system_a ~/work/stage_priv/system_a.priv.bin`.
 - Undo: `mtk w system_a ~/work/stage_sys/system_a.noupdate.bin` (state before this change) or `mtk w system_a dumps/partitions/system_a.bin` (original stock, updates enabled again); BootROM works regardless.
 - Result: pending (run by Chris on the Dell).
+- system_a write result: read-back hash reported by Chris = 4a89378adf80845ca84675386da07cf43d24aba0ee4958ad50b357b959669324, identical to the staged image → system_a on the clock now carries /system/priv-app/ClockDisplay (v10) and the privapp-permissions whitelist, byte-verified. Boot result / whether the app became privileged: pending Chris's report.
