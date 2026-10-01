@@ -26,6 +26,12 @@ javac --release 8 -Xlint:-options -cp "$AJ" -d build/classes $(find src -name '*
 "$BT/dx" --dex --output=build/classes.dex build/classes
 "$BT/aapt" package -f -M AndroidManifest.xml -I "$AJ" -A build/assets -F build/unsigned.apk
 ( cd build && "$BT/aapt" add unsigned.apk classes.dex >/dev/null )
+# also ship librespot as a native library: when the app is installed under /data (self-updates) Android extracts it to the app's native lib dir,
+# the one place apps are always allowed to run programs from (the copy in app storage can be refused for privileged apps)
+if [ -f "$LR" ]; then
+  rm -rf build/libstage && mkdir -p build/libstage/lib/armeabi-v7a && cp "$LR" build/libstage/lib/armeabi-v7a/liblibrespot.so
+  ( cd build/libstage && "$BT/aapt" add ../unsigned.apk lib/armeabi-v7a/liblibrespot.so >/dev/null )
+fi
 "$BT/zipalign" -f 4 build/unsigned.apk build/aligned.apk
 "$BT/apksigner" sign --v1-signing-enabled true --v2-signing-enabled true --ks "$KS" --ks-pass pass:android --key-pass pass:android --out build/clock.apk build/aligned.apk
 "$BT/apksigner" verify -v build/clock.apk | head -5

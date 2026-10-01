@@ -60,7 +60,10 @@ final class Updater {
         else if (pub == null) status = "off: no update key in the app";
     }
 
-    String status() { return "update " + status + " (v" + versionCode(ctx) + ")"; }
+    String status() {
+        boolean priv = ctx.checkSelfPermission("android.permission.INSTALL_PACKAGES") == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        return "update " + status + " (v" + versionCode(ctx) + ", " + (isUpdatedSystemApp(ctx) ? "updated-system-app" : "system-copy") + ", install-permission " + (priv ? "granted" : "NOT granted") + ")";
+    }
 
     boolean enabled() { return baseUrl.length() > 0 && pub != null; }
 

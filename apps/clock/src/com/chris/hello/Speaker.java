@@ -89,6 +89,7 @@ final class Speaker {
             proxy = new ConnectProxy(new ConnectProxy.Sink() { @Override public void log(String l) { Speaker.this.log(l); } });
             int port = proxy.start();
             File bin = prepareBinary();
+            log("selinux domain: " + readSmall("/proc/self/attr/current") + ", uid " + android.os.Process.myUid() + ", nativeLibDir " + ctx.getApplicationInfo().nativeLibraryDir);
             File cache = prepareCredentials();
             AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
             try { am.setStreamVolume(AudioManager.STREAM_MUSIC, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0); } catch (Exception e) { }
@@ -106,6 +107,26 @@ final class Speaker {
             Log.w(TAG, "supervisor: " + e);
         }
         running = false;
+    }
+
+    private static String readSmall(String path) {
+        try {
+            java.io.BufferedReader r = new java.io.BufferedReader(new InputStreamReader(new java.io.FileInputStream(path), "UTF-8"));
+            String l = r.readLine(); r.close(); return l == null ? "" : l.replace('\0', ' ').trim();
+        } catch (Exception e) { return "?" + e.getClass().getSimpleName(); }
+    }
+
+    /** Where we may be able to run the binary from, best first. Android only reliably allows running files from the app's
+     *  native-library dir (and from /system); app-private storage and /oem can be refused depending on the app's SELinux domain. */
+    private List<File> candidates(File dataCopy) {
+        List<File> c = new ArrayList<File>();
+        try {
+            File nl = new File(ctx.getApplicationInfo().nativeLibraryDir, "liblibrespot.so");
+            if (nl.exists()) c.add(nl);
+        } catch (Exception e) { }
+        c.add(dataCopy);
+        c.add(new File("/oem/app/com.chris.hello/librespot"));
+        return c;
     }
 
     private File prepareBinary() throws Exception {
@@ -180,7 +201,14 @@ final class Speaker {
             pb.environment().put("RUST_LOG", "info,librespot_core::dealer=debug,librespot_connect=debug,librespot_core::session=debug,librespot_core::socket=debug");
             pb.environment().put("TMPDIR", ctx.getCacheDir().getAbsolutePath());
             status = "starting";
-            proc = pb.start();
+            proc = null;
+            for (File cand : candidates(bin)) {
+                if (!cand.exists()) { log("exec candidate missing: " + cand); continue; }
+                cmd.set(0, cand.getAbsolutePath());
+                try { proc = pb.command(cmd).directory(ctx.getFilesDir()).start(); log("running from " + cand); break; }   // pb already carries HOME/RESOLV_CONF/RUST_LOG
+                catch (Exception e) { log("exec FAILED from " + cand + ": " + e.getMessage()); }
+            }
+            if (proc == null) { status = "no runnable binary (see log)"; return; }
             final Process pr = proc;
             Thread err = new Thread(new Runnable() { @Override public void run() { readLog(pr); } }, "speaker-log");
             err.setDaemon(true);
