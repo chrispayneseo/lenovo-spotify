@@ -44,6 +44,7 @@ EOF
 chmod +x link-patched-musl.sh
 export CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER="$W/link-patched-musl.sh"
 export CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_RUSTFLAGS="-C link-self-contained=no"
+# note: rustc's compiler-built-in libs and libunwind come from the toolchain; only libc.a and crt1/crti/crtn are replaced
 export CC_armv7_unknown_linux_musleabihf=arm-linux-gnueabihf-gcc
 rm -rf rsout
 cargo install librespot --version 0.8.0 --locked --target armv7-unknown-linux-musleabihf \
@@ -62,7 +63,14 @@ mkdir -p "$W/tmpcache"
 run ./librespot.stripped --backend pipe --disable-discovery --cache "$W/tmpcache" --name test --proxy http://127.0.0.1:9 --access-token dummy
 sort sys.all | uniq -c | sort -rn > sys.summary
 echo "syscalls seen (count name):"; cat sys.summary | head -60
-if grep -qE "$FORBID" sys.summary; then echo; echo "FAIL: forbidden syscalls present:"; grep -E "$FORBID" sys.summary; exit 2; fi
+if grep -qE "$FORBID" sys.summary; then
+  echo; echo "FAIL: forbidden syscalls present:"; grep -E "$FORBID" sys.summary
+  echo; echo "-- where do they come from? functions in the unstripped binary that load a blocked syscall number:"
+  arm-linux-gnueabihf-objdump -d rsout/bin/librespot 2>/dev/null | awk '/^[0-9a-f]+ <.*>:$/{fn=$2} /#(397|403|407|413|414|422|439)[^0-9]/ && /mov/ {print fn, $0}' | head -25
+  echo; echo "-- first strace lines around a forbidden call (qemu --version run):"
+  timeout 25 qemu-arm-static -strace ./librespot.stripped --version 2>&1 | grep -aE -B4 -A1 "$FORBID" | head -30
+  exit 2
+fi
 echo "PASS: none of the known-blocked syscalls were made in these runs"
 
 echo "== 4/4 install"

@@ -1,39 +1,47 @@
 #!/usr/bin/env python3
-"""Patch a musl 1.2.4 source tree so 32-bit ARM binaries only use syscalls that Android 8.1's app seccomp filter allows.
+"""Patch a musl 1.2.4 source tree so 32-bit ARM binaries never issue syscalls that Android 8.1's app seccomp filter kills.
 
-Android's filter kills (SIGSYS) any syscall outside its allowlist and child processes inherit it. musl 1.2.x on 32-bit
-ARM prefers the 64-bit-time syscalls (clock_gettime64, futex_time64, ppoll_time64, ...) and statx, which Android 8.1 does
-not allow. musl only falls back to the classic syscalls when the newer ones are not defined at compile time, so this:
-  1. removes those syscall numbers from arch/arm/bits/syscall.h.in (statx, rseq, *_time64, clone3, faccessat2, pidfd_*, ...)
-  2. reimplements fstatat() on ARM with the classic fstatat64 syscall (no statx)
-  3. drops the faccessat2 attempt in faccessat()
+Android's filter kills (SIGSYS) any syscall outside its allowlist, and child processes of an app inherit it. musl 1.2.x on
+32-bit ARM first tries the newer syscalls (clock_gettime64, futex_time64, ppoll_time64, statx, ...), expecting -ENOSYS from
+older kernels and then falling back to the classic ones correctly. Android kills instead of answering. So:
+  1. every ARM syscall number in [386, 0xf0000) (everything newer than memfd_create/getrandom; the ARM private
+     0xf0000+ range used for set_tls is excluded) now returns -ENOSYS WITHOUT entering the kernel, in the inline
+     __syscallN helpers and in the cancellable-syscall path. musl's own fallbacks then do the right thing.
+  2. fstatat() on ARM only has a statx implementation, so it is reimplemented with the classic fstatat64 syscall.
 This changes which syscalls OUR program makes; it does not touch or bypass the filter on the device.
   python3 patch_musl.py /path/to/musl-1.2.4"""
 import re, sys, os
 
 root = sys.argv[1]
+LOW = 386   # first blocked syscall number (386 = bpf)
 
-# 1) syscall numbers
-p = os.path.join(root, 'arch/arm/bits/syscall.h.in')
+# 1a) inline syscall helpers
+p = os.path.join(root, 'arch/arm/syscall_arch.h')
 s = open(p).read()
-names = re.findall(r'^#define __NR_(\w+)', s, re.M)
-EXPLICIT = {'statx', 'rseq', 'clone3', 'faccessat2', 'close_range', 'openat2', 'process_madvise', 'epoll_pwait2',
-            'mount_setattr', 'memfd_secret', 'process_mrelease', 'futex_waitv', 'set_mempolicy_home_node',
-            'clock_gettime64', 'clock_settime64', 'clock_adjtime64', 'timer_gettime64', 'timer_settime64',
-            'timerfd_gettime64', 'timerfd_settime64'}
-def bad(n):
-    return n in EXPLICIT or n.endswith('_time64') or n.startswith('pidfd_') or n.startswith('landlock')
-removed = [n for n in names if bad(n)]
-for n in removed:
-    s = re.sub(r'^#define __NR_%s\b.*\n' % n, '', s, flags=re.M)
+macro = ('\n/* Android 8.1 seccomp: newer syscalls are answered with ENOSYS here instead of entering the kernel */\n'
+         '#define __ANDROID_BLOCKED(n) ((unsigned long)((n) - %dL) < (0xf0000UL - %dUL))\n' % (LOW, LOW))
+anchor = 'static inline long __syscall0(long n)'
+assert anchor in s, 'syscall_arch.h layout differs from musl 1.2.4'
+s = s.replace(anchor, macro.lstrip('\n') + '\n' + anchor, 1)
+s, n = re.subn(r'(static inline long __syscall[0-6]\(long n[^)]*\)\n\{\n)', r'\1\tif (__ANDROID_BLOCKED(n)) return -38; /* ENOSYS */\n', s)
+assert n == 7, 'expected 7 __syscallN helpers, found %d' % n
 open(p, 'w').write(s)
-print('removed %d syscall numbers' % len(removed))
+print('patched %d inline syscall helpers' % n)
+
+# 1b) cancellable path (assembly does the svc itself)
+p = os.path.join(root, 'src/thread/pthread_cancel.c')
+s = open(p).read()
+m = re.search(r'long __syscall_cp_c\([^)]*\)\n\{\n', s)
+assert m, 'pthread_cancel.c layout differs from musl 1.2.4'
+s = s[:m.end()] + '\tif (nr >= %d && nr < 0xf0000) return -38; /* ENOSYS: Android seccomp */\n' % LOW + s[m.end():]
+open(p, 'w').write(s)
+print('patched __syscall_cp_c')
 
 # 2) fstatat via fstatat64
 p = os.path.join(root, 'src/stat/fstatat.c')
 s = open(p).read()
 new = '''
-#if defined(__arm__) && !defined(SYS_statx)
+#if defined(__arm__)
 /* Android-seccomp build: classic ARM EABI stat64 via fstatat64 (times are 32-bit in the kernel struct) */
 struct kstat64_arm {
 	unsigned long long st_dev;
@@ -79,16 +87,4 @@ weak_alias(__fstatat, fstatat);
 '''
 i = s.index('struct statx {')
 open(p, 'w').write(s[:i] + new + s[i:] + '\n#endif\n')
-
-# 3) faccessat2
-p = os.path.join(root, 'src/unistd/faccessat.c')
-s = open(p).read()
-a = '''	if (flag) {
-		int ret = __syscall(SYS_faccessat2, fd, filename, amode, flag);
-		if (ret != -ENOSYS) return __syscall_ret(ret);
-	}
-
-'''
-assert a in s, 'faccessat.c layout differs from musl 1.2.4'
-open(p, 'w').write(s.replace(a, ''))
-print('patched fstatat.c and faccessat.c')
+print('patched fstatat.c')
