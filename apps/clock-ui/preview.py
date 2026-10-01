@@ -21,13 +21,20 @@ shots = [
     ("lyrics-day",   "?page=lyrics&theme=day&time=10:42:36&frozen=1&t=72"),
     ("lyrics-night", "?page=lyrics&theme=night&time=23:07:12&frozen=1&t=72"),
     ("devices-day",  "?page=now&theme=day&time=10:42:36&frozen=1&t=71&sheet=1"),
+    ("art1-now-day",   "?page=now&theme=day&time=10:42:36&frozen=1&t=71&art=1"),
+    ("art2-now-day",   "?page=now&theme=day&time=10:42:36&frozen=1&t=71&art=2"),
+    ("art3-now-night", "?page=now&theme=night&time=23:07:12&frozen=1&t=71&art=3"),
+    ("art4-now-day",   "?page=now&theme=day&time=10:42:36&frozen=1&t=71&art=4"),
+    ("art5-now-day",   "?page=now&theme=day&time=10:42:36&frozen=1&t=71&art=5"),
+    ("art1-lyrics-day","?page=lyrics&theme=day&time=10:42:36&frozen=1&t=72&art=1"),
+    ("art2-devices",   "?page=now&theme=day&time=10:42:36&frozen=1&t=71&art=2&sheet=1"),
     ("novolume-night", "?page=now&theme=night&time=23:07:12&frozen=1&t=71&novol=1"),
 ]
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
     pg = b.new_page(viewport={"width": 800, "height": 480})
     for name, q in shots:
-        pg.goto(URL + q); pg.wait_for_timeout(450)
+        pg.goto(URL + q); pg.wait_for_timeout(1300)
         pg.screenshot(path=os.path.join(OUT, name + ".png"))
         print("wrote", name + ".png")
     # deterministic flip frames: 10:42:59 -> 10:43:00 (units digit 2->3), animations paused and scrubbed

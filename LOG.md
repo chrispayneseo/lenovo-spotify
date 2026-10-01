@@ -492,3 +492,8 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Built apps/clock-ui/index.html (single file, 800×480, flip clock black-on-white by day / white-on-black 20:00–07:00, now playing, synced lyrics, volume slider, device picker, no-volume state) + preview.py (Playwright, mock data only).
 - Rendered previews in apps/clock-ui/preview/ using Chromium 141; the clock's WebView is Chromium 87, so on-device behaviour is untested.
 - No device access, nothing written to the clock.
+
+## 2026-10-01 — Album-art theming (clock-ui)
+- Now playing, lyrics and the device sheet are tinted from the cover: 36×36 canvas sample, two dominant hues (colourfulness-weighted hue bins), darkened gradient background, light text, accent-coloured progress/volume bars. Greyscale covers get a neutral dark theme. Cross-fades 0.9 s on track change; night theme is darker.
+- Mock tracks (6 palettes) cycle with the next/previous buttons; `?art=N` picks one for previews. Real covers: `S.art` = image URL; the shell should supply a data: URL if CORS blocks canvas reads (falls back to neutral).
+- No device access, nothing written to the clock.
