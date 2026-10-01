@@ -429,6 +429,24 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Pending: read-back sha256 (expect 49e4d48166800a233babd61f6c5bacdc74a3e3486c8a8d5e80839953f9b6e555) and boot result of Hello Clock 2.0-diag; read the REPORT sections (PROPS, SENSORS, WEBVIEW, NETWORK, PACKAGES) and the live light reading.
 - Undo: `mtk w oem_a ~/work/stage/oem_a.modified.bin` (v1, known good) or `dumps/partitions/oem_a.bin` (stock).
 
+## 2026-10-01 — W3 verified and Hello Clock 2.0-diag results (Chris: read-back hash + 4 photos of the screen)
+- W3 read-back `mtk r oem_a /tmp/oem_check_v2.bin` sha256 = 49e4d48166800a233babd61f6c5bacdc74a3e3486c8a8d5e80839953f9b6e555 == staged v2 image. Boot: straight into Hello Clock 2.0-diag (default home kept).
+- PROPS on the clock: ro.boot.verifiedbootstate=orange; ro.boot.veritymode=disabled; ro.boot.vbmeta.device_state=unlocked; ro.boot.slot_suffix=_a; ro.boot.flash.locked unset; ro.update.default_channel=gb-stable-channel; ro.debuggable=0; ro.secure=1; ro.adb.secure=1; sys.usb.config=adb; sys.usb.state=adb; persist.sys.usb.config=adb; service.adb.tcp.port / persist.adb.tcp.port unset; **init.svc.adbd=running**; **init.svc.update_engine=running**; sys.boot_completed=1; ro.boot.wificountrycode=GB; lcd_density 240.
+- => verity really disabled (veritymode=disabled); adbd IS running and USB config is adb; only the host-mode port keeps the Dell from seeing it.
+- SENSORS: 1 reported: "User-Driver Dynamic Meta-Sensor" (type 32, Google); default light sensor NONE; live line says "light NO SENSOR". => no Android light sensor; dim by schedule (needs time source) or manual.
+- DISPLAY: 800x480, density 240, refresh 56.79 Hz; system brightness setting = 1, mode = 1 (automatic flag, but no sensor). Dim/Bright/Auto button effect not yet reported.
+- MEMORY: total 974 MB, available 727 MB, low-mem threshold 144 MB, memoryClass 128 MB. WEBVIEW: com.android.webview 87.0.4280.101. NETWORK: wifi state 3 (enabled), active network none. Touch works (counter increments, coordinates shown).
+- PACKAGES seen (filtered list, end not yet seen): things.internal.media, iot.frameworkpackagestubs, wifisetup, things.internal.bluetooth, assistant.launcher v10.0.4.385024700, iot.batterycontrolservice, things.checkin v1.1.101, things.internal.devicemanagement, things.permissions, assistant.core v10.0.4.385024700, com.chris.hello 2.0-diag, android.iot.systemui, things.internal.iotsetupwizard, sparrow.oem v2.1, android.iotlauncher v1.1.223273744, things.internal.adb, things.internal.net, things.customcheckin v8.1.0. A com.google.android.gms entry was not visible (list may continue below the screen).
+- Time of day on the clock shows 00:0x:xx (RTC not set; no network).
+
+## 2026-10-01 — Kernel research: can the USB port be switched to device mode in software? (WebFetch summaries; unverified details)
+- Lenovo kernel source: github deadman96385/android_kernel_lenovo_mt8167s, branch `ivy-smart-display`; defconfigs arch/arm64/configs/mt8167s_som_defconfig (and arm/mt8167s_ref_defconfig) both have CONFIG_USB_MTK_OTG=y, USB_MTK_HDRC=y, USB_G_ANDROID=y and do NOT set CONFIG_MTK_MUSB_SW_WITCH_MODE.
+- usb20.c: DEVICE_ATTR `cmode` (normal / charge-only / host-only) exists; DEVICE_ATTR `swmode` ("device"/"host") exists ONLY with CONFIG_MTK_MUSB_SW_WITCH_MODE (absent) => no ready-made software role switch.
+- usb20_host.c: ID-pin interrupt (iddig) selects host/device; `usb_typea_support` inverts the logic for Type-A connectors; /sys/class/switch/otg_state reports state.
+- usb20_phy.c: PHY regs 0x6c/0x6d are set to "force enter device mode" at power-on/recover; the MAC OTG state machine still follows the iddig GPIO. musb_debugfs.c provides debugfs regr/regw/regdump/testmode (register poking; no mode switch).
+- Options (none tested): (a) boot-time init script writing debugfs/PHY/MAC registers (uncertain; debugfs/SELinux availability unknown); (b) rebuild the kernel with CONFIG_MTK_MUSB_SW_WITCH_MODE=y and `echo device > swmode` from init (heavy, bootloop risk, recoverable via BROM; boot_a backed up); (c) modified cable (Chris declined); (d) skip USB ADB: iterate by flashing oem_a, and later add a Wi-Fi self-update path via a privileged app.
+- No writes.
+
 ## Phase 3 results table
 | Test | Result |
 |------|--------|
