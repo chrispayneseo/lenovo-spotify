@@ -36,13 +36,25 @@ final class Speaker {
     private volatile boolean running;
     private volatile String status = "off";
     private volatile String lastLog = "";
+    private final java.util.LinkedList<String> ring = new java.util.LinkedList<String>();
+
+    void log(String line) {
+        synchronized (ring) { ring.add(line.length() > 200 ? line.substring(0, 200) : line); while (ring.size() > 120) ring.removeFirst(); }
+    }
+
+    /** Last lines of librespot's output and the proxy's connection log, newest last (shown by the page's log view). */
+    String logText() {
+        StringBuilder sb = new StringBuilder();
+        synchronized (ring) { int skip = Math.max(0, ring.size() - 60), i = 0; for (String l : ring) { if (i++ >= skip) sb.append(l).append('\n'); } }
+        return sb.toString();
+    }
     private Thread supervisor;
     private Process proc;
     private ConnectProxy proxy;
 
     Speaker(Context ctx, JSONObject cfg) {
         this.ctx = ctx;
-        this.name = cfg.optString("name", "Clock");
+        this.name = cfg.optString("name", "Smart Clock");
         this.credentials = cfg.optString("credentials", "");
         this.initialVolume = cfg.optInt("initialVolume", 40);
     }
@@ -71,7 +83,7 @@ final class Speaker {
     private void supervise() {
         long backoff = 3000;
         try {
-            proxy = new ConnectProxy();
+            proxy = new ConnectProxy(new ConnectProxy.Sink() { @Override public void log(String l) { Speaker.this.log(l); } });
             int port = proxy.start();
             File bin = prepareBinary();
             File cache = prepareCredentials();
@@ -137,6 +149,7 @@ final class Speaker {
             cmd.add("--bitrate"); cmd.add("160");
             cmd.add("--device-type"); cmd.add("speaker");
             cmd.add("--disable-discovery");
+            cmd.add("--verbose");
             cmd.add("--disable-audio-cache");
             cmd.add("--initial-volume"); cmd.add(String.valueOf(initialVolume));
             cmd.add("--cache"); cmd.add(cache.getAbsolutePath());
@@ -182,6 +195,7 @@ final class Speaker {
             String line;
             while ((line = r.readLine()) != null) {
                 Log.i(TAG, line);
+                log(line.replaceFirst("^\\[[^ ]+ ", "["));
                 // keep the last line that says something useful (login / errors)
                 if (line.contains("Authenticated") || line.contains("ERROR") || line.contains("WARN") || line.contains("Connected")
                         || line.contains("Loading") || line.contains("panicked")) {

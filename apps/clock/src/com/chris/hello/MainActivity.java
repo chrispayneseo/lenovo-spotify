@@ -382,6 +382,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void speakerTest() { runSpeakerTest(); }
+        @JavascriptInterface public String speakerLog() { return speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText(); }
         @JavascriptInterface public void beat() { lastBeat = System.currentTimeMillis(); }
         @JavascriptInterface public void seek(int ms) { command("seek", String.valueOf(Math.max(0, ms)), true); }
 

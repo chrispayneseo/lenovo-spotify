@@ -614,3 +614,8 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Undo: `mtk w oem_a ~/work/stage/oem_a.modified.bin` (v1), `mtk w oem_a dumps/partitions/oem_a.bin` (stock), or restage v4 from git.
 - Result: pending (run by Chris on the Dell).
 - v6 write result: read-back of oem_a hashed dbbd55534f3c975079d1361e80b7c38ecac87e2b8d3bfbdda25c90386a43213c, identical to the staged image — write byte-verified. Device test (does "Clock" appear in Spotify, playback, volume, UI smoothness) pending Chris's report.
+
+## 2026-10-01 — v6 first boot: speaker does not register; v6.1 adds diagnostics + proxy fixes
+- Chris: "Clock" not in Spotify's list. Status line: wifi online, spotify ok, `speaker restarting in 48s / error librespot spirc shut down too often, not reconnecting automatically` (librespot started and the supervisor restarts it with backoff). Dell librespot not running (pgrep empty), so no duplicate-device-id clash from the Dell login run.
+- No logs available without ADB, so v6.1 (6.1-speaker, versionCode 7): tap the status line → full-screen log view (last 60 lines of librespot at --verbose + proxy connection log, refreshes every 2 s, close button); ConnectProxy now tries all resolved addresses (IPv4 first; the old code used only the first, which could be an unreachable IPv6 one), proper half-close, logs connect failures; default device name "Smart Clock" (new device id), also in make_config.py. native_test.py covers the log view.
+- Suspects, unverified: proxy/IPv6 first-address, TLS/dealer websocket through the proxy, an old device registration.

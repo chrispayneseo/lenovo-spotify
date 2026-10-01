@@ -8,7 +8,7 @@ URL = "file://" + os.path.join(HERE, "..", "clock-ui", "index.html")
 chrome = (glob.glob("/opt/pw-browsers/chromium-*/chrome-linux*/chrome") or [None])[0]
 STUB = """window.__calls=[];window.Android={isNative:function(){return true},tz:function(){return 'Europe/London'},
 setNight:function(n){__calls.push('setNight '+n)},cmd:function(c){__calls.push('cmd '+c)},volume:function(v){__calls.push('volume '+v)},
-transfer:function(i){__calls.push('transfer '+i)},beat:function(){__calls.push('beat')},speakerTest:function(){__calls.push('speakerTest')},seek:function(m){__calls.push('seek '+m)},refreshDevices:function(){__calls.push('refreshDevices')}};"""
+transfer:function(i){__calls.push('transfer '+i)},beat:function(){__calls.push('beat')},speakerTest:function(){__calls.push('speakerTest')},speakerLog:function(){return 'running / ok\\n[INFO] line one\\n[WARN] line two'},seek:function(m){__calls.push('seek '+m)},refreshDevices:function(){__calls.push('refreshDevices')}};"""
 cv = """(function(){var c=document.createElement('canvas');c.width=c.height=300;var g=c.getContext('2d');var r=g.createLinearGradient(0,0,300,300);
 r.addColorStop(0,'#9be15d');r.addColorStop(1,'#00799e');g.fillStyle=r;g.fillRect(0,0,300,300);return c.toDataURL('image/jpeg')})()"""
 out = os.path.join(HERE, "build"); os.makedirs(out, exist_ok=True)
@@ -61,5 +61,12 @@ with sync_playwright() as p:
     b0 = pg.evaluate("(function(){var r=document.getElementById('date').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
     pg.mouse.move(b0[0], b0[1]); pg.mouse.down(); pg.wait_for_timeout(1700); pg.mouse.up()
     print("speaker test triggered by long-press on date:", "speakerTest" in pg.evaluate("window.__calls"))
+    pg.goto(URL + "?page=clock&frozen=1"); pg.wait_for_timeout(300)
+    pg.evaluate("window.__status('wifi ok | speaker restarting', true)")
+    pg.click("#status"); pg.wait_for_timeout(300)
+    print("log view text:", repr(pg.evaluate("document.getElementById('logview').textContent")), "open:", pg.evaluate("document.getElementById('logview').className"))
+    pg.screenshot(path=os.path.join(out, "native-logview.png"))
+    pg.click("#logclose"); pg.wait_for_timeout(200)
+    print("log view after close:", repr(pg.evaluate("document.getElementById('logview').className")))
     print("page errors:", errs)
     b.close()

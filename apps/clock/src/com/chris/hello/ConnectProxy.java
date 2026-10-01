@@ -2,10 +2,14 @@ package com.chris.hello;
 
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Minimal HTTP CONNECT proxy on 127.0.0.1. librespot (a static binary without Android's resolver) is started with
@@ -13,8 +17,14 @@ import java.net.Socket;
  * Pure java.net, no Android classes.
  */
 final class ConnectProxy {
+    interface Sink { void log(String line); }
+
     private ServerSocket server;
     private volatile boolean running;
+    private final Sink sink;
+
+    ConnectProxy(Sink sink) { this.sink = sink; }
+    private void note(String s) { if (sink != null) sink.log("proxy: " + s); }
 
     int start() throws Exception {
         server = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
@@ -69,31 +79,61 @@ final class ConnectProxy {
             String host = colon > 0 ? p[1].substring(0, colon) : p[1];
             int port = colon > 0 ? Integer.parseInt(p[1].substring(colon + 1)) : 443;
             if (host.startsWith("[") && host.endsWith("]")) host = host.substring(1, host.length() - 1);
-            up = new Socket();
-            up.connect(new InetSocketAddress(host, port), 10000);     // name resolved here, by the platform
-            up.setTcpNoDelay(true);
+            up = connectAny(host, port);                              // name resolved here, by the platform
             c.getOutputStream().write("HTTP/1.1 200 Connection established\r\n\r\n".getBytes("US-ASCII"));
             c.getOutputStream().flush();
             final Socket a = c, b = up;
-            Thread back = new Thread(new Runnable() { @Override public void run() { pump(b, a); } }, "connect-proxy-back");
+            final AtomicInteger open = new AtomicInteger(2);
+            Thread back = new Thread(new Runnable() { @Override public void run() { pump(b, a, open); } }, "connect-proxy-back");
             back.setDaemon(true);
             back.start();
-            pump(a, b);
+            pump(a, b, open);
         } catch (Exception e) {
+            note("CONNECT " + p0(c) + " failed: " + e);
             try { c.getOutputStream().write("HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n".getBytes("US-ASCII")); } catch (Exception ignore) { }
             close(c); close(up);
         }
     }
 
-    private static void pump(Socket from, Socket to) {
+    /** Copies from one socket to the other; at EOF passes the half-close on, and closes both once both directions are done. */
+    private static void pump(Socket from, Socket to, AtomicInteger open) {
         try {
             InputStream in = from.getInputStream();
             OutputStream out = to.getOutputStream();
             byte[] buf = new byte[16384];
             int n;
             while ((n = in.read(buf)) >= 0) { out.write(buf, 0, n); out.flush(); }
-        } catch (Exception e) { /* closed */ }
-        close(from); close(to);
+            try { to.shutdownOutput(); } catch (Exception e) { }
+        } catch (Exception e) {
+            close(from); close(to);
+            return;
+        }
+        if (open.decrementAndGet() == 0) { close(from); close(to); }
+    }
+
+    private String p0(Socket c) { return String.valueOf(c.getRemoteSocketAddress()); }
+
+    /** Resolves all addresses, IPv4 first, and returns the first one that connects. */
+    private Socket connectAny(String host, int port) throws Exception {
+        InetAddress[] all = InetAddress.getAllByName(host);
+        List<InetAddress> order = new ArrayList<InetAddress>();
+        for (InetAddress a : all) if (a instanceof Inet4Address) order.add(a);
+        for (InetAddress a : all) if (!(a instanceof Inet4Address)) order.add(a);
+        Exception last = null;
+        for (InetAddress a : order) {
+            Socket s = new Socket();
+            try {
+                s.connect(new InetSocketAddress(a, port), 8000);
+                s.setTcpNoDelay(true);
+                s.setKeepAlive(true);
+                return s;
+            } catch (Exception e) {
+                last = e;
+                close(s);
+                note("connect " + host + ":" + port + " via " + a.getHostAddress() + " failed: " + e);
+            }
+        }
+        throw last != null ? last : new java.net.UnknownHostException(host);
     }
 
     private static void close(Socket s) { try { if (s != null) s.close(); } catch (Exception e) { } }
