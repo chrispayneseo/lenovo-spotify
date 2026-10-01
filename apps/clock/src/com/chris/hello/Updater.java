@@ -73,7 +73,7 @@ final class Updater {
             String[] perms = {"android.permission.INSTALL_PACKAGES", "android.permission.DELETE_PACKAGES", "android.permission.RECORD_AUDIO"};
             for (String s : perms) sb.append(s.substring(s.lastIndexOf('.') + 1)).append('=').append(ctx.checkSelfPermission(s) == android.content.pm.PackageManager.PERMISSION_GRANTED ? "yes" : "NO").append(' ');
             ApplicationInfo ai = ctx.getApplicationInfo();
-            sb.append("flags=0x").append(Integer.toHexString(ai.flags)).append(" privFlag=").append((ai.flags & (1 << 30)) != 0 ? "yes" : "no")   // hidden FLAG_PRIVILEGED
+            sb.append("flags=0x").append(Integer.toHexString(ai.flags)).append(" privFlag=").append(privateFlagsHasPriv(ai) ? "yes" : "no")   // hidden ApplicationInfo.privateFlags & PRIVATE_FLAG_PRIVILEGED (1<<3)
               .append(" src=").append(ai.sourceDir).append(" installer=").append(pm.getInstallerPackageName(ctx.getPackageName()));
         } catch (Throwable e) { sb.append(e); }
         return sb.toString();
@@ -103,6 +103,14 @@ final class Updater {
     // ------------------------------------------------------------------ health marker (rollback of bad updates)
 
     private static SharedPreferences p(Context c) { return c.getSharedPreferences("updater", Context.MODE_PRIVATE); }
+
+    private static boolean privateFlagsHasPriv(android.content.pm.ApplicationInfo ai) {
+        try {
+            java.lang.reflect.Field f = android.content.pm.ApplicationInfo.class.getDeclaredField("privateFlags");
+            f.setAccessible(true);
+            return (f.getInt(ai) & (1 << 3)) != 0;
+        } catch (Throwable t) { return false; }
+    }
 
     static int versionCode(Context c) {
         try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionCode; } catch (Exception e) { return -1; }

@@ -134,13 +134,16 @@ final class Speaker {
         SharedPreferences p = ctx.getSharedPreferences("speaker", Context.MODE_PRIVATE);
         long tag = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).lastUpdateTime;
         if (!bin.exists() || p.getLong("bin_tag", -1) != tag) {
-            status = "unpacking";
-            InputStream in = ctx.getAssets().open("librespot");
-            OutputStream out = new FileOutputStream(bin);
-            byte[] b = new byte[65536]; int n;
-            while ((n = in.read(b)) > 0) out.write(b, 0, n);
-            out.close(); in.close();
-            p.edit().putLong("bin_tag", tag).apply();
+            InputStream in = null;
+            try { in = ctx.getAssets().open("librespot"); } catch (java.io.FileNotFoundException e) { }
+            if (in != null) {   // builds that ship librespot only as a native lib have no asset copy
+                status = "unpacking";
+                OutputStream out = new FileOutputStream(bin);
+                byte[] b = new byte[65536]; int n;
+                while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                out.close(); in.close();
+                p.edit().putLong("bin_tag", tag).apply();
+            }
         }
         bin.setExecutable(true, false);
         return bin;

@@ -709,3 +709,9 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Chris typed: `yes, mtk w system_a ~/work/stage_priv/system_a.priv.bin`.
 - Undo: `mtk w system_a ~/work/stage_sys/system_a.noupdate.bin` (no privileged app, updates disabled) or `mtk w system_a dumps/partitions/system_a.bin` (stock, updates enabled again); BootROM works regardless.
 - Result: pending (run by Chris on the Dell).
+
+## 2026-10-01 — v16 system_a reset result, v17 prep
+- After the system_a v16 write (staged sha c55be5d5…2c44) the clock shows `UPDATE [priv OK, v16 system-copy] idle`, INSTALL/DELETE/RECORD_AUDIO = yes: the privilege reset worked. (Chris's mtk read-back hash not yet reported.)
+- Speaker showed `FAILED java.io.FileNotFoundException: librespot`: Speaker.prepareBinary() still required assets/librespot, which the build no longer ships (librespot is only the native lib liblibrespot.so). Fixed in v17: asset copy is optional, nativeLibraryDir candidate is used.
+- Diag `privFlag=no` was a wrong-field test (hidden flag is in ApplicationInfo.privateFlags, 1<<3); v17 reads it via reflection.
+- v17 (versionCode 17, 8.0.2-voice) built NO_CONFIG, apk sha 72fcf1d9…82a9 (cloud build; publish via make_update.sh on the Dell). Plan: install v17 as an update, note `UPDATE [priv …, v17 data-update]`, then power-cycle and check again to learn whether INSTALL privilege survives a reboot with a data update.
