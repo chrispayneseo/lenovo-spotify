@@ -554,3 +554,6 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Chris typed: `yes, mtk w oem_a ~/work/stage_clock/oem_a.modified.bin` (image sha256 ffa26756…cb1e; APK config.json 365 B, index.html 35134 B, classes.dex 30176 B — checked on the Dell). Two earlier messages (`mtk w oem_a ...` and the command without "yes") were not treated as approval.
 - Undo: `mtk w oem_a ~/work/stage_clock/oem_a.modified.bin` after restaging v3c, or `mtk w oem_a ~/work/stage/oem_a.modified.bin` (v1), or `mtk w oem_a dumps/partitions/oem_a.bin` (stock).
 - Result: pending (run by Chris on the Dell).
+
+## 2026-10-01 — v4 result
+- Chris: "all good" after the oem_a v4 write (image sha ffa26756…cb1e). CLAUDE.md Findings and RESTORE.md updated. Readback hash not reported in chat.
