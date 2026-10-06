@@ -47,9 +47,32 @@ if [ -s "$STAGE/debugfs.cmds" ]; then
   if grep -v -E '^debugfs|^$' "$STAGE/debugfs-out.txt" | grep -q .; then tail -15 "$STAGE/debugfs-out.txt"; die "debugfs reported a problem"; fi
 fi
 echo "-- verify"
+# debugfs may leave blocks marked used in the bitmap after a delete (a harmless leak). Repair ONLY that kind of difference, on the staged copy.
+if [ -n "$REMOVE_PKGS" ]; then
+  set +e; "$E2FSCK" -fn "$IMG" >"$STAGE/fsck-mid.txt" 2>&1; MID_RC=$?; set -e
+  if [ "$MID_RC" != 0 ]; then
+    echo "fsck after the removal found differences (exit $MID_RC); allowed to repair only bitmap/count differences:"
+    grep -v -E '^e2fsck |^Pass [0-9]|^$' "$STAGE/fsck-mid.txt" | head -12
+    if grep -i -E "illegal|duplicate|corrupt|bad |has [0-9]+ block|deleted/unused|disconnected|entry '|inode [0-9]+ " "$STAGE/fsck-mid.txt" | grep -v -i "free inodes count\|free blocks count" | grep -q .; then die "fsck found something other than bitmap/count differences; not repairing"; fi
+    set +e; "$E2FSCK" -fy "$IMG" >"$STAGE/fsck-repair.txt" 2>&1; set -e
+    echo "repaired bitmap differences on the staged copy"
+  fi
+fi
 set +e; "$E2FSCK" -fn "$IMG" >"$STAGE/fsck-after.txt" 2>&1; AFTER_RC=$?; set -e
 [ "$AFTER_RC" -le "$BASE_RC" ] || { tail -15 "$STAGE/fsck-after.txt"; die "fsck got worse ($BASE_RC -> $AFTER_RC)"; }
 echo "fsck after: exit $AFTER_RC (was $BASE_RC)"
+# everything except the removed packages must be exactly as in the source (path, mode, size)
+tree() { local img="$1" d="$2" line mode name size
+  while IFS= read -r line; do
+    mode=$(awk -F/ '{print $3}' <<<"$line"); name=$(awk -F/ '{print $6}' <<<"$line"); size=$(awk -F/ '{print $7}' <<<"$line")
+    [ -n "$name" ] && [ "$name" != "." ] && [ "$name" != ".." ] || continue
+    echo "$d/$name|$mode|$size"
+    case "$mode" in 04*|4*) tree "$img" "$d/$name";; esac
+  done < <(debugfs -R "ls -p $d" "$img" 2>/dev/null); }
+{ tree "$SRC" ""; } > "$STAGE/tree.src"; { tree "$IMG" ""; } > "$STAGE/tree.new"
+cp "$STAGE/tree.src" "$STAGE/tree.src.f"
+for pkg in $REMOVE_PKGS; do grep -v -E "^/(app|priv-app)/$pkg(/|\|)" "$STAGE/tree.src.f" > "$STAGE/tree.src.g"; mv "$STAGE/tree.src.g" "$STAGE/tree.src.f"; done
+if diff -q "$STAGE/tree.src.f" "$STAGE/tree.new" >/dev/null; then echo "all other files are identical to the source ($(wc -l < "$STAGE/tree.new") entries)"; else diff "$STAGE/tree.src.f" "$STAGE/tree.new" | head; die "files other than the removed packages differ from the source"; fi
 for pkg in $REMOVE_PKGS; do for parent in /app /priv-app; do
   debugfs -R "stat $parent/$pkg" "$IMG" 2>&1 | grep -q '^Inode:' && die "$parent/$pkg still exists"; done; done
 echo "-- packages left:"; { debugfs -R "ls -p /app" "$IMG" 2>/dev/null; debugfs -R "ls -p /priv-app" "$IMG" 2>/dev/null; } | awk -F/ '$6!="" && $6!="." && $6!=".." {print "   " $6}' | sort
