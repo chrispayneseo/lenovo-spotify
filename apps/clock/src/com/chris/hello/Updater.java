@@ -30,10 +30,66 @@ final class Updater {
 
     Updater(Context ctx, JSONObject unusedConfig) { this.ctx = ctx; }
 
+
+    private boolean updaterInstalled() {
+        try { ctx.getPackageManager().getPackageInfo(UPDATER, 0); return true; } catch (Exception e) { return false; }
+    }
+
+    private static String prop(String k) {
+        try {
+            Class<?> c = Class.forName("android.os.SystemProperties");
+            String v = (String) c.getMethod("get", String.class, String.class).invoke(null, k, "-");
+            return v == null || v.length() == 0 ? "(empty)" : v;
+        } catch (Throwable t) { return "?"; }
+    }
+
+    private static boolean privateFlagsHasPriv(ApplicationInfo ai) {
+        try {
+            java.lang.reflect.Field f = ApplicationInfo.class.getDeclaredField("privateFlags");
+            f.setAccessible(true);
+            return (f.getInt(ai) & (1 << 3)) != 0;
+        } catch (Throwable t) { return false; }
+    }
+
+    private static String yn(boolean b) { return b ? "yes" : "NO"; }
+
+    /** What this app can see about the updater package and about ADB, one line each. Blocking (a socket probe): call off the main thread. */
+    java.util.List<String> diagSystem() {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        android.content.pm.PackageManager pm = ctx.getPackageManager();
+        StringBuilder a = new StringBuilder("sysdiag updater: ");
+        try {
+            android.content.pm.PackageInfo pi = pm.getPackageInfo(UPDATER, 0);
+            a.append("v").append(pi.versionCode).append(" src=").append(pi.applicationInfo.sourceDir)
+             .append(" privileged=").append(yn(privateFlagsHasPriv(pi.applicationInfo)))
+             .append(" holdsCONTROL=").append(yn(pm.checkPermission(CONTROL, UPDATER) == android.content.pm.PackageManager.PERMISSION_GRANTED))
+             .append(" holdsINSTALL=").append(yn(pm.checkPermission("android.permission.INSTALL_PACKAGES", UPDATER) == android.content.pm.PackageManager.PERMISSION_GRANTED))
+             .append(" holdsDELETE=").append(yn(pm.checkPermission("android.permission.DELETE_PACKAGES", UPDATER) == android.content.pm.PackageManager.PERMISSION_GRANTED));
+        } catch (Exception e) { a.append("NOT INSTALLED (").append(e.getClass().getSimpleName()).append(")"); }
+        a.append(" | clock holdsCONTROL=").append(yn(ctx.checkSelfPermission(CONTROL) == android.content.pm.PackageManager.PERMISSION_GRANTED));
+        out.add(a.toString());
+        StringBuilder b = new StringBuilder("sysdiag adb: ");
+        String[] keys = {"service.adb.tcp.port", "persist.adb.tcp.port", "init.svc.adbd", "persist.sys.usb.config", "sys.usb.config", "sys.usb.state", "ro.adb.secure", "ro.debuggable", "sys.boot_completed"};
+        for (String k : keys) b.append(k.replace("persist.", "p.").replace("service.", "s.")).append('=').append(prop(k)).append(' ');
+        out.add(b.toString());
+        java.io.File rc = new java.io.File("/system/etc/init/clock-adb.rc"), keysf = new java.io.File("/adb_keys");
+        StringBuilder c = new StringBuilder("sysdiag files: clock-adb.rc exists=").append(yn(rc.exists()))
+                .append(" /adb_keys exists=").append(yn(keysf.exists())).append(" readable=").append(yn(keysf.canRead())).append(" size=").append(keysf.length())
+                .append(" updater.apk exists=").append(yn(new java.io.File("/system/priv-app/ClockUpdater/ClockUpdater.apk").exists()));
+        try {
+            java.net.Socket sk = new java.net.Socket();
+            sk.connect(new java.net.InetSocketAddress("127.0.0.1", 5555), 700);
+            sk.close();
+            c.append(" | something ANSWERS on 127.0.0.1:5555");
+        } catch (Exception e) { c.append(" | nothing on 127.0.0.1:5555 (").append(e.getClass().getSimpleName()).append(")"); }
+        out.add(c.toString());
+        return out;
+    }
+
     boolean enabled() { return true; }
 
     String status() {
-        return "UPDATE [updater " + (heard ? "OK" : "NOT HEARD") + ", v" + versionCode(ctx) + (isUpdatedSystemApp(ctx) ? " data-update" : " system-copy") + "] " + status;
+        return "UPDATE [updater " + (heard ? "OK" : updaterInstalled() ? "installed, silent" : "NOT INSTALLED") + ", v" + versionCode(ctx) + (isUpdatedSystemApp(ctx) ? " data-update" : " system-copy") + "] " + status;
     }
 
     /** One-line facts for the log view. */

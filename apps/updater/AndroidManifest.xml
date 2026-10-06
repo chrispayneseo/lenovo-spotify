@@ -9,6 +9,8 @@
     <!-- only apps signed with the same key (the clock app) can talk to the updater -->
     <permission android:name="com.chris.updater.CONTROL" android:protectionLevel="signature" />
 
+    <!-- the package that DEFINES a permission does not hold it automatically: it must request it too, or its status replies to the clock app are dropped -->
+    <uses-permission android:name="com.chris.updater.CONTROL" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

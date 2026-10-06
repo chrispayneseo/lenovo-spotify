@@ -114,7 +114,16 @@ public class MainActivity extends Activity {
         JSONObject ls = config.optJSONObject("librespot");
         if (ls != null && ls.optString("credentials").length() > 0) speaker = new Speaker(this, ls);
         if (speaker != null) speaker.log(updater.diag()); else Log.i(TAG, updater.diag());
+        logSystemDiag();
         hideSystemUi();
+    }
+
+    /** Writes the updater/ADB self-check lines into the speaker log (shown in the log view). */
+    private void logSystemDiag() {
+        extras.execute(new Runnable() { @Override public void run() {
+            try { for (String l : updater.diagSystem()) { if (speaker != null) speaker.log(l); else Log.i(TAG, l); } }
+            catch (Throwable e) { Log.w(TAG, "sysdiag: " + e); }
+        } });
     }
 
     private void createWebView() {
@@ -476,7 +485,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void speakerTest() { runSpeakerTest(); }
         @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
-        @JavascriptInterface public void checkUpdate() { updater.checkSoon(); }
+        @JavascriptInterface public void checkUpdate() { updater.checkSoon(); logSystemDiag(); }
         @JavascriptInterface public void micTest() { runMicTest(); }
         @JavascriptInterface public void voiceStart() { voice.start(); }
         @JavascriptInterface public void voiceCancel() { voice.cancel(); }
