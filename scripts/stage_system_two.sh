@@ -3,6 +3,9 @@
 #   /system/app/ClockDisplay/ClockDisplay.apk (+ lib/arm/*.so)     the clock app, a NORMAL system app (apps/clock/build/clock.apk)
 #   /system/priv-app/ClockUpdater/ClockUpdater.apk                  the privileged, never-updated installer (apps/updater/build/updater.apk)
 #   /system/etc/permissions/privapp-permissions-clockupdater.xml    INSTALL_PACKAGES / DELETE_PACKAGES whitelist for com.chris.updater
+# Optional (when $ADB_PUB exists, default ~/.android/adbkey.pub on the Dell): ADB over Wi-Fi for the maintenance image:
+#   /adb_keys                              the Dell's ADB public key (adbd only accepts this key)
+#   /system/etc/init/clock-adb.rc          after boot: service.adb.tcp.port=5555 and restart adbd  -> `adb connect <clock-ip>:5555`
 # Why: a privileged app that gets a /data update loses its privilege at the next reboot (seen 2026-10-01), so the installer lives in a
 # package that is never updated, and the clock app needs no privilege at all.
 # Source image: system_a with update_engine disabled and NO ClockDisplay in it (default ~/work/stage_sys/system_a.noupdate.bin).
@@ -19,6 +22,9 @@ E2FSCK="${E2FSCK:-e2fsck}"
 CDIR=/system/app/ClockDisplay
 UDIR=/system/priv-app/ClockUpdater
 XMLP=/system/etc/permissions/privapp-permissions-clockupdater.xml
+ADB_PUB="${ADB_PUB:-$HOME/.android/adbkey.pub}"
+ADBRC=/system/etc/init/clock-adb.rc
+WITH_ADB=0; [ -f "$ADB_PUB" ] && WITH_ADB=1
 norm_fsck() { { grep -v -E '^e2fsck |^Pass [0-9]|^$|^[^ ]*: [0-9]+/[0-9]+ files' "$1" || true; } | sort; }
 die() { echo "ABORT: $*"; exit 1; }
 for t in debugfs e2fsck python3 sha256sum unzip; do command -v "$t" >/dev/null || die "missing $t"; done
@@ -57,6 +63,11 @@ echo "-- reference entries"; refapp /system/app app; refapp /system/priv-app pri
 REFXML=/system/etc/permissions/platform.xml
 exists "$REFXML" || die "$REFXML not found"
 debugfs -R "ea_get -f $STAGE/label.xml $REFXML security.selinux" "$IMG" >/dev/null 2>&1 || die "cannot read the label of $REFXML"
+if [ "$WITH_ADB" = 1 ]; then
+  for x in /adb_keys "$ADBRC"; do ! exists "$x" || die "$x already exists in the source image"; done
+  grep -q -E '^QAAAA|^[A-Za-z0-9+/=]{100,} ' "$ADB_PUB" || die "$ADB_PUB does not look like an ADB public key (adb keygen)"
+  echo "-- ADB over Wi-Fi: key from $ADB_PUB ($(awk '{print $NF}' "$ADB_PUB" | head -1))"
+else echo "-- no ADB key at $ADB_PUB: building WITHOUT ADB over Wi-Fi (run 'adb keygen ~/.android/adbkey' and rerun to include it)"; fi
 for x in "$CDIR" "$UDIR" "$XMLP" /system/priv-app/ClockDisplay /system/etc/permissions/privapp-permissions-clockdisplay.xml; do ! exists "$x" || die "$x already exists in the source image"; done
 
 # the clock app's native libraries (librespot, Vosk, JNA) must sit next to the APK for a system app: <app dir>/lib/arm/*.so
@@ -74,6 +85,13 @@ cat > "$STAGE/privapp.xml" <<'X'
     </privapp-permissions>
 </permissions>
 X
+printf 'u:object_r:adb_keys_file:s0\0' > "$STAGE/label.adbkeys"
+cat > "$STAGE/clock-adb.rc" <<'X'
+# Clock project: ADB over Wi-Fi on port 5555. adbd still requires the key in /adb_keys (RSA authentication).
+on property:sys.boot_completed=1
+    setprop service.adb.tcp.port 5555
+    restart adbd
+X
 mkd() { echo "mkdir $1"; echo "sif $1 mode 040755"; echo "sif $1 uid 0"; echo "sif $1 gid 0"; echo "ea_set -f $2 $1 security.selinux"; }
 mkf() { echo "write $1 $(basename "$2")"; echo "sif $2 mode ${4:-0100644}"; echo "sif $2 uid 0"; echo "sif $2 gid 0"; echo "ea_set -f $3 $2 security.selinux"; }
 {
@@ -86,6 +104,10 @@ mkf() { echo "write $1 $(basename "$2")"; echo "sif $2 mode ${4:-0100644}"; echo
   mkd "$UDIR" "$STAGE/label.priv.dir"
   echo "cd $UDIR"; mkf "$UPD_APK" "$UDIR/ClockUpdater.apk" "$STAGE/label.priv.apk"
   echo "cd /system/etc/permissions"; mkf "$STAGE/privapp.xml" "$XMLP" "$STAGE/label.xml" 0100644
+  if [ "$WITH_ADB" = 1 ]; then
+    echo "cd /"; mkf "$ADB_PUB" /adb_keys "$STAGE/label.adbkeys" 0100644
+    echo "cd /system/etc/init"; mkf "$STAGE/clock-adb.rc" "$ADBRC" "$STAGE/label.xml" 0100644
+  fi
 } > "$STAGE/debugfs.cmds"
 # mkf writes "write <src> <basename of dst>": fix the name for privapp.xml (its name differs from the source file)
 sed -i "s#^write $STAGE/privapp.xml privapp.xml\$#write $STAGE/privapp.xml privapp-permissions-clockupdater.xml#" "$STAGE/debugfs.cmds"
@@ -116,6 +138,10 @@ chk_same() { # image path, source file, what
 chk_same "$CDIR/ClockDisplay.apk" "$CLOCK_APK" "clock APK"
 chk_same "$UDIR/ClockUpdater.apk" "$UPD_APK" "updater APK"
 chk_same "$XMLP" "$STAGE/privapp.xml" "permissions XML"
+if [ "$WITH_ADB" = 1 ]; then
+  chk_label /adb_keys "$STAGE/label.adbkeys"; chk_label "$ADBRC" "$STAGE/label.xml"
+  chk_same /adb_keys "$ADB_PUB" "ADB public key"; chk_same "$ADBRC" "$STAGE/clock-adb.rc" "ADB rc file"
+fi
 for f in $LIBS; do
   chk_same "$LIBDIR/$f" "$STAGE/libs/lib/armeabi-v7a/$f" "lib $f"
   debugfs -R "stat $LIBDIR/$f" "$IMG" 2>/dev/null | grep -qE "Mode: +0755" || die "$f is not mode 0755 in the image"

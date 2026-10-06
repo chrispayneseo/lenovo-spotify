@@ -6,6 +6,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 D="$HOME/work/clock-private"
 for f in config.json update_pub.der update_url; do [ -f "$D/$f" ] || { echo "ABORT: missing $D/$f"; exit 1; }; done
+ADBK="${ADB_PUB:-$HOME/.android/adbkey.pub}"
+if [ -f "$ADBK" ]; then echo "(ADB key found: $ADBK -> the image will include ADB over Wi-Fi)"; export ADB_PUB="$ADBK"
+else echo "NOTE: no ADB key at $ADBK, the image will be built WITHOUT ADB over Wi-Fi."; echo "      To include it:  sudo apt install adb   then   adb keygen ~/.android/adbkey   then rerun this script."; fi
 echo "== 1/3 clock app (config baked in: the APK contains secrets, never share it)"
 apps/clock/build.sh 2>&1 | grep -E "librespot|Vosk|update public|versionCode|clock.apk|WARNING|ABORT|error" || true
 unzip -l apps/clock/build/clock.apk | grep -E "config.json|update_pub|classes.dex|\.so$"
