@@ -1,0 +1,389 @@
+<!-- Saved copy of the scope page published at https://claude.ai/artifact/6vG5WoyZWxsT16ZXxDMw4t on 2026-10-07 (version 6). Open it in a browser; mock-ups are drawn at the clock's 800x480 size. -->
+<title>Clock Next Version Scope</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Condensed:wght@700&display=swap">
+<style>
+/* Layout: decisions and open questions up top, then one section per change with mock-ups at the clock's real 800x480, scaled to fit. */
+:root{--bg:#f6f6f4;--fg:#161616;--muted:#62625e;--card:#ffffff;--line:#dcdcd6;--accent:#1f5eff;--chip:#ecece7;--warn:#a65a00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101010;--fg:#ededea;--muted:#a0a09a;--card:#1a1a19;--line:#2f2f2c;--accent:#7da2ff;--chip:#242422;--warn:#e0a050;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101010;--fg:#ededea;--muted:#a0a09a;--card:#1a1a19;--line:#2f2f2c;--accent:#7da2ff;--chip:#242422;--warn:#e0a050;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);margin:0;padding-inline:16px;padding-block:28px 64px;font:16px/1.5 Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:980px;margin:0 auto}
+h1{font-size:34px;line-height:1.15;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2{font-size:25px;margin:54px 0 4px;font-weight:700;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 4px}
+p{margin:0 0 10px;max-width:70ch}
+.lede{color:var(--muted);font-size:18px;max-width:64ch}
+.muted{color:var(--muted)}
+.tw{overflow-x:auto;margin-top:16px}
+table{border-collapse:collapse;font-size:15px;width:100%;min-width:640px}
+td,th{text-align:left;padding:9px 14px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+td:first-child{font-weight:700;white-space:nowrap}
+.bar{display:flex;gap:10px;align-items:center;margin:18px 0 0;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;color:var(--fg);font:500 14px Roboto,Arial,sans-serif;padding:8px 18px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px 18px;margin-top:14px}
+figure{margin:0;min-width:0}
+figcaption{font-size:14px;color:var(--muted);margin-top:6px}
+figcaption b{color:var(--fg);font-weight:500}
+.frame{position:relative;width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0;font-size:15px}
+.fact b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:3px;font-weight:500}
+ul.t{margin:6px 0 10px;padding-left:20px;max-width:72ch}ul.t li{margin-bottom:4px}
+.q{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;padding:10px 14px;margin:14px 0;max-width:72ch}
+.q b{display:block;margin-bottom:2px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;margin-top:16px}
+.cols .q{margin:0;max-width:none}
+.warn{color:var(--warn)}
+code{font:13px ui-monospace,Menlo,monospace;background:var(--chip);padding:1px 5px;border-radius:4px}
+.pg{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px;font-size:14px}
+.pg span{background:var(--chip);border-radius:6px;padding:3px 10px;white-space:nowrap}
+.pg span.gone{background:none;border:1px dashed var(--line);color:var(--muted)}
+.pg i{color:var(--muted);font-style:normal}
+
+/* ---------- mock-ups of the clock screen ---------- */
+.mock{--c-bg:#fff;--c-fg:#000;--c-muted:#707070;--c-tile:#f4f4f4;--c-tile2:#e2e2e2;--c-seam:#fff;--c-line:#d4d4d4;--c-panel:#f2f2f2}
+.mock[data-t=night]{--c-bg:#000;--c-fg:#fff;--c-muted:#8a8a8a;--c-tile:#1c1c1c;--c-tile2:#0c0c0c;--c-seam:#000;--c-line:#2e2e2e;--c-panel:#161616}
+.mock[data-t=amber]{--c-bg:#000;--c-fg:#c0731c;--c-muted:#6b4318;--c-tile:#1c1208;--c-tile2:#0c0804;--c-seam:#000;--c-line:#2e1d0c;--c-panel:#160e06}
+.scr{position:absolute;left:0;top:0;width:800px;height:480px;background:var(--c-bg);color:var(--c-fg);overflow:hidden;transform-origin:0 0;font-family:Roboto,"Helvetica Neue",Arial,sans-serif}
+.scr *{box-sizing:border-box}
+.scr .abs{position:absolute}.scr .m{color:var(--c-muted)}.scr .cnd{display:flex;align-items:center}
+.scr .digits{position:absolute;left:0;right:0;display:flex;justify-content:center;align-items:center}
+.scr .pair{display:flex}.scr .pair .flip+.flip{margin-left:14px}
+.scr .colon{width:56px;height:250px;position:relative}
+.scr .colon i{position:absolute;left:50%;width:17px;height:17px;margin-left:-8px;border-radius:50%;background:var(--c-fg)}
+.scr .colon i:nth-child(1){top:90px}.scr .colon i:nth-child(2){top:143px}
+.scr .flip{position:relative;width:158px;height:250px;font-weight:700;font-size:216px;font-family:"Roboto Condensed",Roboto,Arial,sans-serif}
+.scr .half{position:absolute;left:0;width:100%;height:50%;overflow:hidden}
+.scr .half span{position:absolute;left:0;width:100%;height:200%;display:flex;align-items:center;justify-content:center;line-height:1;padding-bottom:6px}
+.scr .upper{top:0;border-radius:16px 16px 0 0;background:linear-gradient(var(--c-tile),var(--c-tile2))}.scr .upper span{top:0}
+.scr .lower{bottom:0;border-radius:0 0 16px 16px;background:linear-gradient(var(--c-tile2),var(--c-tile))}.scr .lower span{bottom:0}
+.scr .flip:after{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:var(--c-seam)}
+.scr .date{position:absolute;left:0;right:0;text-align:center;font-size:25px;font-weight:500;letter-spacing:.5px;color:var(--c-muted)}
+.scr .dots{position:absolute;left:0;right:0;bottom:0;height:40px;display:flex;align-items:center;justify-content:center;gap:12px}
+.scr .dots i{width:9px;height:9px;border-radius:50%;background:var(--c-fg);opacity:.22}.scr .dots i.on{opacity:.9}
+.scr svg.ic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.scr .chip{display:inline-flex;align-items:center;height:38px;padding:0 16px 0 12px;border-radius:19px;background:var(--c-panel);font-size:20px;font-weight:500;margin:0 6px}
+.scr .chip svg{margin-right:8px}
+.scr .pill{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 20px;border-radius:22px;border:2px solid var(--c-fg);font-size:20px;font-weight:500;margin-right:10px}
+.scr .pill.on{background:var(--c-fg);color:var(--c-bg)}
+.scr .btn{display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--c-panel);color:var(--c-fg)}
+/* rain: transform-only animation, few elements, so it stays cheap on the clock's GPU */
+.scr .rain{position:absolute;left:0;top:0;width:800px;height:480px;overflow:hidden;pointer-events:none}
+.scr .rain i{position:absolute;top:0;width:2px;height:34px;border-radius:1px;background:linear-gradient(rgba(128,128,128,0),var(--c-fg));opacity:.32;animation:fall linear infinite;will-change:transform}
+@keyframes fall{from{transform:translate3d(0,-70px,0) rotate(12deg)}to{transform:translate3d(-60px,560px,0) rotate(12deg)}}
+.scr .rain.small i{width:3px;height:18px;opacity:.85;animation-name:fallS}
+@keyframes fallS{from{transform:translate3d(0,-14px,0) rotate(7deg)}to{transform:translate3d(-5px,56px,0) rotate(7deg)}}
+@media (prefers-reduced-motion:reduce){.scr .rain i{animation:none}}
+</style>
+
+<main>
+<h1>Next version: the plan, with your decisions</h1>
+<p class="lede">Your answers are folded in below. Each section draws the result at the clock's real 800×480 size. The rain animations on this page really move. Sample values are made up.</p>
+
+<div class="bar" role="group" aria-label="Preview theme">
+  <div class="seg"><button id="bDay" aria-pressed="true">Day</button><button id="bNight" aria-pressed="false">Night</button></div>
+  <span class="muted" style="font-size:14px">Applies to the mock-ups that are not fixed to one look.</span>
+</div>
+
+<h2 style="margin-top:34px">Decided</h2>
+<ul class="t">
+  <li><b>Lyrics page:</b> only exists while music is playing. After a pause it stays for 1 minute, then goes.</li>
+  <li><b>Weather page:</b> the next 12 hours with sunrise and sunset, and a 7-day strip in the gap below them, above the dots. Rain: option B with the text, and the rain stops at the top of the flip tiles.</li>
+  <li><b>Faces:</b> every face has a day and a night version. Long-press the clock to switch.</li>
+  <li><b>Focus timer:</b> presets 2, 5, 10, 15, 20, 30, 45, 60 minutes. Silent. No Spotify, no alarm clock, no today tally. The finished screen (D) stays.</li>
+  <li><b>Voice to Alfred:</b> Whisper on the Dell, which is on all day. Confirmation style A (review for 4 seconds, then send). Wake word “Alfred”; scoped below, with the honest limits.</li>
+</ul>
+
+<div class="tw"><table>
+<tr><th>Change</th><th>What you get</th><th>Effort</th><th>Risk</th><th>Flash?</th></tr>
+<tr><td>Lyrics only while playing</td><td>The lyrics page and its dot appear only during playback, with a 1-minute grace after a pause.</td><td>About 2 hours</td><td>Low</td><td>No</td></tr>
+<tr><td>Weather page + rain</td><td>12-hour rain and temperature, sunrise and sunset, a 7-day strip, and the rain animation with “Rain in 25 minutes” on the clock page.</td><td>About ¾–1 day</td><td>Low</td><td>No</td></tr>
+<tr><td>Faces, day and night</td><td>Light and Ring faces next to the flip clock, each with a day and a night version.</td><td>About 1–1½ days</td><td>Low</td><td>No</td></tr>
+<tr><td>Focus timer</td><td>Eight presets, ring and countdown, chip on the clock page, silent finish.</td><td>About ½–¾ day</td><td>Low</td><td>No</td></tr>
+<tr><td>Voice to Alfred</td><td>Press the mic, speak; the Dell turns it into text with Whisper; it lands in Alfred's inbox for your OK.</td><td>About 2 days across the clock, the Dell and Alfred</td><td>Medium</td><td>No</td></tr>
+<tr><td>Wake word (phase 2)</td><td>Say “Hey Alfred” instead of pressing the mic.</td><td>About 1–1½ days more, plus a test week</td><td>Medium to high</td><td>No</td></tr>
+</table></div>
+<p style="margin-top:14px"><b>Suggested order:</b> lyrics rule, weather page and rain, faces, focus timer, voice with the mic button, then the wake word as a setting that starts switched off. About 6½ days of work in total, shipped as separate updates.</p>
+
+<h2>Still open</h2>
+<div class="cols">
+  <div class="q"><b>Faces</b>Keep Light and Ring as the two new faces? Night colour: white or amber?</div>
+  <div class="q"><b>Wake word</b>You chose “Alfred”. A single word triggers by mistake more often than “Hey Alfred”. I can accept both phrases and be stricter on the bare word, then tune from the trigger log. And what should happen when music is playing (see the limits below)?</div>
+  <div class="q"><b>Focus timer</b>I have left out a Custom time, since you listed eight presets. Say if you want one.</div>
+</div>
+
+<!-- ============ PAGES + LYRICS ============ -->
+<h2>1. Page order and the lyrics rule</h2>
+<p>With the focus timer and the weather page added, the swipe order becomes the one below. Weather stays on the last dot as you chose. The lyrics page is only there while music plays, so the dots change with playback.</p>
+<h3>Nothing playing (4 pages)</h3>
+<div class="pg"><span>Clock</span><i>→</i><span>Now playing</span><i>→</i><span class="gone">Lyrics (hidden)</span><i>→</i><span>Focus</span><i>→</i><span>Weather</span></div>
+<h3>Music playing (5 pages)</h3>
+<div class="pg"><span>Clock</span><i>→</i><span>Now playing</span><i>→</i><span>Lyrics</span><i>→</i><span>Focus</span><i>→</i><span>Weather</span></div>
+<ul class="t">
+  <li>When music starts, the clock jumps to Now playing as it does now, and the Lyrics page appears after it.</li>
+  <li>If you are on Lyrics when the music stops, it moves to Now playing, and the Lyrics page and its dot go.</li>
+  <li>Pause: the Lyrics page stays for 1 minute after a pause, so a quick pause does not throw you off the page. If the music has not resumed by then it goes, and you land on Now playing.</li>
+</ul>
+<p class="muted"><b>Effort:</b> about 2 hours. <b>Risk:</b> low. <b>No flash.</b></p>
+
+<!-- ============ WEATHER ============ -->
+<h2>2. Weather page and rain</h2>
+<p>The weather page now shows the next 12 hours, sunrise and sunset, and a 7-day strip along the bottom, in the gap above the dots. All of it comes from the Open-Meteo feed we already use, with no new service or key. The 7-day strip means asking for 8 days of data instead of 6.</p>
+<div class="grid">
+  <figure><div class="frame"><div class="mock" data-t="day"><div class="scr" id="w1"></div></div></div>
+  <figcaption><b>Weather page, day.</b> Now on the left. The 12-hour chart and sunrise and sunset on the right. The 7-day strip fills the bottom.</figcaption></figure>
+  <figure><div class="frame"><div class="mock" data-t="night" data-fixed="1"><div class="scr" id="w1n"></div></div></div>
+  <figcaption><b>The same page at night.</b></figcaption></figure>
+</div>
+<h3>Rain on the clock page: option B, with the text</h3>
+<p>A small cloud in the top corner with drops falling from it. The drops stop at the top of the flip tiles, so nothing falls over the numbers. The text in the top left says when the rain starts and how heavy it gets. It shows only when rain is coming within the hour (50% or more) or is falling now, and goes away when the rain does.</p>
+<div class="grid">
+  <figure><div class="frame"><div class="mock" data-t="day"><div class="scr" id="r2"></div></div></div>
+  <figcaption><b>Rain coming.</b> “Rain in 25 minutes”, with the heaviest hour and its chance underneath.</figcaption></figure>
+  <figure><div class="frame"><div class="mock" data-t="night" data-fixed="1"><div class="scr" id="r3"></div></div></div>
+  <figcaption><b>Raining now, at night.</b> “Raining now” with when it eases.</figcaption></figure>
+</div>
+<ul class="t">
+  <li>“Heavy” is from the forecast amount for that hour (about 2.5 mm an hour or more); lighter amounts say “Light” or “Moderate”. This needs the 15-minute and hourly rain amounts added to the fetch.</li>
+  <li>The animation is a handful of small transform-only streaks inside a clipped box, so it should cost almost nothing. I would still measure the clock's CPU with it running before shipping.</li>
+</ul>
+<p class="muted"><b>Effort:</b> about ¾–1 day. <b>Risk:</b> low (the one thing to watch is CPU use on the clock). <b>No flash.</b></p>
+
+<!-- ============ FACES ============ -->
+<h2>3. Clock faces, each with day and night</h2>
+<p>The flip clock stays. Two new faces join it, and every face has a day and a night version. A night version is dark, with the backlight turned down as now. The night colour can be white or amber; two of the night mock-ups below use amber so you can compare. The date, the weather strip, the rain animation and the timer chip sit in the same places on every face.</p>
+<div class="grid">
+  <figure><div class="frame"><div class="mock" data-t="day"><div class="scr" id="f1"></div></div></div><figcaption><b>Flip, day.</b> Today's face.</figcaption></figure>
+  <figure><div class="frame"><div class="mock" data-t="night"><div class="scr" id="f1n"></div></div></div><figcaption><b>Flip, night.</b> Today's night look.</figcaption></figure>
+  <figure><div class="frame"><div class="mock" data-t="day"><div class="scr" id="f2"></div></div></div><figcaption><b>Light, day.</b> Large thin numerals, no tiles.</figcaption></figure>
+  <figure><div class="frame"><div class="mock" data-t="night"><div class="scr" id="f2n"></div></div></div><figcaption><b>Light, night.</b> The same in white on black.</figcaption></figure>
+  <figure><div class="frame"><div class="mock" data-t="day"><div class="scr" id="f3"></div></div></div><figcaption><b>Ring, day.</b> A thin ring fills once a minute.</figcaption></figure>
+  <figure><div class="frame"><div class="mock" data-t="amber"><div class="scr" id="f3n"></div></div></div><figcaption><b>Ring, night, in amber.</b> No white light in a dark bedroom.</figcaption></figure>
+</div>
+<p class="muted"><b>Effort:</b> about 1–1½ days for two faces with both looks, switching and previews. <b>Risk:</b> low. <b>No flash.</b></p>
+
+<!-- ============ FOCUS TIMER ============ -->
+<h2>4. Focus timer</h2>
+<p>Tap a time, watch the ring, and the screen tells you when it is done. Silent, as you asked. It lives in the clock app and needs no internet.</p>
+<div class="facts">
+  <div class="fact"><b>Where</b>A Focus page just before Weather. While a timer runs, a small chip on the clock page shows the time left; tapping it opens the page.</div>
+  <div class="fact"><b>Presets</b>2, 5, 10, 15, 20, 30, 45 and 60 minutes. One tap starts it.</div>
+  <div class="fact"><b>Finish</b>Silent. The screen changes to “Time is up” with Again and Done, and the chip on the clock page shows 0:00.</div>
+</div>
+<div class="grid">
+  <figure><div class="frame"><div class="mock" data-t="day"><div class="scr" id="m1"></div></div></div>
+  <figcaption><b>A. Clock page chip.</b> The time left sits under the date while a timer runs. Tap it to open the Focus page.</figcaption></figure>
+  <figure><div class="frame"><div class="mock" data-t="day"><div class="scr" id="m2"></div></div></div>
+  <figcaption><b>B. Focus page.</b> Eight presets, one tap each. Nothing else on the page.</figcaption></figure>
+  <figure><div class="frame"><div class="mock" data-t="day"><div class="scr" id="m3"></div></div></div>
+  <figcaption><b>C. Running.</b> A large ring and countdown with Pause and Stop.</figcaption></figure>
+  <figure><div class="frame"><div class="mock" data-t="day"><div class="scr" id="m4"></div></div></div>
+  <figcaption><b>D. Finished.</b> No sound. “Again” runs the same time once more.</figcaption></figure>
+</div>
+<ul class="t">
+  <li>One timer at a time, with pause and resume. The end time is saved, so an app restart or update in the middle keeps counting. A power cut mid-timer simply ends it.</li>
+  <li>Because it is silent, the finished screen stays lit until you touch it, and the brightness comes up if the clock is on its night setting.</li>
+</ul>
+<p class="muted"><b>Effort:</b> about ½–¾ day. <b>Risk:</b> low. <b>No flash.</b></p>
+
+<!-- ============ VOICE TO ALFRED ============ -->
+<h2>5. Voice to Alfred, with Whisper on the Dell</h2>
+<p>Hold the mic, say “remind me to book the dentist tomorrow”. The audio goes to the Dell over your home network, Whisper turns it into text, you see it on the clock, and it goes into Alfred's inbox. Alfred still asks for your approval before filing anything.</p>
+<div class="facts">
+  <div class="fact"><b>On the clock</b>The mic button already exists. New: record only while it is listening, send the audio to the Dell, show the text, send it on.</div>
+  <div class="fact"><b>On the Dell</b>A small service on the home network only, behind a shared secret. It runs Whisper (<code>faster-whisper</code> or <code>whisper.cpp</code>), deletes the audio straight after, and passes the text to Alfred.</div>
+  <div class="fact"><b>Into Alfred</b>Alfred already has Capture → Inbox with approval. I would read how its capture entry works and add a “clock” source. This session cannot change that repo, so I would write the patch for you to apply.</div>
+  <div class="fact"><b>Privacy</b>The audio never leaves your house, only travels while you hold the mic, and is not kept. The old rule “audio never leaves the clock” becomes “never leaves the home network”.</div>
+</div>
+<div class="grid">
+  <figure><div class="frame"><div class="mock" data-t="night" data-fixed="1"><div class="scr" id="v1"></div></div></div>
+  <figcaption><b>A. Review, then send.</b> Shows what it heard and sends after 4 s unless you cancel. Nothing goes to Alfred without that moment.</figcaption></figure>
+  <figure><div class="frame"><div class="mock" data-t="night" data-fixed="1"><div class="scr" id="v2"></div></div></div>
+  <figcaption><b>B. Sent.</b> Says the next step is yours, in Alfred.</figcaption></figure>
+</div>
+<h3>What I would still need</h3>
+<ul class="t">
+  <li>The Dell's processor and memory (<code>lscpu</code> and <code>free -h</code>), to pick the Whisper model. A small English model usually runs close to real time on an ordinary laptop processor.</li>
+  <li>The Dell is on all day, so the mic can rely on it. If it is ever off, the mic says “The Dell is not reachable” and does not guess. The timer works by touch, so nothing else is lost.</li>
+  <li>Spoken commands such as “start a 20 minute timer” can be read from the same text, so they work too whenever the Dell is on.</li>
+</ul>
+<p class="muted"><b>Effort:</b> about 1 day on the clock, half a day for the Dell service, 1–2 hours for the Alfred patch. <b>Risk:</b> medium (three parts and a network hop). <b>No flash.</b></p>
+
+<h3 style="margin-top:30px">Wake word instead of pressing the mic</h3>
+<p>Yes, it can be done, as a second phase after the mic button works. The clock would listen for “Alfred” all the time using the speech recogniser it already has, limited to that one phrase. The sound is checked in memory and thrown away; nothing is stored or sent until the phrase is heard. After that it behaves like the mic button: it records until you stop talking (up to 15 seconds), sends the audio to the Dell, and shows what it heard.</p>
+<div class="grid">
+  <figure><div class="frame"><div class="mock" data-t="day"><div class="scr" id="v0"></div></div></div>
+  <figcaption><b>Waiting.</b> A small mic mark in the bottom corner shows the clock is listening for the phrase. It is crossed out when the mic is off.</figcaption></figure>
+  <figure><div class="frame"><div class="mock" data-t="night" data-fixed="1"><div class="scr" id="v3"></div></div></div>
+  <figcaption><b>Heard.</b> The screen wakes with “Listening”; then it carries on as in the review and sent screens above.</figcaption></figure>
+</div>
+<h3>The honest limits</h3>
+<ul class="t">
+  <li><b>The microphone is weak.</b> In the first test it needed up to +40 dB of software gain, and I have not yet tried recognising a phrase from across a room. Distance is the first thing to test, and it could limit this.</li>
+  <li><b>Music gets into the microphone.</b> When the clock plays music, its own sound leaks into the mic and the phrase will often be missed. Options: (a) the wake word works only when music is not playing, and the mic button covers the rest, (b) accept lower reliability over music, or (c) write software echo cancellation, which is days of work with an uncertain result. I would start with (a) and test (b).</li>
+  <li><b>Always listening costs something.</b> The speech model stays loaded and the recogniser runs all the time, which uses memory (the clock has about 700 MB free) and some processor time and heat. I would measure both before shipping.</li>
+  <li><b>False triggers.</b> Any short word can be mis-heard. A two-word phrase is much safer than one word, so I would accept “Hey Alfred” as well as the bare “Alfred” you asked for, be stricter on the bare word, and keep a log of every trigger so we can tune it over a test week.</li>
+  <li><b>Privacy.</b> A bedside microphone that is always on deserves a visible sign (the small mic mark above) and respect for the clock's own mic switch, if it has one. I would check the back of the clock for a mute switch before relying on this.</li>
+</ul>
+<h3>How I would roll it out</h3>
+<ul class="t">
+  <li>First ship the mic button with Whisper on the Dell. The mic button stays on the screen afterwards as the fallback.</li>
+  <li>Then add the wake word as a setting that starts <b>off</b>, switched on over adb, so you can try it for a week and read the trigger log before making it normal.</li>
+</ul>
+<p class="muted"><b>Effort:</b> about 1–1½ days more, plus the test week. <b>Risk:</b> medium to high (distance, music and false triggers decide whether it feels good). <b>No flash.</b></p>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3L7 7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7"/></symbol>
+  <symbol id="i-part" viewBox="0 0 24 24"><circle cx="8.2" cy="8.2" r="3.1"/><path d="M8.2 2v1.6M2 8.2h1.6M3.8 3.8L5 5M12.6 3.8L11.4 5M3.8 12.6L5 11.4"/><path d="M10.3 20h8a3.4 3.4 0 0 0 .5-6.76A4.7 4.7 0 0 0 10.2 12.6 3.7 3.7 0 0 0 10.3 20z"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h9.8a4 4 0 0 0 .6-7.95A5.6 5.6 0 0 0 6.6 9.9 4.3 4.3 0 0 0 7 18.5z"/></symbol>
+  <symbol id="i-cloudt" viewBox="0 0 24 24"><path d="M7 14.9h9.8a4 4 0 0 0 .6-7.95A5.6 5.6 0 0 0 6.6 6.3 4.3 4.3 0 0 0 7 14.9z"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 14.5h9.8a4 4 0 0 0 .6-7.95A5.6 5.6 0 0 0 6.6 5.9 4.3 4.3 0 0 0 7 14.5z"/><path d="M8 17.6l-1 2.6M12.5 17.6l-1 2.6M17 17.6l-1 2.6"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M9.5 3h5M12 9.5v4.2l2.8 1.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.8l4.8 4.8L19.5 7.2"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 14.8a3.2 3.2 0 0 0 3.2-3.2V6.2a3.2 3.2 0 0 0-6.4 0v5.4a3.2 3.2 0 0 0 3.2 3.2z"/><path d="M6 11.4a6 6 0 0 0 12 0M12 17.4V21"/></symbol>
+  <symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M3 18.5h18M7 18.5a5 5 0 0 1 10 0M12 7.5v3M5.4 10.8l1.7 1.5M18.6 10.8l-1.7 1.5"/></symbol>
+  <symbol id="i-sunset" viewBox="0 0 24 24"><path d="M3 18.5h18M7 18.5a5 5 0 0 1 10 0M12 12v-3M5.4 10.8l1.7 1.5M18.6 10.8l-1.7 1.5"/></symbol>
+</svg>
+
+<script>
+(function () {
+  function ic(n, px, st) { return '<svg class="ic" width="' + px + '" height="' + px + '" viewBox="0 0 24 24"' + (st ? ' style="' + st + '"' : '') + '><use href="#i-' + n + '"/></svg>'; }
+  function flip(ch) { return '<div class="flip"><div class="half upper"><span>' + ch + '</span></div><div class="half lower"><span>' + ch + '</span></div></div>'; }
+  function clock(top, h, m) { return '<div class="digits" style="top:' + top + 'px"><div class="pair">' + flip(h[0]) + flip(h[1]) + '</div><div class="colon"><i></i><i></i></div><div class="pair">' + flip(m[0]) + flip(m[1]) + '</div></div>'; }
+  function dots(n, on) { var s = ''; for (var i = 0; i < n; i++) s += '<i' + (i === on ? ' class="on"' : '') + '></i>'; return '<div class="dots">' + s + '</div>'; }
+  var DATE = 'Thursday 1 October';
+  var HF = "font-family:'Roboto Condensed',Roboto,Arial,sans-serif;font-weight:700";
+  var LF = "font-family:Roboto,'Helvetica Neue',Arial,sans-serif;font-weight:300";
+  function rainLayer(n, small, cls) {
+    var s = '<div class="rain' + (small ? ' small' : '') + '">';
+    for (var i = 0; i < n; i++) {
+      var xs = [14, 30, 22, 34, 18, 26, 12, 32, 24];
+      var left = small ? xs[i % xs.length] : (i * 61 + 13) % 800, dur = small ? 1.1 : 0.9 + (i % 5) * 0.18, del = small ? -(i * 1.1 / n) : -((i * 0.37) % 1.6);
+      s += '<i style="left:' + left + 'px;animation-duration:' + dur.toFixed(2) + 's;animation-delay:' + del.toFixed(2) + 's"></i>';
+    }
+    return s + '</div>';
+  }
+
+  /* ---- weather page (no 5-day list) ---- */
+  var temps = [14, 15, 16, 16, 15, 14, 13, 12, 12, 11, 11, 10], rain = [10, 10, 20, 50, 80, 90, 60, 30, 20, 10, 10, 10], bars = '', pts = '', hrs = '';
+  for (var i = 0; i < 12; i++) {
+    var x = 6 + i * 30, h = rain[i] * 1.0;
+    bars += '<rect x="' + x + '" y="' + (150 - h) + '" width="20" height="' + h + '" rx="4" fill="var(--c-fg)" opacity="' + (rain[i] >= 50 ? .9 : .26) + '"/>';
+    pts += (i ? ' L' : 'M') + (x + 10) + ' ' + (70 - (temps[i] - 10) * 7);
+    if (i % 3 === 0) hrs += '<text x="' + (x + 10) + '" y="172" text-anchor="middle" font-size="14" fill="var(--c-muted)">' + ((11 + i) % 12 || 12) + ((11 + i) < 12 || (11 + i) >= 24 ? ' am' : ' pm') + '</text>';
+  }
+  var week = [['Fri', 'sun', 17, 8], ['Sat', 'rain', 13, 9], ['Sun', 'cloud', 12, 7], ['Mon', 'sun', 15, 6], ['Tue', 'part', 16, 8], ['Wed', 'part', 14, 7], ['Thu', 'rain', 13, 9]];
+  function weekStrip() {
+    var out = '<div class="abs" style="left:36px;right:36px;top:322px;border-top:1px solid var(--c-line);display:flex;padding-top:8px">';
+    week.forEach(function (d) {
+      out += '<div style="flex:1;text-align:center"><div class="m" style="font-size:15px;font-weight:500">' + d[0] + '</div>' +
+        '<div style="height:32px;margin:3px 0 1px;display:flex;justify-content:center;align-items:center">' + ic(d[1], 30) + '</div>' +
+        '<div style="font-size:19px;font-weight:700">' + d[2] + '° <span class="m" style="font-weight:400;font-size:16px">' + d[3] + '°</span></div></div>';
+    });
+    return out + '</div>';
+  }
+  function weatherPage() {
+    var bars2 = '', pts2 = '', hrs2 = '';
+    for (var k = 0; k < 12; k++) {
+      var x2 = 6 + k * 30, h2 = rain[k] * 0.8;
+      bars2 += '<rect x="' + x2 + '" y="' + (112 - h2) + '" width="20" height="' + h2 + '" rx="4" fill="var(--c-fg)" opacity="' + (rain[k] >= 50 ? .9 : .26) + '"/>';
+      pts2 += (k ? ' L' : 'M') + (x2 + 10) + ' ' + (50 - (temps[k] - 10) * 6);
+      if (k % 3 === 0) hrs2 += '<text x="' + (x2 + 10) + '" y="132" text-anchor="middle" font-size="14" fill="var(--c-muted)">' + ((11 + k) % 12 || 12) + ((11 + k) < 12 || (11 + k) >= 24 ? ' am' : ' pm') + '</text>';
+    }
+    return '<div class="abs" style="left:44px;top:30px;font-size:16px;letter-spacing:1px;text-transform:uppercase"><span class="m">Home · updated 3 min ago</span></div>' +
+      '<div class="abs cnd" style="left:34px;top:58px">' + ic('part', 88, 'margin-right:12px') + '<div style="' + HF + ';font-size:118px;line-height:1;letter-spacing:-2px">14°</div></div>' +
+      '<div class="abs" style="left:44px;top:190px;font-size:28px;font-weight:700">Partly cloudy</div>' +
+      '<div class="abs m" style="left:44px;top:232px;font-size:19px;line-height:28px">Feels like 12° · Wind 11 mph NW<br>High 17° · Low 9°</div>' +
+      '<div class="abs" style="left:410px;top:32px;width:360px"><div class="m" style="font-size:14px;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Next 12 hours</div>' +
+      '<svg width="360" height="138" viewBox="0 0 360 138">' + bars2 + '<path d="' + pts2 + '" fill="none" stroke="var(--c-fg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' + hrs2 + '</svg>' +
+      '<div class="cnd" style="margin-top:12px;font-size:22px;font-weight:500">' + ic('sunrise', 32, 'margin-right:8px') + '06:58<span style="width:24px"></span>' + ic('sunset', 32, 'margin-right:8px') + '18:10</div></div>' +
+      weekStrip() + dots(4, 3);
+  }
+  var w1 = weatherPage(), w1n = w1;
+
+  /* ---- rain on the clock page: small cloud, drops stop at the top of the flip tiles (y = 92) ---- */
+  /* cloud base is at y = 6 + 14.9/24*56 = 41; the drops start there and are gone by the top of the flip tiles (y = 92) */
+  function rainBox(n) { return '<div class="abs" style="left:648px;top:38px;width:40px;height:54px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 8%,#000 74%,transparent);mask-image:linear-gradient(transparent,#000 8%,#000 74%,transparent)">' + rainLayer(n, true) + '</div>'; }
+  function rainStrip(l1, l2) {
+    return '<div class="abs" style="left:36px;top:20px;font-size:22px;font-weight:700;line-height:26px">' + l1 + '<div class="m" style="font-size:17px;font-weight:400">' + l2 + '</div></div>' +
+      '<div class="abs" style="left:640px;top:6px;width:56px;height:56px">' + ic('cloudt', 56) + '</div>' + rainBox(9) +
+      '<div class="abs cnd" style="right:34px;top:20px;font-size:38px;font-weight:700;line-height:44px">14°</div>';
+  }
+  var r2 = clock(92, '10', '42') + rainStrip('Rain in 25 minutes', 'Heavy at 4 pm · 90%') + '<div class="date" style="top:370px">' + DATE + '</div>' + dots(4, 0);
+  var r3 = clock(92, '23', '07') + rainStrip('Raining now', 'Easing around 3 am · 1.2 mm/h') + '<div class="date" style="top:370px">' + DATE + '</div>' + dots(4, 0);
+
+  /* ---- faces: flip, light, ring ---- */
+  var wx = '<div class="abs" style="right:34px;top:20px;font-size:34px;font-weight:700;line-height:40px;display:flex;align-items:center">' + ic('part', 40, 'margin-right:8px') + '14°</div>';
+  var f1 = clock(92, '10', '42') + wx + '<div class="date" style="top:370px">' + DATE + '</div>' + dots(4, 0), f1n = clock(92, '23', '07') + wx + '<div class="date" style="top:370px">' + DATE + '</div>' + dots(4, 0);
+  function light(h, m) { return '<div class="abs" style="left:0;right:0;top:46px;text-align:center;' + LF + ';font-size:310px;line-height:310px;letter-spacing:-8px">' + h + '<span style="opacity:.35">:</span>' + m + '</div>' + wx + '<div class="date" style="top:392px;font-size:26px">' + DATE + '</div>' + dots(4, 0); }
+  function ringSvg(pct) { var r = 200, c = 2 * Math.PI * r; return '<svg width="480" height="480" viewBox="0 0 480 480" style="transform:rotate(-90deg)"><circle cx="240" cy="240" r="' + r + '" fill="none" stroke="var(--c-line)" stroke-width="6"/><circle cx="240" cy="240" r="' + r + '" fill="none" stroke="var(--c-fg)" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + (c * pct).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg>'; }
+  function ringFace(h, m, p) { return '<div class="abs" style="left:160px;top:0">' + ringSvg(p) + '</div><div class="abs" style="left:160px;width:480px;top:140px;text-align:center;' + HF + ';font-size:136px;line-height:136px;letter-spacing:-2px">' + h + ':' + m + '</div><div class="abs m" style="left:160px;width:480px;top:290px;text-align:center;font-size:22px;font-weight:500">' + DATE + '</div><div class="abs" style="left:30px;top:26px;font-size:24px;font-weight:700">14° <span class="m" style="font-weight:400">Partly cloudy</span></div>' + dots(4, 0); }
+
+  /* ---- focus timer ---- */
+  var m1 = clock(92, '10', '42') + '<div class="date" style="top:370px">' + DATE + '</div>' +
+    '<div class="abs" style="left:0;right:0;top:408px;text-align:center"><span class="chip">' + ic('timer', 22) + 'Focus 14:08</span></div>' + dots(4, 0);
+  var presets = [2, 5, 10, 15, 20, 30, 45, 60], cards = '';
+  presets.forEach(function (v) {
+    cards += '<div class="btn" style="width:160px;height:140px;border-radius:18px;flex-direction:column;line-height:1;' + (v === 20 ? 'background:var(--c-fg);color:var(--c-bg)' : '') + '"><div style="' + HF + ';font-size:62px;line-height:62px">' + v + '</div><div style="font-size:17px;margin-top:8px;font-weight:500;' + (v === 20 ? 'opacity:.75' : 'color:var(--c-muted)') + '">min</div></div>';
+  });
+  var m2 = '<div class="abs" style="left:0;right:0;top:22px;text-align:center;font-size:17px;letter-spacing:1px;text-transform:uppercase"><span class="m">Focus timer</span></div>' +
+    '<div class="abs" style="left:50px;top:92px;width:712px;display:flex;flex-wrap:wrap;gap:24px 20px">' + cards + '</div>' +
+    '' + dots(4, 2);
+  function ring(pct, sz) { var r = sz / 2 - 12, c = 2 * Math.PI * r; return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 ' + sz + ' ' + sz + '" style="transform:rotate(-90deg)"><circle cx="' + sz / 2 + '" cy="' + sz / 2 + '" r="' + r + '" fill="none" stroke="var(--c-line)" stroke-width="10"/><circle cx="' + sz / 2 + '" cy="' + sz / 2 + '" r="' + r + '" fill="none" stroke="var(--c-fg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (c * pct).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg>'; }
+  var m3 = '<div class="abs" style="left:0;right:0;top:20px;text-align:center;font-size:17px;letter-spacing:1px;text-transform:uppercase"><span class="m">Focus timer</span></div>' +
+    '<div class="abs" style="left:240px;top:52px;width:320px;height:320px">' + ring(.7, 320) + '<div class="abs" style="left:0;top:100px;width:320px;text-align:center;' + HF + ';font-size:100px;line-height:100px">14:08</div><div class="abs m" style="left:0;top:208px;width:320px;text-align:center;font-size:20px">of 20 min</div></div>' +
+    '<div class="abs" style="left:0;right:0;top:388px;display:flex;justify-content:center"><span class="pill">Pause</span><span class="pill" style="margin-right:0">Stop</span></div>' + dots(4, 2);
+  var m4 = '<div class="abs" style="left:350px;top:50px;width:100px;height:100px;border-radius:50%;background:var(--c-fg);color:var(--c-bg);display:flex;align-items:center;justify-content:center">' + ic('check', 60, 'stroke-width:2.4') + '</div>' +
+    '<div class="abs" style="left:0;right:0;top:174px;text-align:center;' + HF + ';font-size:64px;line-height:64px">Time is up</div>' +
+    '<div class="abs m" style="left:0;right:0;top:250px;text-align:center;font-size:24px">20 minutes</div>' +
+    '<div class="abs cnd" style="left:120px;right:120px;top:318px;justify-content:center"><span class="pill on" style="height:64px;font-size:24px;padding:0 36px;margin-right:16px;border-radius:32px">Again, 20 min</span><span class="pill" style="height:64px;font-size:24px;padding:0 36px;margin-right:0;border-radius:32px">Done</span></div>' + dots(4, 2);
+
+  /* ---- voice to Alfred ---- */
+  var v1 = '<div class="abs" style="left:0;right:0;top:0;bottom:0;background:#000"></div>' +
+    '<div class="abs cnd" style="left:60px;top:44px;color:#9a9a9a;font-size:16px;letter-spacing:1.5px;text-transform:uppercase">' + ic('mic', 22, 'margin-right:10px') + 'I heard</div>' +
+    '<div class="abs" style="left:60px;right:60px;top:92px;font-size:42px;line-height:1.25;font-weight:600;color:#fff">“Remind me to book the dentist tomorrow”</div>' +
+    '<div class="abs" style="left:60px;right:60px;top:290px;height:6px;border-radius:3px;background:#2e2e2e"><i style="display:block;width:55%;height:100%;border-radius:3px;background:#fff"></i></div>' +
+    '<div class="abs" style="left:60px;top:306px;font-size:16px;color:#9a9a9a">Sending in 2 s</div>' +
+    '<div class="abs cnd" style="left:60px;top:352px"><span class="pill" style="background:#fff;color:#000;border-color:#fff;height:56px;font-size:23px;padding:0 34px">Send now</span><span class="pill" style="color:#fff;border-color:#777;height:56px;font-size:23px;padding:0 34px">Cancel</span></div>' +
+    '<div class="abs" style="left:60px;right:60px;bottom:22px;font-size:15px;color:#8a8a8a">Heard by the Dell, goes to your Alfred inbox. You approve it there.</div>';
+  var v2 = '<div class="abs" style="left:0;right:0;top:0;bottom:0;background:#000"></div>' +
+    '<div class="abs" style="left:340px;top:90px;width:120px;height:120px;border-radius:50%;background:#fff;color:#000;display:flex;align-items:center;justify-content:center">' + ic('check', 70, 'stroke-width:2.4') + '</div>' +
+    '<div class="abs" style="left:0;right:0;top:248px;text-align:center;font-size:44px;font-weight:700;color:#fff">Sent to Alfred</div>' +
+    '<div class="abs" style="left:100px;right:100px;top:312px;text-align:center;font-size:24px;line-height:1.4;color:#9a9a9a">“Remind me to book the dentist tomorrow”<br>Waiting for your OK in Alfred.</div>';
+
+  var v0 = clock(92, '10', '42') + '<div class="date" style="top:370px">' + DATE + '</div>' +
+    '<div class="abs" style="right:16px;bottom:10px;width:34px;height:34px;color:var(--c-muted)"><svg class="ic" width="26" height="26" viewBox="0 0 24 24" style="margin:4px"><use href="#i-mic"/></svg></div>' +
+    '<div class="abs m" style="left:0;right:0;top:414px;text-align:center;font-size:18px;opacity:.8">Say “Alfred”</div>' + dots(4, 0);
+  var bars3 = ''; [30, 56, 84, 62, 96, 70, 44, 76, 52, 32].forEach(function (h, k) { bars3 += '<i style="position:absolute;bottom:0;left:' + (k * 22) + 'px;width:10px;height:' + h + 'px;border-radius:5px;background:#fff;opacity:.9"></i>'; });
+  var v3 = '<div class="abs" style="left:0;right:0;top:0;bottom:0;background:#000"></div>' +
+    '<div class="abs cnd" style="left:60px;top:44px;color:#9a9a9a;font-size:16px;letter-spacing:1.5px;text-transform:uppercase">' + ic('mic', 22, 'margin-right:10px') + 'Listening</div>' +
+    '<div class="abs" style="left:60px;right:60px;top:110px;font-size:42px;line-height:1.25;font-weight:600;color:#fff">“Remind me to book the…”</div>' +
+    '<div class="abs" style="left:290px;top:290px;width:220px;height:100px">' + bars3 + '</div>' +
+    '<div class="abs" style="left:60px;right:60px;bottom:22px;font-size:15px;color:#8a8a8a;text-align:center">Stops when you stop talking. Tap anywhere to cancel.</div>';
+
+  var all = {w1: w1, w1n: w1n, r2: r2, r3: r3, v0: v0, v3: v3, f1: f1, f1n: f1n, f2: light('10', '42'), f2n: light('23', '07'), f3: ringFace('10', '42', .6), f3n: ringFace('23', '07', .2), m1: m1, m2: m2, m3: m3, m4: m4, v1: v1, v2: v2};
+  Object.keys(all).forEach(function (k) { document.getElementById(k).innerHTML = all[k]; });
+  ['w1n', 'f1', 'f1n', 'f2', 'f2n', 'f3', 'f3n', 'r3'].forEach(function (id) { document.getElementById(id).parentNode.setAttribute('data-fixed', '1'); });
+
+  function fit() {
+    var f = document.querySelectorAll('.frame');
+    for (var i = 0; i < f.length; i++) { var w = f[i].clientWidth, k = w / 800; f[i].style.height = (480 * k) + 'px'; f[i].querySelector('.scr').style.transform = 'scale(' + k + ')'; }
+  }
+  window.addEventListener('resize', fit); fit();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  function setT(t) {
+    var m = document.querySelectorAll('.mock');
+    for (var i = 0; i < m.length; i++) { if (!m[i].hasAttribute('data-fixed')) m[i].setAttribute('data-t', t); }
+    document.getElementById('bDay').setAttribute('aria-pressed', t === 'day');
+    document.getElementById('bNight').setAttribute('aria-pressed', t === 'night');
+  }
+  document.getElementById('bDay').addEventListener('click', function () { setT('day'); });
+  document.getElementById('bNight').addEventListener('click', function () { setT('night'); });
+})();
+</script>
