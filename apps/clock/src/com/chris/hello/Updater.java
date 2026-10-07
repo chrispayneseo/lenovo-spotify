@@ -85,13 +85,12 @@ final class Updater {
         out.add(c.toString());
         // adbd on the clock's own network addresses (is it bound to loopback only?) and the relay's state
         StringBuilder d = new StringBuilder("sysdiag net: ");
-        for (byte[] ip : AdbRelay.localIpv4()) {
+        for (byte[] ip : Net.localIpv4()) {
             String addr = (ip[0] & 255) + "." + (ip[1] & 255) + "." + (ip[2] & 255) + "." + (ip[3] & 255);
             d.append(addr).append(":5555 ");
             try { java.net.Socket sk = new java.net.Socket(); sk.connect(new java.net.InetSocketAddress(addr, 5555), 700); sk.close(); d.append("ANSWERS "); }
             catch (Exception e) { d.append("refused(").append(e.getClass().getSimpleName()).append(") "); }
         }
-        d.append("| relay: ").append(AdbRelay.STATUS);
         out.add(d.toString());
         return out;
     }

@@ -113,7 +113,6 @@ public class MainActivity extends Activity {
             js("window.__weather&&window.__weather(" + json + ")");
         } });
         weather.start();
-        new AdbRelay().start();                                                  // maintenance: adb over the home network via port 5556
         ui.postDelayed(new Runnable() { @Override public void run() {          // 90 s of a responsive page = this version is healthy
             if (pageReady && System.currentTimeMillis() - lastBeat < 20000) Updater.markGood(MainActivity.this);
         } }, 90000);

@@ -29,7 +29,7 @@ Open-Meteo (no key) every 15 min, retry after 2 min; shown as a strip on the clo
 1. Pull the power; do not retry. 2. Read /data over BootROM (`mtk r userdata …`, ~25 min), replay the journal on a copy (`e2fsck -fp`), mount read-only, look at system/dropbox, tombstones and `du -xsh data/*`. 3. Restores: see RESTORE.md.
 
 ## Known loose ends
-- com.chris.updater defines com.chris.updater.CONTROL but does not request it (v1 in system_a); the clock app works around it (v20+). Fix with `<uses-permission android:name="com.chris.updater.CONTROL"/>` in apps/updater at the next system image (already in the source).
-- AdbRelay (port 5556) in the app is redundant now that port 5555 is reachable directly; remove in a later update.
+- com.chris.updater defines com.chris.updater.CONTROL but does not request it (v1 in system_a); the clock app works around it (v20+). Fixed in apps/updater v2 (uses-permission added). To put it on the clock: on the Dell `bash apps/updater/build.sh && bash scripts/stage_updater_fix.sh`, then `mtk w system_a ~/work/stage_updfix/system_a.updfix.bin` (typed yes; undo `mtk w system_a ~/work/stage_slot/system_a.slot.bin`).
+- AdbRelay (port 5556) was removed in v24; its LAN helpers moved to Net.java (still used by the read-only DiagServer page on :5557).
 - com.google.assistant.core/launcher still retry for the removed Cast app every 5 s (harmless, ~0.3% CPU) and add an "Assistant Core" entry to the Home chooser; `adb shell pm disable-user --user 0 <pkg>` would silence them (needs a typed yes).
 - Voice dictation: the microphone permission is granted; the speech model is fetched on first use; accuracy of the small Vosk model is poor, plan is Whisper on the Dell (see MAINTENANCE.md/VOICE-PLAN.md).

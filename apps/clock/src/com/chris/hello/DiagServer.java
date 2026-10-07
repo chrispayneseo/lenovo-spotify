@@ -87,7 +87,7 @@ final class DiagServer {
                 while (true) {
                     Socket c = ss.accept();
                     try {
-                        if (!AdbRelay.allowedPeer(c.getInetAddress())) { c.close(); continue; }
+                        if (!Net.allowedPeer(c.getInetAddress())) { c.close(); continue; }
                         c.setSoTimeout(2000);
                         byte[] drain = new byte[1024];
                         try { c.getInputStream().read(drain); } catch (Exception e) { }    // the request itself is ignored
