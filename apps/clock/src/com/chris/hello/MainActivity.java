@@ -273,8 +273,12 @@ public class MainActivity extends Activity {
         final String artUrl = st.optString("artUrl", "");
         st.remove("artUrl");
         js("window.__state(" + st.toString() + ")");
+        // about 15 s before the end ask again: autoplay and shuffle can settle on the next song late
+        double left = st.optDouble("duration", 0) - st.optDouble("progress", 0);
+        if (!fresh && left > 0 && left <= 16 && !id.equals(queueNearFor)) { queueNearFor = id; fetchQueue(id); }
         if (fresh) {
-            lastId = id;
+            lastId = id; queueNearFor = "";
+            fetchQueue(id);
             final String title = st.optString("title"), artist = st.optString("artist"), album = st.optString("album");
             final double dur = st.optDouble("duration", 0);
             final String jid = JSONObject.quote(id);
@@ -288,6 +292,19 @@ public class MainActivity extends Activity {
                 if (lines != null) js("window.__lyrics(" + jid + "," + lines.toString() + ")");
             } });
         }
+    }
+
+    private volatile String queueNearFor = "";
+
+    /** Ask Spotify for the up-next list and hand it to the page, tagged with the song it belongs to (the page ignores stale lists). */
+    private void fetchQueue(final String forId) {
+        if (spotify == null || forId == null || forId.length() == 0) return;
+        extras.execute(new Runnable() { @Override public void run() {
+            try {
+                String json = spotify.queue().toString().replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+                js("window.__queue&&window.__queue(" + JSONObject.quote(forId) + "," + json + ")");
+            } catch (Exception e) { Log.w(TAG, "queue: " + e); }
+        } });
     }
 
     private void pushStatus() {
@@ -491,6 +508,9 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void speakerTest() { runSpeakerTest(); }
         /** Cached weather JSON ("" when there is none yet); the page also gets pushes through window.__weather. */
+        /** The page opened the up-next list: fetch a fresh queue for the current song. */
+        @JavascriptInterface public void refreshQueue() { fetchQueue(lastId); }
+
         @JavascriptInterface public String weather() { return weather == null ? "" : weather.cached(); }
 
         @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }

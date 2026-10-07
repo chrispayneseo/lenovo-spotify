@@ -40,6 +40,11 @@ shots = [
     ("weather-page-rain",   "?page=weather&theme=day&time=10:42:36&frozen=1&code=63&place=0"),
     ("weather-none",        "?page=weather&theme=day&time=10:42:36&frozen=1&wx=none"),
     ("weather-none-clock",  "?page=clock&theme=day&time=10:42:36&frozen=1&wx=none"),
+    ("upnext-box-day",      "?page=now&theme=day&time=10:42:36&frozen=1&t=235&art=2"),
+    ("upnext-box-night",    "?page=now&theme=night&time=23:07:12&frozen=1&t=236&art=3"),
+    ("upnext-sheet",        "?page=now&theme=day&time=10:42:36&frozen=1&t=71&art=2&sheet=queue"),
+    ("upnext-empty",        "?page=now&theme=day&time=10:42:36&frozen=1&t=235&art=2&queue=none"),
+    ("lyrics-hidden",       "?page=lyrics&theme=day&time=10:42:36&frozen=1&t=71&art=2&playing=0"),
 ]
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()

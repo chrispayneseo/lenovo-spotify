@@ -115,6 +115,46 @@ final class Spotify {
         return r;
     }
 
+    /** The up-next list: Spotify's queue (what plays after the current song). Never null; empty when there is nothing queued. */
+    JSONArray queue() throws Exception {
+        Resp r = api("GET", "/me/player/queue", null);
+        if (r.code == 204 || r.body.length() == 0) return new JSONArray();
+        if (r.code != 200) throw new Exception("queue HTTP " + r.code);
+        return parseQueue(r.body);
+    }
+
+    /** Spotify queue response -> [{id,title,artist,album,artUrl}], at most 30 entries. Pure function (tested on a desktop JVM). */
+    static JSONArray parseQueue(String body) throws Exception {
+        JSONArray out = new JSONArray();
+        JSONArray q = new JSONObject(body).optJSONArray("queue");
+        if (q == null) return out;
+        for (int i = 0; i < q.length() && out.length() < 30; i++) {
+            JSONObject item = q.optJSONObject(i);
+            if (item == null) continue;
+            JSONObject album = item.optJSONObject("album"), show = item.optJSONObject("show");
+            String artists = "";
+            JSONArray ar = item.optJSONArray("artists");
+            if (ar != null) for (int k = 0; k < ar.length(); k++) { JSONObject a1 = ar.optJSONObject(k); if (a1 != null) artists += (artists.length() > 0 ? ", " : "") + a1.optString("name"); }
+            if (artists.length() == 0 && show != null) artists = show.optString("publisher");
+            JSONObject o = new JSONObject();
+            o.put("id", item.optString("id", item.optString("name")));
+            o.put("title", item.optString("name"));
+            o.put("artist", artists);
+            o.put("album", album != null ? album.optString("name") : (show != null ? show.optString("name") : ""));
+            JSONArray imgs = album != null ? album.optJSONArray("images") : (item.optJSONArray("images") != null ? item.optJSONArray("images") : (show != null ? show.optJSONArray("images") : null));
+            String best = null; int bestW = 0;                      // smallest picture that is at least 64 px wide (Spotify's 64 px one), else the largest
+            if (imgs != null) for (int k = 0; k < imgs.length(); k++) {
+                JSONObject im = imgs.optJSONObject(k); if (im == null) continue;
+                int w = im.optInt("width", 0);
+                boolean better = best == null || (bestW < 64 ? w > bestW : (w >= 64 && w < bestW));
+                if (better) { best = im.optString("url"); bestW = w; }
+            }
+            if (best != null) o.put("artUrl", best);
+            out.put(o);
+        }
+        return out;
+    }
+
     /** Snapshot of /me/player as the JSON the web UI expects, or null for "nothing playing". */
     JSONObject playerState() throws Exception {
         Resp r = api("GET", "/me/player?additional_types=episode", null);

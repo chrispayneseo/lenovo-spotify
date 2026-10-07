@@ -130,6 +130,36 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 #devbtn svg{width:22px;height:22px;fill:currentColor;margin-right:10px;flex:none}
 #devname{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #devbtn .chev{margin:0 0 0 8px;width:16px;height:16px}
+#devbtn.narrow{width:252px}
+#qbtn{display:none;position:absolute;left:264px;top:356px;width:60px;height:44px;border-radius:22px;border:0;background:var(--panel);color:var(--fg);align-items:center;justify-content:center;padding:0}
+#qbtn.on{display:flex}
+#qbtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* up next: see-through box at the bottom of the cover for the last 10 s of a song (remove the backdrop-filter lines if blur is too heavy for the clock) */
+#upnext{position:absolute;left:12px;right:12px;bottom:12px;height:86px;border-radius:12px;background:rgba(0,0,0,.5);color:#fff;display:flex;align-items:center;padding:0 16px;overflow:hidden;
+  opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s;pointer-events:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#upnext.on{opacity:1;transform:none}
+#upnext #unimg{position:static;width:54px;height:54px;border-radius:8px;margin-right:14px;flex:none;object-fit:cover;background:rgba(255,255,255,.12)}
+#upnext #unimg:not([src]){display:none}
+#upnext .unt{min-width:0;flex:1}
+#upnext .unl{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;opacity:.7}
+#untitle{font-size:23px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#unartist{font-size:16px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#unbar{position:absolute;left:0;right:0;bottom:0;height:4px}
+#unfill{display:block;height:100%;width:100%;background:rgba(255,255,255,.85);transition:width 1s linear}
+#qsheet{position:absolute;left:0;top:0;width:800px;height:480px;z-index:9;display:none;background:rgba(0,0,0,.55)}
+#qsheet.open{display:block}
+#qsheetbox{position:absolute;left:110px;top:50%;transform:translateY(-50%);width:580px;border-radius:18px;background:var(--bg);color:var(--fg);padding:18px 24px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#qhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+#qhead b{font-size:20px}#qhead span{font-size:14px;color:var(--muted)}
+#qlist,#qlist *{touch-action:pan-y}
+#qlist{max-height:286px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#qlist::-webkit-scrollbar{display:none}
+.qr{display:flex;align-items:center;height:52px;border-bottom:1px solid var(--line);font-size:19px}
+.qr:last-child{border-bottom:0}
+.qr .qt{width:40px;height:40px;border-radius:6px;margin-right:14px;flex:none;background:var(--panel);object-fit:cover}
+.qr .qn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qr .qn span{color:var(--muted)}
+.qr .qa{font-size:13px;color:var(--muted);margin-left:10px;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sheet{position:absolute;left:0;top:0;width:800px;height:480px;z-index:9;display:none;background:rgba(0,0,0,.55)}
 #sheet.open{display:block}
 #sheetbox{position:absolute;left:150px;top:50%;transform:translateY(-50%);width:500px;max-height:420px;border-radius:18px;background:var(--bg);color:var(--fg);padding:18px 22px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
@@ -185,7 +215,9 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   <!-- page 1: now playing -->
   <div class="page" id="p1">
     <div class="tbg"></div><div class="tbg"></div>
-    <div id="art"><img id="artimg" alt=""></div>
+    <div id="art"><img id="artimg" alt="">
+      <div id="upnext"><img id="unimg" alt=""><div class="unt"><div class="unl">Up next</div><div id="untitle"></div><div id="unartist"></div></div><div id="unbar"><i id="unfill"></i></div></div>
+    </div>
     <div id="np">
       <div id="title"></div><div id="artist"></div><div id="album"></div>
       <div id="prog" data-noswipe><div class="bar"><div class="fill" id="pfill"></div></div>
@@ -203,6 +235,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
       <div id="vnote"></div>
       <button id="devbtn" data-noswipe><svg viewBox="0 0 24 24"><path d="M4 6h16v10H4zM2 18h20v2H2z"/></svg><span id="devname"></span>
         <svg class="chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></button>
+      <button id="qbtn" data-noswipe aria-label="Up next"><svg viewBox="0 0 24 24"><path d="M4 7h12M4 12h12M4 17h8M19 14v6M16 17h6"/></svg></button>
     </div>
   </div>
   <!-- page 2: lyrics -->
@@ -226,8 +259,9 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
  <button id="micbtn" data-noswipe><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg></button>
  <div id="voice" data-noswipe><div class="dot"></div><div class="vs" id="vstate"></div><div class="vt" id="vtext"></div><div class="vh">tap anywhere to cancel</div></div>
  <pre id="logview" data-noswipe></pre><button id="logclose" data-noswipe>close</button><button id="logupd" data-noswipe>check update</button><button id="logmic" data-noswipe>mic test</button><button id="logloop" data-noswipe>record+play</button>
- <div id="dots"><i></i><i></i><i></i><i></i></div>
+ <div id="dots"></div>
  <div id="sheet" data-noswipe><div id="sheetbox"><h3>Play on</h3><div id="devlist"></div></div></div>
+ <div id="qsheet" data-noswipe><div id="qsheetbox"><div id="qhead"><b>Up next</b><span id="qcount"></span></div><div id="qlist"></div></div></div>
 </div>
 
 <script>
@@ -298,6 +332,20 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     trackIdx = (i + TRACKS.length) % TRACKS.length;
     var t = TRACKS[trackIdx];
     S.title = t.title; S.artist = t.artist; S.album = t.album; S.art = mockArt(t.c, trackIdx); if (!first) S.progress = 0;
+    S.id = 't' + trackIdx; mockQueue();
+  }
+  function mockThumb(c, seed) {
+    var cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    var g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 64, 64);
+    gr.addColorStop(0, c[0]); gr.addColorStop(.5, c[1]); gr.addColorStop(1, c[2]);
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    return cv.toDataURL('image/png');
+  }
+  function mockQueue() {            // preview only: the real queue comes from the shell (window.__queue)
+    var out = [];
+    for (var k = 1; k <= 7; k++) { var j = (trackIdx + k) % TRACKS.length, t = TRACKS[j]; if (j === trackIdx) continue; out.push({id: 't' + j + '_' + k, title: t.title, artist: t.artist, album: t.album, art: mockThumb(t.c, j)}); }
+    S.queue = out; S.queueFor = S.id;
+    if (Q.get('queue') === 'none') { S.queue = []; }
   }
 
   // ----- helpers -----
@@ -421,9 +469,9 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     var solid = hsl(p.h1, sa, L2), accent = p.grey ? '#fff' : hsl(p.h1, Math.max(.7, p.s1), night ? .62 : .7);
     var vars = {'--bg': solid, '--fg': '#fff', '--muted': 'rgba(255,255,255,.64)', '--line': 'rgba(255,255,255,.22)',
                 '--panel': 'rgba(255,255,255,.14)', '--accent': accent};
-    var els = [$('p1'), $('p2'), $('sheetbox')];
+    var els = [$('p1'), $('p2'), $('sheetbox'), $('qsheetbox')];
     for (var i = 0; i < els.length; i++) for (var k in vars) els[i].style.setProperty(k, vars[k]);
-    $('sheetbox').style.background = hsl(p.h1, sa, L2 + .02);
+    $('sheetbox').style.background = hsl(p.h1, sa, L2 + .02); $('qsheetbox').style.background = hsl(p.h1, sa, L2 + .02);
     fadeIdx = 1 - fadeIdx;
     var pages = [$('p1'), $('p2')];
     for (i = 0; i < 2; i++) {
@@ -467,6 +515,8 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     $('vnote').style.display = showNote ? 'block' : 'none';
     if (S.art !== shownArt) { shownArt = S.art; setArt(S.art); }
     renderLyrics();
+    renderUpNext();
+    updateLyricsPage();
   }
 
   // ----- lyrics -----
@@ -533,6 +583,48 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   $('devbtn').addEventListener('click', function () { if (NATIVE) Android.refreshDevices(); renderSheet(); $('sheet').className = 'open'; });
   $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) $('sheet').className = ''; });
 
+  // ----- up next: the box on the cover for the last 10 s, the queue button and the list -----
+  S.queue = S.queue || []; S.queueFor = S.queueFor || '';
+  var unKey = '';
+  function queueOk() { return !S.idle && S.queueFor === S.id && S.queue && S.queue.length > 0; }
+  function renderUpNext() {
+    var n = queueOk() ? S.queue[0] : null, rem = S.duration - S.progress;
+    var on = !!n && n.id !== S.id && S.duration > 12 && rem <= 10 && rem >= 0;
+    if (n && unKey !== n.id) {
+      unKey = n.id; $('untitle').textContent = n.title; $('unartist').textContent = n.artist;
+      var im = $('unimg'); if (n.art) im.src = n.art; else im.removeAttribute('src');
+    }
+    if (on) $('unfill').style.width = Math.max(0, Math.min(100, rem / 10 * 100)) + '%';
+    $('upnext').className = on ? 'on' : '';
+    var has = queueOk();
+    $('qbtn').className = has ? 'on' : '';
+    $('devbtn').className = has ? 'narrow' : '';
+  }
+  function renderQueue() {
+    var q = queueOk() ? S.queue : [], h = '';
+    for (var i = 0; i < q.length; i++) {
+      var t = q[i];
+      h += '<div class="qr">' + (t.art ? '<img class="qt" src="' + esc(t.art).replace(/"/g, '%22') + '" alt="">' : '<div class="qt"></div>') +
+        '<div class="qn">' + esc(t.title) + ' <span>· ' + esc(t.artist) + '</span></div><div class="qa">' + esc(t.album || '') + '</div></div>';
+    }
+    $('qlist').innerHTML = h;
+    $('qcount').textContent = q.length ? q.length + (q.length === 1 ? ' song' : ' songs') + (q.length > 5 ? ' · scroll for more' : '') : '';
+    if (!q.length) closeQueue();
+  }
+  function closeQueue() { $('qsheet').className = ''; }
+  $('qbtn').addEventListener('click', function () {
+    if (NATIVE && Android.refreshQueue) { try { Android.refreshQueue(); } catch (e) {} }
+    renderQueue(); if (queueOk()) { $('qlist').scrollTop = 0; $('qsheet').className = 'open'; }
+  });
+  $('qsheet').addEventListener('click', function (e) { if (e.target === $('qsheet')) closeQueue(); });
+  window.__queue = function (id, list) {
+    if (id !== S.id) return;
+    var q = [];
+    for (var i = 0; i < (list || []).length; i++) { var t = list[i]; q.push({id: t.id, title: t.title, artist: t.artist, album: t.album || '', art: t.artUrl || ''}); }
+    S.queue = q; S.queueFor = id; unKey = '';
+    renderUpNext(); if ($('qsheet').className === 'open') renderQueue();
+  };
+
   // ----- controls -----
   $('bplay').addEventListener('click', function () {
     S.playing = !S.playing; renderNow();
@@ -569,15 +661,38 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   var volHold = 0;       // ignore server volume for a moment after we set it, so the knob does not jump back
 
   // ----- pages + swipe -----
-  var page = 0, track = $('track'), dots = $('dots').children;
+  // Logical pages: 0 clock, 1 now playing, 2 lyrics (only while music plays), 3 weather. A hidden page leaves the track,
+  // so the slot (position among the visible pages) decides the offset and the number of dots.
+  var page = 0, track = $('track'), dotsEl = $('dots');
+  var lyricsShown = true, lastPlayingAt = Q.get('playing') === '0' ? 0 : Date.now(), LYRICS_GRACE_MS = 60000;
   var want = Q.get('page');
   if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'weather' || want === '3') page = 3;
+  function pageVisible(p) { return p !== 2 || lyricsShown; }
+  function slotOf(p) { var n = 0; for (var i = 0; i < p; i++) if (pageVisible(i)) n++; return n; }
+  function pageCount() { return lyricsShown ? 4 : 3; }
+  function stepPage(p, dir) { var q = p + dir; while (q >= 0 && q <= 3 && !pageVisible(q)) q += dir; return (q < 0 || q > 3) ? p : q; }
+  function buildDots() { var h = ''; for (var i = 0; i < pageCount(); i++) h += '<i></i>'; dotsEl.innerHTML = h; }
   function showPage(p, animate) {
-    page = Math.max(0, Math.min(3, p));
+    p = Math.max(0, Math.min(3, p));
+    if (!pageVisible(p)) p = 1;
+    page = p;
+    var slot = slotOf(page);
     track.style.transition = animate === false ? 'none' : '';
-    track.style.transform = 'translateX(' + (-page * 800) + 'px)';
-    for (var i = 0; i < 4; i++) dots[i].className = i === page ? 'on' : '';
+    track.style.transform = 'translateX(' + (-slot * 800) + 'px)';
+    var dots = dotsEl.children;
+    for (var i = 0; i < dots.length; i++) dots[i].className = i === slot ? 'on' : '';
     document.documentElement.style.setProperty('--dotc', (page === 1 || page === 2) ? '#fff' : '');
+  }
+  // The lyrics page exists while a song is playing, and for 1 minute after a pause. Nothing loaded: it goes at once.
+  function updateLyricsPage() {
+    if (S.playing) lastPlayingAt = Date.now();
+    var wantIt = !S.idle && (S.playing || Date.now() - lastPlayingAt < LYRICS_GRACE_MS);
+    if (wantIt === lyricsShown) return;
+    var wasOn = page === 2;
+    lyricsShown = wantIt;
+    $('p2').style.display = wantIt ? '' : 'none';
+    buildDots();
+    if (!wantIt && wasOn) showPage(1, true); else showPage(page, false);
   }
   var sx = null, sy = 0, st = 0, dragging = false, vp = $('viewport');
   vp.addEventListener('pointerdown', function (e) {
@@ -589,15 +704,15 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     var dx = e.clientX - sx;
     if (!dragging && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(e.clientY - sy)) dragging = true;
     if (dragging) {
-      var edge = ((page === 0 && dx > 0) || (page === 3 && dx < 0)) ? 0.3 : 1;
+      var slot = slotOf(page), edge = ((slot === 0 && dx > 0) || (slot === pageCount() - 1 && dx < 0)) ? 0.3 : 1;
       track.style.transition = 'none';
-      track.style.transform = 'translateX(' + (-page * 800 + dx * edge) + 'px)';
+      track.style.transform = 'translateX(' + (-slot * 800 + dx * edge) + 'px)';
     }
   });
   window.addEventListener('pointerup', function (e) {
     if (sx === null) return;
     var dx = e.clientX - sx, fast = Date.now() - st < 300 && Math.abs(dx) > 50;
-    if (dragging && (Math.abs(dx) > 160 || fast)) showPage(page + (dx < 0 ? 1 : -1)); else if (dragging) showPage(page);
+    if (dragging && (Math.abs(dx) > 160 || fast)) showPage(stepPage(page, dx < 0 ? 1 : -1)); else if (dragging) showPage(page);
     sx = null; dragging = false;
   });
 
@@ -660,6 +775,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   var lastActive = Date.now(), wasPlaying = false;
   window.__state = function (o) {
     var changed = (o.id || '') !== S.id;
+    if (changed) { S.queue = []; S.queueFor = ''; unKey = ''; closeQueue(); }
     if (o.idle) {
       S.idle = true; S.title = 'Nothing playing'; S.artist = 'Start music in Spotify'; S.album = ''; S.duration = 1; S.progress = 0;
       S.playing = false; S.id = ''; S.lyrics = [];
@@ -723,17 +839,19 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   var lastTouch = Date.now(), IDLE_BACK_MS = 60000;
   window.addEventListener('pointerdown', function () { lastTouch = Date.now(); }, true);
   setInterval(function () {      // nothing playing and no touch for a minute: back to the clock
-    if (NATIVE && !S.playing && page > 0 && Date.now() - lastTouch > IDLE_BACK_MS && $('sheet').className !== 'open') showPage(0);
+    if (NATIVE && !S.playing && page > 0 && Date.now() - lastTouch > IDLE_BACK_MS && $('sheet').className !== 'open' && $('qsheet').className !== 'open') showPage(0);
   }, 5000);
 
   // ----- run -----
   if (!NATIVE) loadTrack(trackIdx, true);
-  renderNow(); renderClock(false); renderWeather(); showPage(page, false);
+  buildDots(); renderNow(); renderClock(false); renderWeather(); showPage(page, false);
   if (Q.get('sheet') === '1') { renderSheet(); $('sheet').className = 'open'; }
+  if (Q.get('sheet') === 'queue') { renderQueue(); $('qsheet').className = 'open'; }
   if (!Q.get('frozen')) {
     setInterval(function () {
       if (S.playing && !seeking) { S.progress += 1; if (S.progress > S.duration) S.progress = 0; renderNow(); }
       renderClock(true);
+      updateLyricsPage();
     }, 1000);
   }
 })();
