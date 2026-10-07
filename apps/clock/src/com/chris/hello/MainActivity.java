@@ -73,6 +73,7 @@ public class MainActivity extends Activity {
     private Weather weather;
     private static volatile MainActivity live;
     private Voice voice;
+    private DellVoice dellVoice;
     private volatile String testNote = "";
     private volatile String micNote = "";
     private volatile java.util.concurrent.CountDownLatch permLatch;
@@ -103,6 +104,9 @@ public class MainActivity extends Activity {
         voice = new Voice(this, new Voice.Sink() { @Override public void state(String st, String text) {
             js("window.__voice&&window.__voice(" + JSONObject.quote(st) + "," + JSONObject.quote(text == null ? "" : text) + ")");
             if ("done".equals(st)) Log.i(TAG, "voice heard: " + text);
+        } });
+        dellVoice = new DellVoice(this, new Voice.Sink() { @Override public void state(String st, String text) {
+            js("window.__voice&&window.__voice(" + JSONObject.quote(st) + "," + JSONObject.quote(text == null ? "" : text) + ")");
         } });
         ui.postDelayed(new Runnable() { @Override public void run() {          // free the speech model's RAM when it has not been used for a while
             voice.releaseIfIdle(120000);
@@ -547,10 +551,11 @@ public class MainActivity extends Activity {
                 js("window.__voice&&window.__voice('error'," + JSONObject.quote("Allow the microphone on the pop-up, then tap the mic again") + ")");
                 return;
             }
-            voice.start();
+            dellVoice.start();
         }
-        @JavascriptInterface public void voiceCancel() { voice.cancel(); }
-        @JavascriptInterface public boolean voiceAvailable() { return Voice.libraryPresent(); }
+        @JavascriptInterface public void voiceSend(String text) { dellVoice.send(text == null ? "" : text); }
+        @JavascriptInterface public void voiceCancel() { dellVoice.cancel(); voice.cancel(); }
+        @JavascriptInterface public boolean voiceAvailable() { return true; }
         @JavascriptInterface public void micLoop() { runMicLoop(); }
         @JavascriptInterface public void beat() { lastBeat = System.currentTimeMillis(); }
         @JavascriptInterface public void seek(int ms) { command("seek", String.valueOf(Math.max(0, ms)), true); }

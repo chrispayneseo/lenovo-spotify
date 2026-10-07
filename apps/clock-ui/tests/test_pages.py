@@ -13,7 +13,7 @@ INIT = """
 window.__t = Date.now(); Date.now = () => window.__t;
 window.__calls = {rq: 0};
 window.Android = {isNative: true, tz: () => '', setNight(n){ (window.__nights = window.__nights || []).push(n); }, focusSave(j){ (window.__saved = window.__saved || []).push(j); }, focusLoad: () => window.__focusLoad || '', beat(){}, cmd(){}, seek(){}, volume(){}, transfer(){}, refreshDevices(){},
-  refreshQueue(){ window.__calls.rq++; }, voiceAvailable: () => false, weather: () => '', speakerLog: () => '', checkUpdate(){}, micTest(){}, micLoop(){}};
+  refreshQueue(){ window.__calls.rq++; }, voiceAvailable: () => true, voiceStart(){ (window.__v = window.__v || []).push('start'); }, voiceSend(t){ (window.__v = window.__v || []).push('send:' + t); }, voiceCancel(){ (window.__v = window.__v || []).push('cancel'); }, weather: () => '', speakerLog: () => '', checkUpdate(){}, micTest(){}, micLoop(){}};
 """
 Q = [{'id': 'n1', 'title': 'Midnight City', 'artist': 'M83', 'album': 'Hurry Up', 'artUrl': ''},
      {'id': 'n2', 'title': 'Fern', 'artist': 'Quiet Garden', 'album': 'Moss', 'artUrl': ''}]
@@ -259,6 +259,29 @@ with sync_playwright() as p:
     paused = "window.__focusLoad = JSON.stringify({state:'pause', total:1200, endAt:0, left:301, last:20, doneAt:0});"
     pg = fpage(pre=paused)
     check(pg.evaluate("document.getElementById('ftime').textContent") == '05:01' and pg.evaluate("document.getElementById('pf').className").endswith('st-pause'), "a paused timer is restored paused")
+    pg.close()
+    # voice to Alfred: mic -> listening -> thinking -> I heard (sends itself after 4 s) / cancel / sent / errors
+    pg = load(); cls = lambda i: pg.evaluate("document.getElementById('%s').className" % i); v = lambda: pg.evaluate("window.__v||[]")
+    txt = lambda i: pg.evaluate("document.getElementById('%s').textContent" % i)
+    check(pg.evaluate("getComputedStyle(document.getElementById('micbtn')).display") == 'flex', "mic button shows when the shell offers voice")
+    pg.click('#micbtn'); check(v() == ['start'] and 'open' in cls('voice'), "mic tap opens the overlay and starts listening")
+    pg.evaluate("window.__voice('listening','')"); check(txt('vstate') == 'listening', "listening state")
+    pg.evaluate("window.__voice('thinking','')"); check(txt('vstate') == 'thinking', "thinking state")
+    pg.evaluate("window.__voice('heard','buy milk tomorrow')")
+    check('confirm' in cls('voice') and txt('vtext') == 'buy milk tomorrow' and 'sending' in txt('vhint'), "I heard shows the text with the 4 s countdown")
+    pg.evaluate("window.__t += 3500"); pg.wait_for_timeout(3600); check(v() == ['start'], "nothing sent before 4 s")
+    pg.wait_for_timeout(700); check(v() == ['start', 'send:buy milk tomorrow'], "sent automatically after 4 s (got %s)" % v())
+    pg.evaluate("window.__voice('sent','')"); check('sent' in cls('voice') and txt('vstate') == 'sent to Alfred', "sent confirmation")
+    pg.wait_for_timeout(2700); check(cls('voice') == '', "overlay closes after the confirmation")
+    pg.close()
+    pg = load(); v = lambda: pg.evaluate("window.__v||[]")
+    pg.click('#micbtn'); pg.evaluate("window.__voice('heard','call the plumber')")
+    pg.click('#voice', position={'x': 100, 'y': 300}); pg.wait_for_timeout(4500)
+    check(v() == ['start', 'cancel'] and pg.evaluate("document.getElementById('voice').className") == '', "tap during the countdown cancels, nothing is sent")
+    pg.click('#micbtn'); pg.evaluate("window.__voice('heard','email Sam')"); pg.click('#vsend')
+    check(v()[-1] == 'send:email Sam', "Send now sends at once")
+    pg.evaluate("window.__voice('error','The Dell is not reachable')")
+    check(pg.evaluate("document.getElementById('vtext').textContent") == 'The Dell is not reachable', "error text is shown (Dell off)")
     pg.close()
     b.close()
 

@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""LAN-only voice service for the Clock Display (runs on the Dell).
+
+POST /transcribe  body = 16 kHz mono PCM16 WAV   -> {"text": "..."}   (audio is held in memory only, never written to disk)
+POST /send        body = {"text": "..."}          -> {"ok": true}      (text goes into Alfred's local inbox for triage + approval)
+GET  /health                                       -> {"ok": true, "model": "..."}
+
+Every request needs header  X-Token: <shared secret>.  Only private (RFC 1918 / loopback) peers are served.
+Config by environment:
+  CLOCK_VOICE_TOKEN   (required) shared secret, also set on the clock
+  CLOCK_VOICE_PORT    default 8765      CLOCK_VOICE_BIND  default 0.0.0.0
+  CLOCK_VOICE_MODEL   default base.en   (faster-whisper model name, e.g. tiny.en, base.en, small.en)
+  ALFRED_WHATSAPP_DB  Alfred's inbox sqlite file (default /inbox-data/whatsapp-inbox.sqlite3), see tools/voice/README.md
+"""
+import hmac, io, ipaddress, json, os, sqlite3, sys, threading, time, uuid, wave
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+MAX_AUDIO = 16000 * 2 * 30 + 4096        # 30 s of 16 kHz PCM16 plus header
+MAX_TEXT = 2000
+
+
+class Whisper:
+    """faster-whisper, loaded on first use. Replaced by a stub in the tests."""
+    def __init__(self, name):
+        self.name, self.model, self.lock = name, None, threading.Lock()
+
+    def transcribe(self, pcm: bytes) -> str:
+        import numpy as np
+        with self.lock:
+            if self.model is None:
+                from faster_whisper import WhisperModel
+                self.model = WhisperModel(self.name, device="cpu", compute_type="int8")
+            audio = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+            segs, _ = self.model.transcribe(audio, language="en", beam_size=1, vad_filter=True, condition_on_previous_text=False)
+            return " ".join(s.text.strip() for s in segs).strip()
+
+
+def private_peer(ip: str) -> bool:
+    try:
+        a = ipaddress.ip_address(ip)
+        return a.is_private or a.is_loopback
+    except ValueError:
+        return False
+
+
+def wav_pcm(body: bytes) -> bytes:
+    with wave.open(io.BytesIO(body)) as w:
+        if w.getnchannels() != 1 or w.getsampwidth() != 2 or w.getframerate() != 16000:
+            raise ValueError("need 16 kHz mono 16-bit WAV")
+        return w.readframes(w.getnframes())
+
+
+def file_to_inbox(db_path: str, text: str, now=None) -> str:
+    """Same row shape as Alfred's WhatsApp collector, so triage and approval work unchanged."""
+    now = now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    mid = "clock." + uuid.uuid4().hex
+    db = sqlite3.connect(db_path, timeout=10)
+    try:
+        db.execute("PRAGMA busy_timeout=10000")
+        db.execute("INSERT INTO whatsapp_inbox (id, body, sent_at, received_at) VALUES (?, ?, ?, ?)", (mid, "[from the clock] " + text, now, now))
+        db.commit()
+    finally:
+        db.close()
+    return mid
+
+
+def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=print):
+    class H(BaseHTTPRequestHandler):
+        server_version = "ClockVoice"
+        def log_message(self, *a): pass
+
+        def reply(self, code, obj):
+            b = json.dumps(obj).encode()
+            self.send_response(code); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+
+        def guard(self):
+            if not private_peer(self.client_address[0]): self.reply(403, {"error": "not on the home network"}); return False
+            if not hmac.compare_digest(self.headers.get("X-Token", ""), token): self.reply(401, {"error": "bad token"}); return False
+            return True
+
+        def body(self, limit):
+            n = int(self.headers.get("Content-Length", "0") or 0)
+            if n <= 0 or n > limit: self.reply(413, {"error": "bad size"}); return None
+            return self.rfile.read(n)
+
+        def do_GET(self):
+            if self.path == "/health" and self.guard(): self.reply(200, {"ok": True, "model": getattr(whisper, "name", "?")})
+            elif self.path != "/health": self.reply(404, {"error": "no"})
+
+        def do_POST(self):
+            if not self.guard(): return
+            try:
+                if self.path == "/transcribe":
+                    b = self.body(MAX_AUDIO)
+                    if b is None: return
+                    t0 = time.time(); text = whisper.transcribe(wav_pcm(b)); del b
+                    log("transcribed %d chars in %.1fs" % (len(text), time.time() - t0))     # the text itself is not logged
+                    self.reply(200, {"text": text})
+                elif self.path == "/send":
+                    b = self.body(8192)
+                    if b is None: return
+                    text = str(json.loads(b).get("text", "")).strip()[:MAX_TEXT]
+                    if not text: self.reply(400, {"error": "empty"}); return
+                    mid = file_to_inbox(db_path, text)
+                    log("filed " + mid)
+                    self.reply(200, {"ok": True})
+                else:
+                    self.reply(404, {"error": "no"})
+            except (ValueError, wave.Error, json.JSONDecodeError, EOFError) as e:
+                self.reply(400, {"error": "bad request: %s" % e})
+            except sqlite3.Error as e:
+                log("inbox error: %s" % e); self.reply(500, {"error": "Alfred inbox not writable"})
+            except Exception as e:
+                log("error: %r" % e); self.reply(500, {"error": "failed"})
+    return ThreadingHTTPServer((bind, port), H)
+
+
+def main():
+    token = os.environ.get("CLOCK_VOICE_TOKEN", "")
+    if len(token) < 16: sys.exit("set CLOCK_VOICE_TOKEN (16+ characters)")
+    srv = make_server(token, Whisper(os.environ.get("CLOCK_VOICE_MODEL", "base.en")),
+                      os.environ.get("ALFRED_WHATSAPP_DB", "/inbox-data/whatsapp-inbox.sqlite3"),
+                      os.environ.get("CLOCK_VOICE_BIND", "0.0.0.0"), int(os.environ.get("CLOCK_VOICE_PORT", "8765")))
+    print("clock voice service on port", srv.server_address[1], flush=True)
+    srv.serve_forever()
+
+
+if __name__ == "__main__":
+    main()
