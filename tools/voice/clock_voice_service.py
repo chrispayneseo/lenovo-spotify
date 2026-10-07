@@ -95,7 +95,9 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
             if self.path == "/health" and self.guard(): self.reply(200, {"ok": True, "model": getattr(whisper, "name", "?")})
             elif self.path == "/podcasts" and self.guard():
                 if pocketcasts is None or not pocketcasts.configured(): self.reply(404, {"error": "podcasts not set up"}); return
-                try: self.reply(200, pocketcasts.snapshot())
+                try:
+                    snap = pocketcasts.snapshot(); self.reply(200, snap)
+                    log("podcasts served to %s: %d in progress, %d up next%s" % (self.client_address[0], len(snap.get("inProgress", [])), len(snap.get("upNext", [])), " (stale: " + snap["error"] + ")" if snap.get("error") else ""))
                 except Exception as e: log("podcasts: %s" % e); self.reply(502, {"error": "Pocket Casts not reachable"})
             elif self.path not in ("/health", "/podcasts"): self.reply(404, {"error": "no"})
 
