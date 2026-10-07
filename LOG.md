@@ -858,3 +858,8 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - tools/voice/clock_voice_service.py: /transcribe (WAV in memory, faster-whisper, nothing on disk), /send, /health; X-Token secret, private peers only. tools/voice/test_service.py: 13 checks pass (token, bad/oversize audio, wrong format, row shape, no audio files left behind).
 - Clock: DellVoice.java (record 16 kHz with software gain, Endpointer.java ends after 1.2 s pause / 8 s no speech / 15 s max, raw-socket HTTP to a private IPv4 only so cleartext stays banned for the rest of the app), VoiceReceiver (adb sets url+token), UI states thinking/heard (4 s auto-send, Send now, tap cancels)/sending/sent. Vosk code kept for the wake word. Checks: test_pages.py all pass (voice flow added), VoiceTest.java 14 checks, NO_CONFIG build ok, manifest versionCode 31.
 - To publish: `bash tools/update/make_update.sh "voice to Alfred"` on the Dell, after the Dell service is running.
+
+## 2026-10-07 evening - voice confirmed on the real clock (v31), Send now removed (v32)
+- v31 published and installed; Dell service running under systemd (user unit clock-voice, env in ~/work/clock-voice/env, inbox file /opt/alfred-node/whatsapp-ingress/collector-data/whatsapp-inbox.sqlite3, clock at 192.168.0.15 pointed at http://192.168.0.161:8765 over ADB). Several phrases transcribed in 0.7-1.7 s (base.en) and filed to Alfred's inbox; Chris: words right at about 50 cm, 4 s review is fine.
+- Journal lines were missing under systemd (stdout buffering): service now flushes each log line (commit 609f441).
+- v32 (9.6.1-voice): the Send now button is removed (the 4 s countdown or tap-to-cancel only). test_pages.py all pass. To publish: `bash tools/update/make_update.sh "voice: no send now button"`.

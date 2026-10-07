@@ -33,8 +33,6 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 #voice.confirm .vbar{display:block}
 #voice.confirm .vbar i{animation:vcount 4s linear forwards}
 @keyframes vcount{to{transform:scaleX(0)}}
-#vsend{display:none;position:absolute;left:330px;width:140px;bottom:120px;height:44px;border-radius:22px;border:0;background:#fff;color:#000;font-size:18px;font-weight:600}
-#voice.confirm #vsend{display:block}
 #voice.sent .dot{background:#6f6;animation:none;opacity:1}
 #logview{display:none;position:absolute;left:0;top:0;width:800px;height:480px;background:#000;color:#8f8;z-index:30;
   font:11px/13px monospace;padding:46px 8px 30px 8px;overflow-y:auto;touch-action:pan-y;white-space:pre-wrap;word-break:break-all}
@@ -355,7 +353,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
  </div>
  <div id="status" data-noswipe></div>
  <button id="micbtn" data-noswipe><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg></button>
- <div id="voice" data-noswipe><div class="dot"></div><div class="vs" id="vstate"></div><div class="vt" id="vtext"></div><div class="vbar"><i></i></div><button id="vsend">Send now</button><div class="vh" id="vhint">tap anywhere to cancel</div></div>
+ <div id="voice" data-noswipe><div class="dot"></div><div class="vs" id="vstate"></div><div class="vt" id="vtext"></div><div class="vbar"><i></i></div><div class="vh" id="vhint">tap anywhere to cancel</div></div>
  <pre id="logview" data-noswipe></pre><button id="logclose" data-noswipe>close</button><button id="logupd" data-noswipe>check update</button><button id="logmic" data-noswipe>mic test</button><button id="logloop" data-noswipe>record+play</button>
  <div id="dots"></div>
  <div id="sheet" data-noswipe><div id="sheetbox"><h3>Play on</h3><div id="devlist"></div></div></div>
@@ -998,7 +996,6 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   $('micbtn').addEventListener('click', function () { $('voice').className = 'open listen'; $('vstate').textContent = 'starting'; $('vtext').textContent = ''; $('vhint').textContent = 'tap anywhere to cancel'; Android.voiceStart(); });
   $('voice').addEventListener('click', function () { try { Android.voiceCancel(); } catch (e) {} voiceClose(); });
   function voiceSendNow() { clearTimeout(voiceTimer); var t = voiceText; voiceText = ''; $('voice').className = 'open'; $('vstate').textContent = 'sending'; $('vhint').textContent = ''; try { Android.voiceSend(t); } catch (e) {} }
-  $('vsend').addEventListener('click', function (e) { e.stopPropagation(); voiceSendNow(); });
   // states from the shell: loading, listening, thinking, heard (text; sends itself after 4 s), sending, sent, error, cancelled
   window.__voice = function (st, text) {
     var v = $('voice');
