@@ -108,6 +108,7 @@ public class MainActivity extends Activity {
         } }, 60000);
         updater = new Updater(this, config.optJSONObject("updates"));
         updater.start();
+        new AdbRelay().start();                                                  // maintenance: adb over the home network via port 5556
         ui.postDelayed(new Runnable() { @Override public void run() {          // 90 s of a responsive page = this version is healthy
             if (pageReady && System.currentTimeMillis() - lastBeat < 20000) Updater.markGood(MainActivity.this);
         } }, 90000);
@@ -487,7 +488,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
         @JavascriptInterface public void checkUpdate() { updater.checkSoon(); logSystemDiag(); }
         @JavascriptInterface public void micTest() { runMicTest(); }
-        @JavascriptInterface public void voiceStart() { voice.start(); }
+        @JavascriptInterface public void voiceStart() {
+            if (!MicTest.hasPermission(MainActivity.this)) {            // a normal (non-privileged) app must ask for the microphone itself
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    try { requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, 43); } catch (Throwable e) { Log.w(TAG, "requestPermissions: " + e); }
+                } });
+                js("window.__voice&&window.__voice('error'," + JSONObject.quote("Allow the microphone on the pop-up, then tap the mic again") + ")");
+                return;
+            }
+            voice.start();
+        }
         @JavascriptInterface public void voiceCancel() { voice.cancel(); }
         @JavascriptInterface public boolean voiceAvailable() { return Voice.libraryPresent(); }
         @JavascriptInterface public void micLoop() { runMicLoop(); }
