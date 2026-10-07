@@ -314,7 +314,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   })();
   // Running inside the clock's shell app? It injects `Android` (see apps/clock/.../MainActivity.java).
   var NATIVE = (typeof Android !== 'undefined') && !!Android.isNative;
-  var NIGHT_FROM = 20, NIGHT_TO = 7;   // 20:00 - 07:00 uses the night theme
+  var NIGHT_FROM = 20, NIGHT_TO = 7;   // fallback when there is no sunrise and sunset: 20:00 - 07:00 uses the night theme
 
   // ----- state (mock data; the real Spotify layer will replace this) -----
   var PLAIN = (function () { var o = [], t = ['Waiting in a car', 'Waiting for a ride in the dark', 'The night city grows', 'Look and see the sign for the shadows', 'Waiting in a car', 'Waiting for a ride in the dark', 'Drinking in the lounge', 'Following the neon signs', 'Waiting for a roar', 'Looking at the mutating skyline', 'The city is my church and it wraps me in the sparkling twilight of a thousand windows']; for (var i = 0; i < t.length; i++) o.push([-1, t[i]]); return o; })();
@@ -411,7 +411,19 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     var p = overrideT.split(':'), d = new Date(2026, 9, 1, +p[0], +p[1], +(p[2] || 0));
     return live ? new Date(d.getTime() + (Date.now() - tStart)) : d;
   }
-  function isNight(d) { var h = d.getHours(); return h >= NIGHT_FROM || h < NIGHT_TO; }
+  // Night is from sunset to sunrise, using the times fetched with the weather (a day-old copy is fine, they move by a couple of minutes a day).
+  // Without recent sun times (no location yet, long offline) the fixed hours above apply.
+  function sunMinutes() {
+    if (typeof WX === 'undefined' || !WX || !WX.sun || !WX.sun.rise || !WX.sun.set || Date.now() - WX.at > 36 * 3600 * 1000) return null;
+    var r = WX.sun.rise.split(':'), t = WX.sun.set.split(':');
+    var rise = +r[0] * 60 + +r[1], set = +t[0] * 60 + +t[1];
+    return (isNaN(rise) || isNaN(set) || rise >= set) ? null : [rise, set];
+  }
+  function isNight(d) {
+    var sm = sunMinutes(), m = d.getHours() * 60 + d.getMinutes();
+    if (sm) return m >= sm[1] || m < sm[0];
+    var h = d.getHours(); return h >= NIGHT_FROM || h < NIGHT_TO;
+  }
   function applyTheme(d) {
     var want = Q.get('theme');
     var t = (want === 'day' || want === 'night') ? want : (isNight(d) ? 'night' : 'day');
@@ -856,7 +868,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     }
     $('wweek').innerHTML = html;
   }
-  window.__weather = function (o) { WX = o; renderWeather(); };
+  window.__weather = function (o) { WX = o; renderWeather(); renderClock(false); };      // new sun times: the day or night look may change at once
   (function () {      // initial data: the shell's cached copy, or sample data in a browser preview (?wx=none for the empty state)
     if (NATIVE) { try { var j = Android.weather(); if (j) WX = JSON.parse(j); } catch (e) {} return; }
     if (Q.get('wx') === 'none') return;

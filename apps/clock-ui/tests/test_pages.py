@@ -175,6 +175,27 @@ with sync_playwright() as p:
     pg.close(); pg = load("&page=clock&time=10:42:36&frozen=1&face=light&rain=soon")
     check(pg.evaluate("getComputedStyle(document.getElementById('lt')).top") == '56px', "light face numerals sit at top 56 px")
     pg.close()
+
+    # ---- night follows sunset and sunrise (sun times from the weather), else the fixed 20:00 - 07:00
+    def theme_at(hhmm, sun=None, age_h=0):
+        # no theme= in the query, so the clock decides; the fake clock is the page's own time override
+        pg = b.new_page(viewport={"width": 800, "height": 480}); pg.add_init_script(INIT)
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto("file://" + UI + "/index.html?page=clock&time=%s:00&frozen=1" % hhmm); pg.wait_for_timeout(300)
+        if sun:
+            pg.evaluate("o => window.__weather(o)", {'at': pg.evaluate("Date.now()") - int(age_h * 3600000), 'place': '', 't': 14, 'feels': 12, 'code': 2, 'day': True, 'wind': 5, 'dir': 'N',
+                                                      'days': [{'date': '2026-10-01', 'code': 2, 'hi': 17, 'lo': 9, 'rain': 0}], 'hours': [], 'sun': {'rise': sun[0], 'set': sun[1]}, 'rain': {'state': 'none'}})
+            pg.wait_for_timeout(100)
+        t = pg.evaluate("document.documentElement.getAttribute('data-theme')"); pg.close(); return t
+    SUN = ('06:58', '18:10')
+    check(theme_at('17:30', SUN) == 'day', "17:30, sunset 18:10: day")
+    check(theme_at('18:15', SUN) == 'night', "18:15, after sunset 18:10: night (the old fixed rule would still say day)")
+    check(theme_at('23:50', SUN) == 'night', "23:50: night")
+    check(theme_at('06:30', SUN) == 'night', "06:30, before sunrise 06:58: night")
+    check(theme_at('07:10', SUN) == 'day', "07:10, after sunrise: day (the old fixed rule would say day from 07:00 too)")
+    check(theme_at('16:20', ('07:45', '15:55')) == 'night', "winter: sunset 15:55, at 16:20 it is night")
+    check(theme_at('18:15') == 'day' and theme_at('20:30') == 'night' and theme_at('06:30') == 'night', "no sun times: the fixed hours apply (18:15 day, 20:30 night, 06:30 night)")
+    check(theme_at('18:15', SUN, age_h=40) == 'day', "sun times older than 36 hours are not trusted: fixed hours")
     b.close()
 
 check(not errs, "no page errors %s" % errs[:3])

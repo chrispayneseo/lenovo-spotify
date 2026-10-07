@@ -30,6 +30,7 @@ Last updated 2026-10-07. Phase history and gates are in CLAUDE.md (phases 1-5 ar
 - **Step 1 (lyrics rule + up next): v26, published and confirmed working on the clock (2026-10-07).**
 - **Step 2 (weather page + 7-day strip + rain alert): built as v27 (9.3.0-weather2) on 2026-10-07, not yet published.** Checked off the clock: parsing and rain logic (20 checks), page logic (38 checks), build, previews. Not yet checked: the live Open-Meteo request with the new parameters, and how the rain animation behaves on the clock's graphics.
 - **Step 2 is published and working? (confirm).** **Step 3 (faces): built as v28 (9.4.0-faces) on 2026-10-07, not yet published.** Light and Ring next to the flip clock, each with a day and a night version; long-press the clock to cycle; night colour white (default) or amber, set over adb for now. Checked off the clock: page tests (all passing), build, previews. Not yet checked: how the faces look on the real screen (Roboto Light, ring animation cost).
+- **Night at sunset (added 2026-10-07, v29):** the dark look, and the low night backlight, now start at sunset and end at sunrise instead of at a fixed 20:00 / 07:00, using the weather's sun times; fixed hours remain as the fallback. Open: in winter sunset is about 16:00, so the backlight drops that early; say if the backlight should wait until a fixed hour instead.
 - Next: step 4, the focus timer.
 
 ## Next version (decisions of 2026-10-07, updated)
