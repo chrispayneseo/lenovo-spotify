@@ -75,13 +75,43 @@ class PocketCasts:
             raise
         return self.snap
 
-    def _build(self):
-        shows = {}
+    def _shows(self, force=False):
+        """uuid -> show name for your subscriptions (a nicety: failures give an empty map). Cached for 30 minutes."""
+        if not force and getattr(self, "_shows_at", 0) and self.now() - self._shows_at < 1800:
+            return self._shows_map
+        m = {}
         try:
             for p in self._post("/user/podcast/list").get("podcasts", []):
-                shows[p.get("uuid")] = p.get("title", "")
+                m[p.get("uuid")] = p.get("title", "")
+            self._shows_map, self._shows_at = m, self.now()
         except Exception:
-            pass                                               # show names are a nicety
+            m = getattr(self, "_shows_map", {})
+        return m
+
+    def phone_head(self):
+        """The episode at the top of Up Next (the one loaded in a Pocket Casts app) with its saved position, or None. Two light calls."""
+        raw = self._post("/up_next/list").get("episodes", [])
+        if isinstance(raw, dict):
+            raw = [dict(v, uuid=k) for k, v in raw.items()]
+        if not raw:
+            return None
+        e = raw[0]
+        if not e.get("title"):
+            try:
+                e = dict(self._post("/user/episode", {"uuid": e.get("uuid")}), **{"uuid": e.get("uuid")})
+            except Exception:
+                return None
+        pu = e.get("podcast") or e.get("podcastUuid") or ""
+        pos = dur = 0
+        for x in self._post("/user/in_progress").get("episodes", []):
+            if x.get("uuid") == e.get("uuid"):
+                pos, dur = _num(x.get("playedUpTo")), _num(x.get("duration"))
+                break
+        return {"id": e.get("uuid", ""), "title": e.get("title", ""), "podcast": pu, "show": self._shows().get(pu, ""), "art": ART % pu if pu else "",
+                "pos": pos, "dur": dur}
+
+    def _build(self):
+        shows = self._shows(force=True)
         prog = []
         for e in self._post("/user/in_progress").get("episodes", []):
             if e.get("playingStatus") == 3:

@@ -228,6 +228,15 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 #qbtn{display:none;position:absolute;left:264px;top:356px;width:60px;height:44px;border-radius:22px;border:0;background:var(--panel);color:var(--fg);align-items:center;justify-content:center;padding:0}
 #qbtn.on{display:flex}
 #qbtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* a podcast playing in another Pocket Casts app (kind 'remote'): same page, podcast artwork, title + show + description instead of the controls */
+#desc{display:none}
+#np.remote #prog,#np.remote #ctrl,#np.remote #vol,#np.remote #vnote,#np.remote #devbtn,#np.remote #qbtn,#np.remote #album{display:none!important}
+#np.remote #title{font-size:27px;line-height:1.15;max-height:93px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+#np.remote{display:flex;flex-direction:column}
+#np.remote #desc{display:block;flex:1;min-height:0;margin-top:16px;overflow-y:auto;font-size:16px;line-height:22px;white-space:pre-line;opacity:.88;
+  -webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
+#desc,#desc *{touch-action:pan-y}
+#desc::-webkit-scrollbar{display:none}
 /* up next: see-through box at the bottom of the cover for the last 10 s of a song (remove the backdrop-filter lines if blur is too heavy for the clock) */
 #upnext{position:absolute;left:12px;right:12px;bottom:12px;height:86px;border-radius:12px;background:rgba(0,0,0,.5);color:#fff;display:flex;align-items:center;padding:0 16px;overflow:hidden;
   opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s;pointer-events:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -319,7 +328,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
       <div id="upnext"><img id="unimg" alt=""><div class="unt"><div class="unl">Up next</div><div id="untitle"></div><div id="unartist"></div></div><div id="unbar"><i id="unfill"></i></div></div>
     </div>
     <div id="np">
-      <div id="title"></div><div id="artist"></div><div id="album"></div>
+      <div id="title"></div><div id="artist"></div><div id="album"></div><div id="desc"></div>
       <div id="prog" data-noswipe><div class="bar"><div class="fill" id="pfill"></div></div>
         <div class="times"><span id="tcur">0:00</span><span id="tdur">0:00</span></div></div>
       <div id="ctrl" data-noswipe>
@@ -429,11 +438,6 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   if (NATIVE) {
     S.title = 'Nothing playing'; S.artist = 'Start music in Spotify'; S.album = ''; S.duration = 1; S.progress = 0;
     S.playing = false; S.idle = true; S.device = 'No device'; S.devices = []; S.lyrics = []; S.volume = 0; S.supportsVolume = false; S.id = '';
-  }
-  if (!NATIVE && Q.get('podplay')) {                              // desktop preview: ?podplay=1 shows a podcast episode on the Now playing page
-    S.kind = 'podcast'; S.id = 'pc:e1'; S.title = 'Did Andy Burnham just deliver one of the great political speeches?'; S.artist = 'The News Agents'; S.album = 'Podcast';
-    S.duration = 2255; S.progress = 1127; S.device = 'Smart Clock'; S.devices = []; S.lyrics = [];
-    S.queue = [{id: 'q1', title: 'WTF went on at RAF Fairford?', artist: 'The News Agents', album: '', art: ''}, {id: 'q2', title: 'Raphinha | The Phil Hay Years', artist: 'TSB+', album: '', art: ''}]; S.queueFor = S.id;
   }
   // mock tracks: the album art is drawn here so the real colour-extraction path is exercised.
   // The Spotify layer will instead set S.art to the album image URL (or a data: URL).
@@ -670,6 +674,9 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     $('vnote').textContent = showNote ? 'Volume can’t be set on this device' : '';
     $('vnote').style.display = showNote ? 'block' : 'none';
     if (S.art !== shownArt) { shownArt = S.art; setArt(S.art); }
+    $('np').className = S.kind === 'remote' ? 'remote' : '';
+    var dsc = S.desc || '';
+    if ($('desc').getAttribute('data-for') !== S.id + '|' + dsc.length) { $('desc').textContent = dsc; $('desc').scrollTop = 0; $('desc').setAttribute('data-for', S.id + '|' + dsc.length); }
     var pk = S.kind === 'podcast' ? 'pod' : 'std';
     if (pk !== shownKeys) {
       shownKeys = pk;
@@ -912,7 +919,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   // The lyrics page exists while a song is playing, and for 1 minute after a pause. Nothing loaded: it goes at once.
   function updateLyricsPage() {
     if (S.playing) lastPlayingAt = Date.now();
-    var wantIt = !S.idle && S.kind !== 'podcast' && (S.playing || Date.now() - lastPlayingAt < LYRICS_GRACE_MS);
+    var wantIt = !S.idle && !S.kind && (S.playing || Date.now() - lastPlayingAt < LYRICS_GRACE_MS);
     if (wantIt === lyricsShown) return;
     var wasOn = page === 2;
     lyricsShown = wantIt;
@@ -1050,6 +1057,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     var changed = (o.id || '') !== S.id;
     if (changed) { S.queue = []; S.queueFor = ''; unKey = ''; closeQueue(); }
     S.kind = o.idle ? '' : (o.kind || '');
+    S.desc = o.idle ? '' : (o.desc || '');
     if (o.idle) {
       S.idle = true; S.title = 'Nothing playing'; S.artist = 'Start music in Spotify'; S.album = ''; S.duration = 1; S.progress = 0;
       S.playing = false; S.id = ''; S.lyrics = [];
@@ -1214,6 +1222,16 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 
   // ----- run -----
   if (!NATIVE) loadTrack(trackIdx, true);
+  if (!NATIVE && Q.get('podplay')) {                              // desktop preview: ?podplay=1 shows a podcast episode on the Now playing page
+    S.kind = 'podcast'; S.id = 'pc:e1'; S.title = 'Did Andy Burnham just deliver one of the great political speeches?'; S.artist = 'The News Agents'; S.album = 'Podcast';
+    S.duration = 2255; S.progress = 1127; S.device = 'Smart Clock'; S.devices = []; S.lyrics = [];
+    S.queue = [{id: 'q1', title: 'WTF went on at RAF Fairford?', artist: 'The News Agents', album: '', art: ''}, {id: 'q2', title: 'Raphinha | The Phil Hay Years', artist: 'TSB+', album: '', art: ''}]; S.queueFor = S.id;
+  }
+  if (!NATIVE && Q.get('remote')) {                               // desktop preview: ?remote=1 shows a podcast playing in another Pocket Casts app
+    S.kind = 'remote'; S.id = 'pr:e1'; S.title = 'Did Andy Burnham just deliver one of the great political speeches?'; S.artist = 'The News Agents'; S.album = ''; S.device = 'Pocket Casts'; S.devices = []; S.lyrics = []; S.queue = [];
+    S.duration = 2255; S.progress = 1127; S.playing = true; S.supportsVolume = false;
+    S.desc = 'Andy Burnham made a speech this week that has set Westminster talking. Emily, Lewis and Jon dissect what he said, what he left out, and whether it changes the race.\n\nPlus: the polling that has Labour worried, and why the Greens are suddenly in the headlines.\n\nThe News Agents is a Global Player original. Get early access, bonus episodes and an ad-free listen with Global Player.\n\nEmail us: thenewsagents@global.com';
+  }
   if (NATIVE && Android.podcasts) { try { var pj = Android.podcasts(); if (pj) window.__podcasts(JSON.parse(pj)); } catch (e) {} }
   buildDots(); renderNow(); renderClock(false); renderWeather(); renderFocus(); showPage(page, false);
   if (Q.get('sheet') === '1') { renderSheet(); $('sheet').className = 'open'; }

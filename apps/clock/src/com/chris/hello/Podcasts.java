@@ -68,6 +68,14 @@ final class Podcasts {
         } catch (Exception e) { }
     }
 
+    /** What the Dell sees playing in another Pocket Casts app right now ({active:false} when nothing), or null when it cannot say (no podcasts set up, Dell off). */
+    JSONObject now() {
+        try {
+            byte[] r = DellVoice.request("GET", ctx, "/podcasts/now", "application/json", null, 15000);
+            return new JSONObject(new String(r, "UTF-8"));
+        } catch (Throwable e) { return null; }
+    }
+
     /** Fetches in the background (at most once every 30 s) and pushes the result to the page. */
     void refresh(final boolean force) {
         long now = System.currentTimeMillis();

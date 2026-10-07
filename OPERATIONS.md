@@ -79,6 +79,13 @@ Open-Meteo (no key). Refresh every 15 min (every 5 while rain is coming or falli
 - A paused episode is dropped after 30 minutes (its place is already saved). Volume is the player's own (the slider's last value is remembered), separate from Spotify's.
 - Tests: `tools/voice/test_pocketcasts.py` (29 checks), `test_pages.py` (podcast page, player screen and queue checks). The player itself (MediaPlayer, redirects, saving) can only be tested on the clock.
 
+## Podcast playing in another Pocket Casts app (v37, 2026-10-07)
+- When you play an episode in Pocket Casts on your phone, Mac or the web, the clock shows it by itself: the Now playing page with the **podcast artwork** (and its colours), the **episode title**, the **podcast name** and the **description** (show notes, scrollable by touch) where the controls would be. No buttons: it is a display. From the clock page it jumps to the page, like it does when Spotify starts.
+- How it knows (Pocket Casts does not announce playback): the Dell polls Pocket Casts (the top of your Up Next = the episode loaded in an app, and its saved position) and calls it "playing" when the top changes or the saved position moves. It stays on screen for 5 minutes after the last sign of life, then goes. So: it can show up to a minute late (idle polling every 60 s, every 15 s once active), it cannot tell paused from playing exactly (a paused episode disappears after the 5 minute hold), and it follows however often your app saves its position. Tuning knobs (Dell env file): `POCKETCASTS_POLL_IDLE` (60), `POCKETCASTS_POLL_ACTIVE` (15), `POCKETCASTS_HOLD` (300), `POCKETCASTS_WATCH=0` to turn it off.
+- Music on the clock, or an episode playing on the clock itself, always wins over this display; an episode you start from the clock is not mirrored back.
+- To see what the Dell decided: `journalctl --user -u clock-voice -f` shows `phone: playing '...' (top of Up Next changed)`, `phone: still listening (position moved +NN s)` and `phone: quiet for 300 s, hiding`. That log is how to tune the hold time. Description text comes from Pocket Casts' public show-notes service.
+- Load on Pocket Casts: 2 small calls per poll, about 2,900 a day when idle. Raise `POCKETCASTS_POLL_IDLE` if you want it gentler.
+
 ## If it ever sticks on the logo again
 1. Pull the power; do not retry. 2. Read /data over BootROM (`mtk r userdata …`, ~25 min), replay the journal on a copy (`e2fsck -fp`), mount read-only, look at system/dropbox, tombstones and `du -xsh data/*`. 3. Restores: see RESTORE.md.
 

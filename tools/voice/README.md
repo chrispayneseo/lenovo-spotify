@@ -30,3 +30,6 @@ Tests: `python3 tools/voice/test_pocketcasts.py`.
 
 ### Playing podcasts on the clock (v36)
 The same Pocket Casts login also lets the clock save where you are: it sends the playback position every 15 s (and when you pause), and "played" when an episode ends, to `POST /podcasts/progress` and `/podcasts/done` on this service, which pass them to Pocket Casts the way the phone app does. The clock gets an episode's audio address from `/podcasts` (or `GET /podcasts/url?uuid=`). To make the whole thing read-only again add `POCKETCASTS_WRITE=0` to the env file and restart; the clock then still plays but nothing is saved to Pocket Casts.
+
+### Podcast playing in another app (v37)
+The service also watches for a podcast playing in another Pocket Casts app and serves it at `GET /podcasts/now` for the clock to display (artwork, title, show, description). See OPERATIONS.md ("Podcast playing in another Pocket Casts app"). Optional env: `POCKETCASTS_WATCH=0` (off), `POCKETCASTS_POLL_IDLE=60`, `POCKETCASTS_POLL_ACTIVE=15`, `POCKETCASTS_HOLD=300` (seconds). Tests: `python3 tools/voice/test_phonewatch.py`. Watch it work: `journalctl --user -u clock-voice -f`.
