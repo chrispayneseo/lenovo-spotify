@@ -66,6 +66,8 @@ check("endpoint needs the token", get(p, "/podcasts", tok="x")[0] == 401)
 check("404 when not configured", get(serve(pc.PocketCasts("", "")), "/podcasts")[0] == 404 and get(serve(None), "/podcasts")[0] == 404)
 bad = pc.PocketCasts("a@b.c", "pw", http=lambda *a: (500, None))
 check("502 when Pocket Casts is down and nothing cached", get(serve(bad), "/podcasts")[0] == 502)
+n0 = len(calls); get(p, "/podcasts"); cached_calls = len(calls) - n0; get(p, "/podcasts?fresh=1")
+check("?fresh=1 skips the cache, a plain request does not", cached_calls == 0 and len(calls) - n0 > 0 and get(p, "/podcasts?fresh=1")[0] == 200)
 check("health still works", get(p, "/health")[0] == 200)
 # ---- player support: stream url, saving position, marking played ----
 U1, U2 = "0123abcd-1111-2222-3333-444455556666", "89ab0000-1111-2222-3333-444455556666"

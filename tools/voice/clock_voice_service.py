@@ -103,13 +103,14 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
                     self.reply(200, pocketcasts.episode_url(q.get("uuid", "")))
                 except ValueError as e: self.reply(400, {"error": str(e)})
                 except Exception as e: log("podcasts url: %s" % e); self.reply(502, {"error": "Pocket Casts not reachable"})
-            elif self.path == "/podcasts" and self.guard():
+            elif self.path.split("?")[0] == "/podcasts" and self.guard():
                 if pocketcasts is None or not pocketcasts.configured(): self.reply(404, {"error": "podcasts not set up"}); return
                 try:
+                    if "fresh=1" in self.path: pocketcasts.snap_at = 0          # ?fresh=1 skips the 90 s cache (for measuring)
                     snap = pocketcasts.snapshot(); self.reply(200, snap)
                     log("podcasts served to %s: %d in progress, %d up next%s" % (self.client_address[0], len(snap.get("inProgress", [])), len(snap.get("upNext", [])), " (stale: " + snap["error"] + ")" if snap.get("error") else ""))
                 except Exception as e: log("podcasts: %s" % e); self.reply(502, {"error": "Pocket Casts not reachable"})
-            elif self.path not in ("/health", "/podcasts") and not self.path.startswith("/podcasts/url?"): self.reply(404, {"error": "no"})
+            elif self.path not in ("/health",) and self.path.split("?")[0] != "/podcasts" and not self.path.startswith("/podcasts/url?"): self.reply(404, {"error": "no"})
 
         def do_POST(self):
             if not self.guard(): return
