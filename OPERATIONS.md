@@ -64,14 +64,12 @@ Open-Meteo (no key). Refresh every 15 min (every 5 while rain is coming or falli
 - Things to watch in the first week: false triggers (TV, music, talk), missed triggers at 2-3 m, the cpu line (a loud room keeps the recogniser busy), clock temperature, RAM (the model stays loaded while it is on). If anything is bad: turn it off, the mic button still works.
 - Tests: `apps/clock/tests/WakeLogicTest.java` (verdict rules), `test_pages.py` (long-press, dot). The Vosk loop itself can only be tested on the clock.
 
-## Podcasts page (v35, 2026-10-07)
-- A read-only page of your Pocket Casts lists: "Continue listening" (up to 4 episodes with progress and time left) and "Up next" (up to 4). Cover art comes from Pocket Casts' picture server; a letter tile shows if it cannot load. View-only: from v36 a tap plays the episode (see Podcast player).
-- It sits between Now playing/Lyrics and the Focus timer and only exists once the Dell serves lists. The Dell (not the clock) holds the Pocket Casts login: see "Podcasts page" in tools/voice/README.md. Pocket Casts has no official API, so this uses the unofficial endpoints and can stop working if they change; if that happens the page keeps the last lists with a "not reachable" note, and disappears if the Dell says it is not set up.
-- The clock asks the Dell when the page is opened and every 5 minutes; the Dell caches for 90 seconds. The last lists are kept on the clock. Status line: `PODCASTS ...` in the log view / :5557.
-- Tests: `tools/voice/test_pocketcasts.py` (15), `test_pages.py` (podcasts checks).
+## Podcasts list page (v35): removed in v38
+- The page that listed your Pocket Casts lists was taken out in v38 at Chris's request (he starts podcasts in the Pocket Casts app, and the clock shows them by itself, see below). The Dell still serves the lists (`/podcasts`) and nothing on the clock reads them any more.
 
-## Podcast player (v36, 2026-10-07): episodes play on the clock like Spotify does
-- Tap an episode on the Podcasts page (Continue listening or Up next) or in the queue sheet: it plays on the clock's own speaker and opens the normal Now playing page: cover colours, title and show, progress bar you can drag, volume slider, play/pause, the Up next box in the last 10 seconds and the queue button (Pocket Casts' Up Next; tap an episode there to play it).
+## Podcast player on the clock (v36): built, but with no way to start it since v38
+- **Parked (v38):** the only way to start an episode from the clock was the Podcasts list page, which is gone, so this player cannot be started now. Its code (PodcastPlayer, the Dell write endpoints, back 15 / forward 30 icons) is kept in case a way to start it is wanted again. What follows describes how it works.
+- Tapping an episode in the old list or in the queue sheet played it: it plays on the clock's own speaker and opens the normal Now playing page: cover colours, title and show, progress bar you can drag, volume slider, play/pause, the Up next box in the last 10 seconds and the queue button (Pocket Casts' Up Next; tap an episode there to play it).
 - Different from music, on purpose: the two skip buttons show **back 15 s** and **forward 30 s** (podcast habit) instead of previous/next song; there is no lyrics page; the device button is just a label ("Smart Clock"). When an episode ends the next one in Up Next starts by itself.
 - Spotify and podcasts never play together: starting an episode pauses Spotify; Spotify starting stops the episode and keeps its place.
 - Pocket Casts is updated while you listen (through the Dell, the same login): the position every 15 s and when you pause, "played" and removal from Up Next when an episode finishes. Your phone carries on from the same place. `POCKETCASTS_WRITE=0` in the Dell env file switches this off (the clock then plays but saves nothing).
@@ -85,6 +83,12 @@ Open-Meteo (no key). Refresh every 15 min (every 5 while rain is coming or falli
 - Music on the clock, or an episode playing on the clock itself, always wins over this display; an episode you start from the clock is not mirrored back.
 - To see what the Dell decided: `journalctl --user -u clock-voice -f` shows `phone: playing '...' (top of Up Next changed)`, `phone: still listening (position moved +NN s)` and `phone: quiet for 300 s, hiding`. That log is how to tune the hold time. Description text comes from Pocket Casts' public show-notes service.
 - Load on Pocket Casts: 2 small calls per poll, about 2,900 a day when idle. Raise `POCKETCASTS_POLL_IDLE` if you want it gentler.
+
+## Player pages only while something plays (v38, 2026-10-07)
+- The **Now playing** page (shared by Spotify, a podcast playing in another Pocket Casts app, and the parked clock player) and the **lyrics** page now exist only while something plays. Paused: both stay for 1 minute, then go (if you are looking at one it moves to the clock page; open sheets close). Nothing loaded: they are not there at all.
+- Idle the swipe order is Clock, Focus, Weather (3 dots). Something starts: the pages appear after the clock; from the clock page the display jumps to Now playing by itself, from Focus or Weather it stays where you are.
+- Lost with it: opening Now playing while idle to pick a device and start Spotify on the clock. Start Spotify from your phone or Mac, where the clock shows as a device ("Smart Clock"); the device list still works while music plays.
+- Tests: `test_pages.py` (idle 3 dots, pages appear and go, 61 s grace, jump rules).
 
 ## If it ever sticks on the logo again
 1. Pull the power; do not retry. 2. Read /data over BootROM (`mtk r userdata …`, ~25 min), replay the journal on a copy (`e2fsck -fp`), mount read-only, look at system/dropbox, tombstones and `du -xsh data/*`. 3. Restores: see RESTORE.md.

@@ -121,7 +121,6 @@ public class MainActivity extends Activity {
         dellVoice.wake = wake;
         wake.startIfEnabled();
         podcasts = new Podcasts(this, new Podcasts.Sink() { @Override public void push(String json) { js("window.__podcasts&&window.__podcasts(" + json + ")"); } });
-        ui.postDelayed(new Runnable() { @Override public void run() { podcasts.refresh(false); ui.postDelayed(this, 300000); } }, 25000);       // and every 5 minutes
         podPlayer = new PodcastPlayer(this, podcasts, new PodcastPlayer.Host() {
             @Override public void js(String script) { MainActivity.this.js(script); }
             @Override public void spotifyPause() { if (playing) command("pause", null, true); }

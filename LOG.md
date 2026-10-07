@@ -897,3 +897,9 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Not tested against the real service: sandbox cannot reach Pocket Casts. Unknown until real use: how often the phone app syncs its position (decides how well 'playing' versus 'paused' can be told) and whether 680 px covers exist at static.pocketcasts.com (falls back to 280 px).
 - Checks (here): test_phonewatch.py 24, test_pocketcasts.py 30, test_service.py 13, test_pages.py all pass (remote screen checks added), build ok (versionCode 37).
 - To publish: pull + restart clock-voice on the Dell, then `bash tools/update/make_update.sh "podcast from phone on the clock"`.
+
+## 2026-10-07 night - player pages only while something plays (v38)
+- Scoped with Chris (answers: remove the Podcasts list page; a paused player holds for a minute). Built: pageVisible/updatePages (replaces updateLyricsPage) so the Now playing page (p1) and lyrics page (p2) are in the track only while something plays or within the 1 minute hold; hidden pages fall back to the clock page, sheets close; __state shows the pages before the auto-jump from the clock page. Podcasts list page, its JS/CSS/previews and tests removed; page numbering back to 0 clock, 1 now, 2 lyrics, 3 focus, 4 weather; the 5-minute list refresh in the shell removed.
+- Consequence flagged to Chris: the clock-side podcast player (v36) has no way to start now (it was started from the list page); code kept, parked. Also lost: opening Now playing while idle to pick a device and start Spotify on the clock.
+- Checks (here): test_pages.py 125 checks all pass (idle 3 dots, appear/go, grace, jump rules, remote podcast screen), Dell suites unchanged, build ok (versionCode 38).
+- To publish: `bash tools/update/make_update.sh "player pages only while playing"`.
