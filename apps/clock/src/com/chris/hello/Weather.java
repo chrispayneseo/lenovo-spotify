@@ -23,11 +23,11 @@ import java.util.Locale;
  * Location: SharedPreferences "weather" (lat, lon, name), set from a shell with
  *   adb shell am broadcast -n com.chris.hello/.WeatherReceiver --es lat 50.99 --es lon -1.50 --es name Home
  * (the receiver needs the DUMP permission, which only the shell holds), or "weather":{lat,lon,name} in config.json as a fallback.
- * Refresh every 15 minutes, retry after 2 minutes on a failure. The page hides the weather when the data is older than 3 hours.
+ * Refresh every 15 minutes (every 5 while rain is coming or falling), retry after 2 minutes on a failure. The page hides the weather when the data is older than 3 hours.
  */
 final class Weather {
     private static final String TAG = "ClockWeather";
-    private static final long EVERY_MS = 15 * 60 * 1000L, RETRY_MS = 2 * 60 * 1000L;
+    private static final long EVERY_MS = 15 * 60 * 1000L, RETRY_MS = 2 * 60 * 1000L, RAIN_EVERY_MS = 5 * 60 * 1000L;
     private static volatile Weather current;
 
     interface Sink { void data(String json); }
@@ -88,6 +88,7 @@ final class Weather {
                 else {
                     String json = parse(get(url(lat, lon)), name, System.currentTimeMillis());
                     cached = json;
+                    if (!"none".equals(new JSONObject(json).getJSONObject("rain").optString("state", "none"))) next = RAIN_EVERY_MS;
                     try { FileOutputStream o = new FileOutputStream(cacheFile); o.write(json.getBytes("UTF-8")); o.close(); } catch (Exception e) { Log.w(TAG, "cache write: " + e); }
                     status = "ok " + name;
                     sink.data(json);
@@ -104,9 +105,10 @@ final class Weather {
     static String url(String lat, String lon) {
         return "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
                 + "&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m"
-                + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
-                + "&hourly=precipitation_probability"
-                + "&temperature_unit=celsius&wind_speed_unit=mph&timezone=auto&forecast_days=6";
+                + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"
+                + "&hourly=temperature_2m,precipitation_probability,precipitation"
+                + "&minutely_15=precipitation&forecast_minutely_15=24"
+                + "&temperature_unit=celsius&wind_speed_unit=mph&timezone=auto&forecast_days=8";
     }
 
     private static String get(String u) throws Exception {
@@ -134,7 +136,8 @@ final class Weather {
         o.put("place", place == null ? "" : place);
         o.put("t", cur.getDouble("temperature_2m"));
         o.put("feels", cur.optDouble("apparent_temperature", cur.getDouble("temperature_2m")));
-        o.put("code", cur.getInt("weather_code"));
+        int code = cur.getInt("weather_code");
+        o.put("code", code);
         o.put("day", cur.optInt("is_day", 1) == 1);
         o.put("wind", Math.round(cur.optDouble("wind_speed_10m", 0)));
         o.put("dir", COMPASS[(int) (Math.round(cur.optDouble("wind_direction_10m", 0) / 45.0) % 8 + 8) % 8]);
@@ -150,21 +153,89 @@ final class Weather {
             days.put(d);
         }
         o.put("days", days);
-        // first hour in the next 12 with a rain chance of 50% or more ("rain at 4 pm"); skipped when it is already raining
-        o.put("rainAt", "");
-        JSONObject hourly = r.optJSONObject("hourly");
+        JSONArray sr = daily.optJSONArray("sunrise"), ss = daily.optJSONArray("sunset");
+        if (sr != null && ss != null && sr.length() > 0 && ss.length() > 0 && sr.optString(0).length() >= 16 && ss.optString(0).length() >= 16)
+            o.put("sun", new JSONObject().put("rise", sr.getString(0).substring(11, 16)).put("set", ss.getString(0).substring(11, 16)));
+
+        // next 12 whole hours after the current one: hour of day, temperature, rain chance
         String ct = cur.optString("time", "");
-        if (hourly != null && ct.length() >= 13 && !isWet(cur.getInt("weather_code"))) {
-            JSONArray ht = hourly.getJSONArray("time"), hp = hourly.getJSONArray("precipitation_probability");
-            for (int i = 0; i < ht.length(); i++) {
-                String t = ht.getString(i);
-                if (t.compareTo(ct.substring(0, 13)) <= 0) continue;              // only hours after the current one
-                if (i >= ht.length() || hp.isNull(i)) continue;
-                if (hoursBetween(ct, t) > 12) break;
-                if (hp.getInt(i) >= 50) { o.put("rainAt", hourLabel(Integer.parseInt(t.substring(11, 13)))); break; }
+        JSONObject hourly = r.optJSONObject("hourly");
+        JSONArray hours = new JSONArray();
+        JSONArray ht = null, htemp = null, hprob = null, hmm = null;
+        if (hourly != null && ct.length() >= 16) {
+            ht = hourly.optJSONArray("time"); htemp = hourly.optJSONArray("temperature_2m");
+            hprob = hourly.optJSONArray("precipitation_probability"); hmm = hourly.optJSONArray("precipitation");
+            long hourStart = isoMinutes(ct) / 60 * 60;
+            for (int i = 0; ht != null && i < ht.length() && hours.length() < 12; i++) {
+                if (isoMinutes(ht.getString(i)) <= hourStart || htemp == null || htemp.isNull(i)) continue;
+                hours.put(new JSONObject().put("h", Integer.parseInt(ht.getString(i).substring(11, 13))).put("t", htemp.getDouble(i))
+                        .put("p", hprob == null || hprob.isNull(i) ? 0 : hprob.getInt(i)));
             }
         }
+        o.put("hours", hours);
+        o.put("rain", rain(r, cur, code, ct, ht, hprob, hmm));
         return o.toString();
+    }
+
+    /** Is rain close? {state: none | soon | now, startMin, word, peakAt, peakP, endsAt}. See the rules in the scope page. */
+    private static JSONObject rain(JSONObject r, JSONObject cur, int code, String ct, JSONArray ht, JSONArray hprob, JSONArray hmm) throws Exception {
+        JSONObject none = new JSONObject().put("state", "none");
+        if (ct.length() < 16) return none;
+        final double WET = 0.1;                                                    // mm in 15 minutes, about 0.4 mm an hour
+        long now = isoMinutes(ct);
+        // 15-minute rain amounts: Open-Meteo's own series, else one made from the hourly amounts
+        java.util.ArrayList<long[]> times = new java.util.ArrayList<long[]>();    // {minutes}
+        java.util.ArrayList<Double> mm = new java.util.ArrayList<Double>();
+        JSONObject m15 = r.optJSONObject("minutely_15");
+        JSONArray mt = m15 == null ? null : m15.optJSONArray("time"), mp = m15 == null ? null : m15.optJSONArray("precipitation");
+        if (mt != null && mp != null && mt.length() > 0) {
+            for (int i = 0; i < mt.length(); i++) { times.add(new long[]{isoMinutes(mt.getString(i))}); mm.add(mp.isNull(i) ? 0.0 : mp.getDouble(i)); }
+        } else if (ht != null && hmm != null) {
+            for (int i = 0; i < ht.length(); i++) {
+                double perHour = hmm.isNull(i) ? 0.0 : hmm.getDouble(i);
+                for (int k = 0; k < 4; k++) { times.add(new long[]{isoMinutes(ht.getString(i)) + 15 * k}); mm.add(perHour / 4); }
+            }
+        }
+        int idxNow = -1;
+        for (int i = 0; i < times.size(); i++) if (times.get(i)[0] <= now) idxNow = i;
+        boolean wetNow = isWet(code) || (idxNow >= 0 && mm.get(idxNow) >= WET);
+        JSONObject out = new JSONObject();
+        if (wetNow) {
+            out.put("state", "now");
+            String ends = "";
+            for (int j = idxNow + 1; j < times.size(); j++) {
+                boolean dry = mm.get(j) < WET && (j + 1 >= times.size() || mm.get(j + 1) < WET);
+                if (dry) { ends = hourLabel((int) ((times.get(j)[0] + 30) / 60 % 24)); break; }
+            }
+            out.put("endsAt", ends);
+        } else {
+            for (int j = idxNow + 1; j < times.size() && times.get(j)[0] - now <= 60; j++) {
+                if (mm.get(j) < WET) continue;
+                if (probAt(ht, hprob, times.get(j)[0]) >= 50) { out.put("state", "soon"); out.put("startMin", times.get(j)[0] - now); }
+                break;                                                              // only the first wet quarter-hour decides
+            }
+            if (!out.has("state")) return none;
+        }
+        // heaviest hour from now to 12 hours ahead: Heavy >= 2.5 mm/h, Moderate >= 0.5, else Light
+        double best = 0; long bestAt = -1;
+        for (int i = 0; ht != null && hmm != null && i < ht.length(); i++) {
+            long t = isoMinutes(ht.getString(i));
+            if (t < now / 60 * 60 || t > now + 12 * 60 || hmm.isNull(i)) continue;
+            if (hmm.getDouble(i) > best) { best = hmm.getDouble(i); bestAt = t; }
+        }
+        if (bestAt >= 0 && best >= WET) {
+            out.put("word", best >= 2.5 ? "Heavy" : best >= 0.5 ? "Moderate" : "Light");
+            out.put("peakAt", hourLabel((int) (bestAt / 60 % 24)));
+            out.put("peakP", probAt(ht, hprob, bestAt));
+        }
+        return out;
+    }
+
+    /** Rain chance (%) of the hour that contains the given minute, 0 when unknown. */
+    private static int probAt(JSONArray ht, JSONArray hprob, long minute) throws Exception {
+        if (ht == null || hprob == null) return 0;
+        for (int i = 0; i < ht.length(); i++) if (isoMinutes(ht.getString(i)) / 60 == minute / 60) return hprob.isNull(i) ? 0 : hprob.getInt(i);
+        return 0;
     }
 
     static boolean isWet(int code) { return (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95; }
@@ -173,11 +244,13 @@ final class Weather {
         return String.format(Locale.UK, "%d %s", h % 12 == 0 ? 12 : h % 12, h < 12 ? "am" : "pm");
     }
 
-    /** Whole hours from "YYYY-MM-DDTHH:MM" a to b, which may fall on the next day. */
-    static int hoursBetween(String a, String b) {
-        int da = Integer.parseInt(a.substring(8, 10)), db = Integer.parseInt(b.substring(8, 10));
-        int ha = Integer.parseInt(a.substring(11, 13)), hb = Integer.parseInt(b.substring(11, 13));
-        int dd = db - da; if (dd < 0) dd = 1;                                   // month rollover: b is on the following day
-        return dd * 24 + hb - ha;
+    /** "YYYY-MM-DDTHH:MM" (local time, as Open-Meteo gives it) -> minutes on a continuous scale, so differences work across midnight and months. */
+    static long isoMinutes(String s) {
+        int y = Integer.parseInt(s.substring(0, 4)), m = Integer.parseInt(s.substring(5, 7)), d = Integer.parseInt(s.substring(8, 10));
+        int h = Integer.parseInt(s.substring(11, 13)), mi = s.length() >= 16 ? Integer.parseInt(s.substring(14, 16)) : 0;
+        y -= m <= 2 ? 1 : 0;
+        long era = (y >= 0 ? y : y - 399) / 400, yoe = y - era * 400;
+        long doy = (153L * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1, doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+        return (era * 146097 + doe - 719468) * 1440L + h * 60L + mi;
     }
 }

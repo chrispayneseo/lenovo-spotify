@@ -112,6 +112,38 @@ with sync_playwright() as p:
     pg.evaluate("window.__state({idle:true})"); pg.wait_for_timeout(700)
     check(tr(pg) == 'translateX(-800px)', "music stops while on lyrics: moved to Now playing (got %s)" % tr(pg))
     pg.close()
+    # ---- weather: strip, rain alert (counts down, goes stale), page contents
+    pg = load("&page=clock"); state = helpers(pg)
+    def weather(rain, age_min=0, code=2):
+        days = [{'date': '2026-10-%02d' % (1 + i), 'code': 2, 'hi': 17.0 - i, 'lo': 9.0, 'rain': 20} for i in range(8)]
+        hours = [{'h': (11 + i) % 24, 't': 14.0 + i * 0.1, 'p': 10 * i} for i in range(12)]
+        pg.evaluate("w => { w.at = Date.now() - %d * 60000; window.__weather(w); }" % age_min,
+                    {'place': 'Home', 't': 14.2, 'feels': 12.1, 'code': code, 'day': True, 'wind': 11, 'dir': 'NW', 'days': days, 'hours': hours,
+                     'sun': {'rise': '06:58', 'set': '18:10'}, 'rain': rain})
+        pg.wait_for_timeout(60)
+    weather({'state': 'none'})
+    check(cls('wxt') == '' and cls('wxrain') == '' and 'Partly cloudy' in text('wxl') and 'H 17°' in text('wxl'), "no rain: normal strip (condition, high and low), no animation")
+    check(len(pg.query_selector_all('#wweek .wk')) == 7, "7-day strip: 7 columns (tomorrow to a week ahead)")
+    check(len(pg.query_selector_all('#wchart rect')) == 12, "12-hour chart: 12 bars")
+    check('06:58' in text('wsun') and '18:10' in text('wsun'), "sunrise and sunset shown")
+    weather({'state': 'soon', 'startMin': 25, 'word': 'Heavy', 'peakAt': '4 pm', 'peakP': 90})
+    check(cls('wxt') == 'alert' and cls('wxrain') == 'on' and text('wxl').startswith('Rain in 25 minutes') and 'Heavy at 4 pm · 90%' in text('wxl'), "rain soon: alert text and animation on (got %r)" % text('wxl'))
+    box = pg.evaluate("(() => { const r = document.getElementById('wxrain').getBoundingClientRect(), c = document.querySelector('#wxicon svg').getBoundingClientRect(); return [r.top, r.bottom, c.top, c.bottom, document.getElementById('wxdeg').getBoundingClientRect().top]; })()")
+    check(abs(box[1] - 92) <= 1, "drops stop at the top of the flip tiles (box bottom %.1f, tiles start at 92)" % box[1])
+    check(box[0] <= box[2] + (box[3] - box[2]) * 14.9 / 24 + 2 and box[0] >= box[2] + (box[3] - box[2]) * 14.9 / 24 - 6, "drops start at the base of the cloud (box top %.1f, cloud base about %.1f)" % (box[0], box[2] + (box[3] - box[2]) * 14.9 / 24))
+    weather({'state': 'soon', 'startMin': 25, 'word': 'Heavy', 'peakAt': '4 pm', 'peakP': 90}, age_min=10)
+    check(text('wxl').startswith('Rain in 15 minutes'), "10 minutes after the fetch it counts down to 15 minutes (got %r)" % text('wxl'))
+    weather({'state': 'soon', 'startMin': 25, 'word': 'Heavy', 'peakAt': '4 pm', 'peakP': 90}, age_min=24)
+    check(text('wxl').startswith('Raining now'), "past the start time it says raining now (got %r)" % text('wxl'))
+    weather({'state': 'soon', 'startMin': 25, 'word': 'Heavy', 'peakAt': '4 pm', 'peakP': 90}, age_min=31)
+    check(cls('wxt') == '' and cls('wxrain') == '' and 'Partly cloudy' in text('wxl'), "forecast older than 30 minutes: no alert, back to the normal strip")
+    weather({'state': 'now', 'endsAt': '3 am'}, code=63)
+    check(cls('wxrain') == 'on' and text('wxl').startswith('Raining now') and 'Easing around 3 am' in text('wxl'), "raining now: alert with the easing time (got %r)" % text('wxl'))
+    weather({'state': 'now', 'endsAt': ''}, code=63)
+    check('Not easing for hours' in text('wxl'), "raining with no end in sight (got %r)" % text('wxl'))
+    weather({'state': 'none'}, age_min=181)
+    check(cls('wx') == '' and cls('p3').endswith('nodata') and 'out of date' in text('wnone'), "weather older than 3 hours: hidden, page says out of date")
+    pg.close()
     b.close()
 
 check(not errs, "no page errors %s" % errs[:3])

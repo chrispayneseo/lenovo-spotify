@@ -27,7 +27,9 @@ Last updated 2026-10-07. Phase history and gates are in CLAUDE.md (phases 1-5 ar
 - Every device write: the exact command, what changes, the undo and its backup are stated first, and Chris types "yes" followed by that command. Protected partitions (nvram, proinfo, seccfg, preloader, lk) are never touched.
 
 ## Build status
-- **Step 1 (lyrics rule + up next): built as v26 (9.2.0-upnext) on 2026-10-07, not yet published.** Checked off the clock: page logic test (22 checks), queue parsing test (8 checks), build, previews. Not yet checked: the live Spotify queue request and the box and sheet on the real screen (including how the blur behaves on the clock's graphics).
+- **Step 1 (lyrics rule + up next): v26, published and confirmed working on the clock (2026-10-07).**
+- **Step 2 (weather page + 7-day strip + rain alert): built as v27 (9.3.0-weather2) on 2026-10-07, not yet published.** Checked off the clock: parsing and rain logic (20 checks), page logic (38 checks), build, previews. Not yet checked: the live Open-Meteo request with the new parameters, and how the rain animation behaves on the clock's graphics.
+- Next: step 3, the faces (Light and Ring, each with day and night; long-press to switch).
 
 ## Next version (decisions of 2026-10-07, updated)
 Scope page with mock-ups: https://claude.ai/artifact/6vG5WoyZWxsT16ZXxDMw4t. Every item ships as an app update (no flash). Order and rough effort: 1 lyrics rule (2 h), 2 weather page + rain (3/4-1 day), 3 faces (1-1.5 days), 4 focus timer (1/2-3/4 day), 5 voice to Alfred with the mic button (about 2 days across clock, Dell and Alfred), 6 wake word as a setting that starts off (1-1.5 days more plus a test week).

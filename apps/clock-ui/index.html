@@ -75,25 +75,41 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 #wx{display:none;position:absolute;left:0;right:0;top:0;height:92px}
 #wx.on{display:block}
 #wxt{position:absolute;right:34px;top:20px;display:flex;align-items:center;font-size:38px;font-weight:700;line-height:44px}
-#wxt svg{width:44px;height:44px;margin-right:10px}
+#wxic{position:relative;width:44px;height:44px;margin-right:10px;flex:none}
+#wxic svg{width:44px;height:44px;display:block}
+#wxt.alert #wxic{width:56px;height:56px;margin:-6px 10px -6px 0}    /* negative margins: the row keeps its height, so the temperature does not move when the alert shows */
+#wxt.alert #wxic svg{width:56px;height:56px}
+/* rain alert: drops start at the base of the cloud and are gone by the top of the flip tiles (y = 92); a few transform-only streaks */
+#wxrain{display:none;position:absolute;left:8px;top:33px;width:40px;height:45px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 8%,#000 74%,transparent);mask-image:linear-gradient(transparent,#000 8%,#000 74%,transparent)}
+#wxrain.on{display:block}
+#wxrain i{position:absolute;top:0;width:3px;height:18px;border-radius:1.5px;background:linear-gradient(rgba(128,128,128,0),var(--fg));opacity:.85;animation:wxfall 1.1s linear infinite;will-change:transform}
+@keyframes wxfall{from{transform:translate3d(0,-14px,0) rotate(7deg)}to{transform:translate3d(-5px,56px,0) rotate(7deg)}}
 #wxl{position:absolute;left:36px;top:22px;font-size:18px;line-height:24px;color:var(--muted);max-width:420px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #wxl div{overflow:hidden;text-overflow:ellipsis}
-#wplace{position:absolute;left:44px;top:36px;font-size:17px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);max-width:360px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#wbig{position:absolute;left:36px;top:76px;display:flex;align-items:center}
-#wbig svg{width:104px;height:104px;margin-right:14px}
-#wtemp{font-family:"Roboto Condensed",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:700;font-size:148px;line-height:1;letter-spacing:-2px}
-#wcond{position:absolute;left:44px;top:250px;width:370px;font-size:32px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#wmore{position:absolute;left:44px;top:298px;font-size:21px;line-height:32px;color:var(--muted)}
-#wdays{position:absolute;left:430px;right:36px;top:40px}
-.wd{display:flex;align-items:center;height:62px;border-bottom:1px solid var(--line)}
-.wd .dn{width:62px;font-size:21px;font-weight:500}
-.wd .di{width:50px}.wd .di svg{width:32px;height:32px;display:block}
-.wd .dl{width:44px;font-size:20px;color:var(--muted);text-align:right}
-.wd .db{flex:1;margin:0 14px;height:6px;border-radius:3px;background:var(--line);position:relative}
-.wd .db i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--fg)}
-.wd .dh{width:44px;font-size:20px;font-weight:700}
+#wxl.alert{top:20px;line-height:26px}
+#wxl.alert div:first-child{font-size:22px;font-weight:700;color:var(--fg)}
+#wxl.alert div+div{font-size:17px;line-height:22px}
+#wplace{position:absolute;left:44px;top:30px;font-size:16px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wbig{position:absolute;left:34px;top:58px;display:flex;align-items:center}
+#wbig svg{width:88px;height:88px;margin-right:12px}
+#wtemp{font-family:"Roboto Condensed",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:700;font-size:118px;line-height:1;letter-spacing:-2px}
+#wcond{position:absolute;left:44px;top:190px;width:340px;font-size:28px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wmore{position:absolute;left:44px;top:232px;font-size:19px;line-height:28px;color:var(--muted);white-space:nowrap}
+#whours{position:absolute;left:410px;top:32px;width:360px}
+#whl{font-size:14px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+#wchart svg{display:block}
+#wsun{display:flex;align-items:center;margin-top:12px;font-size:22px;font-weight:500}
+#wsun svg{width:32px;height:32px;margin-right:8px}
+#wsun .gap{width:24px}
+#wweek{position:absolute;left:36px;right:36px;top:322px;border-top:1px solid var(--line);display:flex;padding-top:8px}
+.wk{flex:1;text-align:center;min-width:0}
+.wk .n{font-size:15px;font-weight:500;color:var(--muted)}
+.wk .i{height:32px;margin:3px 0 1px;display:flex;justify-content:center;align-items:center}
+.wk .i svg{width:30px;height:30px}
+.wk .t{font-size:19px;font-weight:700;white-space:nowrap}
+.wk .t span{font-weight:400;font-size:16px;color:var(--muted)}
 #wnone{display:none;position:absolute;left:0;right:0;top:190px;text-align:center;font-size:24px;color:var(--muted)}
-#p3.nodata #wplace,#p3.nodata #wbig,#p3.nodata #wcond,#p3.nodata #wmore,#p3.nodata #wdays{display:none}
+#p3.nodata #wplace,#p3.nodata #wbig,#p3.nodata #wcond,#p3.nodata #wmore,#p3.nodata #whours,#p3.nodata #wweek{display:none}
 #p3.nodata #wnone{display:block}
 
 /* ---------- now playing ---------- */
@@ -198,6 +214,9 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   <symbol id="w-rain" viewBox="0 0 24 24"><path d="M7 14.5h9.8a4 4 0 0 0 .6-7.95A5.6 5.6 0 0 0 6.6 5.9 4.3 4.3 0 0 0 7 14.5z"/><path d="M8 17.6l-1 2.6M12.5 17.6l-1 2.6M17 17.6l-1 2.6"/></symbol>
   <symbol id="w-fog" viewBox="0 0 24 24"><path d="M7 13h9.8a4 4 0 0 0 .6-7.95A5.6 5.6 0 0 0 6.6 4.4 4.3 4.3 0 0 0 7 13z"/><path d="M4.5 16.5h15M7 20h10"/></symbol>
   <symbol id="w-snow" viewBox="0 0 24 24"><path d="M7 14.5h9.8a4 4 0 0 0 .6-7.95A5.6 5.6 0 0 0 6.6 5.9 4.3 4.3 0 0 0 7 14.5z"/><path d="M8 18v.01M12 19.5v.01M16 18v.01M10 21.5v.01M14 21.5v.01" stroke-width="2.4"/></symbol>
+  <symbol id="w-cloudt" viewBox="0 0 24 24"><path d="M7 14.9h9.8a4 4 0 0 0 .6-7.95A5.6 5.6 0 0 0 6.6 6.3 4.3 4.3 0 0 0 7 14.9z"/></symbol>
+  <symbol id="w-sunrise" viewBox="0 0 24 24"><path d="M3 18.5h18M7 18.5a5 5 0 0 1 10 0M12 7.5v3M5.4 10.8l1.7 1.5M18.6 10.8l-1.7 1.5"/></symbol>
+  <symbol id="w-sunset" viewBox="0 0 24 24"><path d="M3 18.5h18M7 18.5a5 5 0 0 1 10 0M12 12v-3M5.4 10.8l1.7 1.5M18.6 10.8l-1.7 1.5"/></symbol>
   <symbol id="w-storm" viewBox="0 0 24 24"><path d="M7 14.5h9.8a4 4 0 0 0 .6-7.95A5.6 5.6 0 0 0 6.6 5.9 4.3 4.3 0 0 0 7 14.5z"/><path d="M12.8 14.5l-2.6 3.8h3.2l-2.2 3.7"/></symbol>
 </svg>
 <div id="viewport">
@@ -210,7 +229,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
       <div class="pair" id="mm"></div>
     </div>
     <div id="date"></div>
-    <div id="wx"><div id="wxl"></div><div id="wxt"></div></div>
+    <div id="wx"><div id="wxl"></div><div id="wxt"><span id="wxic"><span id="wxicon"></span><div id="wxrain"></div></span><span id="wxdeg"></span></div></div>
   </div>
   <!-- page 1: now playing -->
   <div class="page" id="p1">
@@ -251,7 +270,8 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     <div id="wbig"><span id="wicon"></span><div id="wtemp"></div></div>
     <div id="wcond"></div>
     <div id="wmore"></div>
-    <div id="wdays"></div>
+    <div id="whours"><div id="whl">Next 12 hours</div><div id="wchart"></div><div id="wsun"></div></div>
+    <div id="wweek"></div>
     <div id="wnone"></div>
   </div>
  </div>
@@ -736,38 +756,84 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   function wic(code, day) { return '<svg class="wic" viewBox="0 0 24 24"><use href="#w-' + wxIcon(code, day) + '"/></svg>'; }
   function deg(x) { var r = Math.round(x); return (r === 0 ? 0 : r) + '°'; }
   function ago(ms) { var m = Math.floor(ms / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : Math.floor(m / 60) + ' h ago'; }
+  function sym(n) { return '<svg class="wic" viewBox="0 0 24 24"><use href="#w-' + n + '"/></svg>'; }
+  // rain alert text for the top left of the clock page, or null. The numbers are minutes after the fetch, so they are counted down here.
+  function rainAlert() {
+    var r = WX && WX.rain; if (!r || r.state === 'none') return null;
+    var el = (Date.now() - WX.at) / 60000;
+    if (el > 30) return null;                       // an old forecast says nothing rather than something wrong
+    var peak = r.word && r.peakAt ? r.word + ' at ' + r.peakAt + (r.peakP ? ' · ' + r.peakP + '%' : '') : '';
+    if (r.state === 'soon') {
+      var rem = r.startMin - el;
+      if (rem > 2) return {l1: 'Rain in ' + (rem >= 58 ? '1 hour' : Math.max(5, Math.round(rem / 5) * 5) + ' minutes'), l2: peak};
+      return {l1: 'Raining now', l2: peak};
+    }
+    return {l1: 'Raining now', l2: r.endsAt ? 'Easing around ' + r.endsAt : 'Not easing for hours'};
+  }
+  var rainInit = false;
+  function initRain() {               // nine drops, spread over the cloud's base and over time so there is never a gap under it
+    if (rainInit) return; rainInit = true;
+    var xs = [14, 30, 22, 34, 18, 26, 12, 32, 24], h = '';
+    for (var i = 0; i < xs.length; i++) h += '<i style="left:' + xs[i] + 'px;animation-delay:-' + (i * 1.1 / xs.length).toFixed(2) + 's"></i>';
+    $('wxrain').innerHTML = h;
+  }
+  function hourLabel(h) { return (h % 12 === 0 ? 12 : h % 12) + (h < 12 ? ' am' : ' pm'); }
+  function chartSvg(hours) {
+    var n = hours.length, i, tmin = 99, tmax = -99, bars = '', pts = '', lab = '';
+    for (i = 0; i < n; i++) { tmin = Math.min(tmin, hours[i].t); tmax = Math.max(tmax, hours[i].t); }
+    var span = Math.max(3, tmax - tmin);
+    for (i = 0; i < n; i++) {
+      var x = 6 + i * 30, hh = Math.min(100, hours[i].p) * 0.8, y = 56 - (hours[i].t - tmin) / span * 42;
+      bars += '<rect x="' + x + '" y="' + (112 - hh).toFixed(1) + '" width="20" height="' + hh.toFixed(1) + '" rx="4" style="fill:var(--fg)" opacity="' + (hours[i].p >= 50 ? '.9' : '.26') + '"/>';
+      pts += (i ? ' L' : 'M') + (x + 10) + ' ' + y.toFixed(1);
+      if (i % 3 === 0) lab += '<text x="' + (i === 0 ? x : x + 10) + '" y="132" text-anchor="' + (i === 0 ? 'start' : 'middle') + '" font-size="14" style="fill:var(--muted)">' + hourLabel(hours[i].h) + '</text>';
+    }
+    return '<svg width="360" height="138" viewBox="0 0 360 138">' + bars + '<path d="' + pts + '" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--fg)"/>' + lab + '</svg>';
+  }
   function renderWeather() {
     var fresh = WX && Date.now() - WX.at < WX_STALE_MS && WX.days && WX.days.length;
     $('wx').className = fresh ? 'on' : '';
     $('p3').className = 'page' + (fresh ? '' : ' nodata');
     if (!fresh) { $('wnone').textContent = WX ? 'Weather is out of date' : 'No weather yet'; return; }
-    var today = WX.days[0];
-    $('wxt').innerHTML = wic(WX.code, WX.day) + deg(WX.t);
-    $('wxl').innerHTML = '<div>' + esc(wxLabel(WX.code, WX.day)) + '</div><div>H ' + deg(today.hi) + '&nbsp; L ' + deg(today.lo) + (WX.rainAt ? '&nbsp; · &nbsp;rain at ' + esc(WX.rainAt) : '') + '</div>';
+    var today = WX.days[0], alert = rainAlert();
+    // clock page strip: normal, or the rain alert (cloud with falling drops, and the two lines top left)
+    initRain();
+    $('wxt').className = alert ? 'alert' : '';
+    $('wxrain').className = alert ? 'on' : '';
+    $('wxicon').innerHTML = alert ? sym('cloudt') : wic(WX.code, WX.day);
+    $('wxdeg').textContent = deg(WX.t);
+    $('wxl').className = alert ? 'alert' : '';
+    $('wxl').innerHTML = alert ? '<div>' + esc(alert.l1) + '</div><div>' + esc(alert.l2) + '</div>'
+      : '<div>' + esc(wxLabel(WX.code, WX.day)) + '</div><div>H ' + deg(today.hi) + '&nbsp; L ' + deg(today.lo) + '</div>';
+    // weather page
     $('wplace').textContent = (WX.place ? WX.place + ' · ' : '') + 'updated ' + ago(Date.now() - WX.at);
     $('wicon').innerHTML = wic(WX.code, WX.day);
     $('wtemp').textContent = deg(WX.t);
     $('wcond').textContent = wxLabel(WX.code, WX.day);
-    $('wmore').innerHTML = 'Feels like ' + deg(WX.feels) + '<br>High ' + deg(today.hi) + ' · Low ' + deg(today.lo) + '<br>Rain chance ' + today.rain + '%<br>Wind ' + WX.wind + ' mph ' + esc(WX.dir);
-    var d5 = WX.days.slice(1, 6), mn = 99, mx = -99, i;
-    for (i = 0; i < d5.length; i++) { mn = Math.min(mn, d5[i].lo); mx = Math.max(mx, d5[i].hi); }
-    var span = Math.max(6, mx - mn), html = '';
-    for (i = 0; i < d5.length; i++) {
-      var d = d5[i], p = d.date.split('-'), name = DAYS[new Date(+p[0], +p[1] - 1, +p[2]).getDay()].slice(0, 3);
-      var x0 = (d.lo - mn) / span * 100, w = Math.max(4, (d.hi - d.lo) / span * 100);
-      html += '<div class="wd"><div class="dn">' + name + '</div><div class="di">' + wic(d.code, true) + '</div><div class="dl">' + deg(d.lo) +
-        '</div><div class="db"><i style="left:' + x0.toFixed(1) + '%;width:' + w.toFixed(1) + '%"></i></div><div class="dh">' + deg(d.hi) + '</div></div>';
+    $('wmore').innerHTML = 'Feels like ' + deg(WX.feels) + ' · Wind ' + WX.wind + ' mph ' + esc(WX.dir) + '<br>High ' + deg(today.hi) + ' · Low ' + deg(today.lo);
+    $('wchart').innerHTML = WX.hours && WX.hours.length ? chartSvg(WX.hours) : '';
+    $('wsun').innerHTML = WX.sun ? sym('sunrise') + esc(WX.sun.rise) + '<span class="gap"></span>' + sym('sunset') + esc(WX.sun.set) : '';
+    var week = WX.days.slice(1, 8), html = '', i;
+    for (i = 0; i < week.length; i++) {
+      var d = week[i], p = d.date.split('-'), name = DAYS[new Date(+p[0], +p[1] - 1, +p[2]).getDay()].slice(0, 3);
+      html += '<div class="wk"><div class="n">' + name + '</div><div class="i">' + wic(d.code, true) + '</div><div class="t">' + deg(d.hi) + ' <span>' + deg(d.lo) + '</span></div></div>';
     }
-    $('wdays').innerHTML = html;
+    $('wweek').innerHTML = html;
   }
   window.__weather = function (o) { WX = o; renderWeather(); };
   (function () {      // initial data: the shell's cached copy, or sample data in a browser preview (?wx=none for the empty state)
     if (NATIVE) { try { var j = Android.weather(); if (j) WX = JSON.parse(j); } catch (e) {} return; }
     if (Q.get('wx') === 'none') return;
-    var night = Q.get('theme') === 'night';
-    WX = {at: Date.now(), place: Q.get('place') === '0' ? '' : 'Home', t: 14.2, feels: 12.1, code: Q.get('code') ? +Q.get('code') : 2, day: !night, wind: 11, dir: 'NW', rainAt: Q.get('rain') === '0' ? '' : '4 pm',
+    var night = Q.get('theme') === 'night', rp = Q.get('rain') || 'none';
+    var temps = [14, 15, 16, 16, 15, 14, 13, 12, 12, 11, 11, 10], probs = [10, 10, 20, 50, 80, 90, 60, 30, 20, 10, 10, 10], hours = [];
+    for (var k = 0; k < 12; k++) hours.push({h: (11 + k) % 24, t: temps[k], p: probs[k]});
+    var rain = {state: 'none'};
+    if (rp === 'soon') rain = {state: 'soon', startMin: 25, word: 'Heavy', peakAt: '4 pm', peakP: 90};
+    if (rp === 'now') rain = {state: 'now', endsAt: '3 am'};
+    WX = {at: Date.now(), place: Q.get('place') === '0' ? '' : 'Home', t: 14.2, feels: 12.1, code: Q.get('code') ? +Q.get('code') : 2, day: !night, wind: 11, dir: 'NW', rain: rain, hours: hours, sun: {rise: '06:58', set: '18:10'},
       days: [{date: '2026-10-01', code: 2, hi: 17.4, lo: 9.2, rain: 20}, {date: '2026-10-02', code: 0, hi: 17.1, lo: 8.3, rain: 5}, {date: '2026-10-03', code: 61, hi: 13.4, lo: 9.1, rain: 80},
-        {date: '2026-10-04', code: 3, hi: 12.2, lo: 7.4, rain: 30}, {date: '2026-10-05', code: 1, hi: 15.3, lo: 6.2, rain: 10}, {date: '2026-10-06', code: 2, hi: 16.0, lo: 8.0, rain: 15}]};
+        {date: '2026-10-04', code: 3, hi: 12.2, lo: 7.4, rain: 30}, {date: '2026-10-05', code: 1, hi: 15.3, lo: 6.2, rain: 10}, {date: '2026-10-06', code: 2, hi: 16.0, lo: 8.0, rain: 15},
+        {date: '2026-10-07', code: 2, hi: 14.0, lo: 7.0, rain: 15}, {date: '2026-10-08', code: 61, hi: 13.0, lo: 9.0, rain: 70}]};
   })();
   setInterval(renderWeather, 30000);
 
