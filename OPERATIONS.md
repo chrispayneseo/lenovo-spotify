@@ -18,6 +18,9 @@ The clock's address is on the router's device list / in the log view (`sysdiag n
 - `adb install -r app.apk` also works (shell user), `adb shell pm list packages`.
 - `adbd` is the unprivileged shell user (ro.debuggable=0): no root, cannot read other apps' data. `pm disable`/`pm uninstall` on system packages are still writes under the safety rules (typed yes).
 
+## Which slot is it booting? (the "Google setup page / mediashell" trap)
+Check with `fastboot getvar all | grep -E "current-slot|slot-successful|slot-retry-count|slot-unbootable"` (Vol+ while adding power; read-only). We run on **slot A**; slot B is the stock system (oem_b still has mediashell and the Google "get the Google Home app" setup page, no ADB keys, no clock-adb.rc). If `current-slot: b`, the bootloader gave up on A because it was never marked successful (retry-count a=0, unbootable a=yes). Cause (2026-10-07): update_engine, which marks the running slot successful ~45 s after it starts, was disabled by us. Fix in system_a: `/system/etc/init/clock-slot.rc` (scripts/stage_slot_mark.sh) starts update_engine after boot_completed and a `clock_ue_timer` service stops it again after 150 s. Verify on the clock: `adb shell getprop init.svc.update_engine` is `running` for ~2.5 min after boot and `stopped` after. To get back to A: `fastboot set_active a` (a write: typed yes; undo `fastboot set_active b`). Writes to oem_a/system_a do nothing while the clock boots slot B.
+
 ## If it ever sticks on the logo again
 1. Pull the power; do not retry. 2. Read /data over BootROM (`mtk r userdata …`, ~25 min), replay the journal on a copy (`e2fsck -fp`), mount read-only, look at system/dropbox, tombstones and `du -xsh data/*`. 3. Restores: see RESTORE.md.
 
