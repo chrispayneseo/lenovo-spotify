@@ -106,18 +106,24 @@ final class Updater {
         return sb.toString();
     }
 
+    /** Voice-model hints are only trusted from this repository (the status broadcast cannot be sender-checked, see start()). */
+    private static final String HINT_PREFIX = "https://github.com/chrispayneseo/spotify-lonovo/";
+
     void start() {
         try {
+            // No broadcastPermission here on purpose: the updater app DEFINES com.chris.updater.CONTROL but (in the system image built on 2026-10-06)
+            // did not request it, so it does not hold it, and a receiver that demands the permission from the sender would drop every reply.
+            // The updater's own protection (its receiver requires CONTROL from the sender) still keeps other apps from commanding it.
             ctx.registerReceiver(new BroadcastReceiver() {
                 @Override public void onReceive(Context c, Intent i) {
                     heard = true;
                     String s = i.getStringExtra("status");
-                    if (s != null) status = s;
+                    if (s != null) status = s.length() > 200 ? s.substring(0, 200) : s;
                     String url = i.getStringExtra("voiceUrl"), sha = i.getStringExtra("voiceSha");
-                    if (url != null && url.length() > 0 && sha != null && sha.length() > 0)
+                    if (url != null && url.startsWith(HINT_PREFIX) && sha != null && sha.matches("[0-9a-fA-F]{64}"))
                         ctx.getSharedPreferences("voice", Context.MODE_PRIVATE).edit().putString("model_url", url).putString("model_sha", sha).apply();
                 }
-            }, new IntentFilter("com.chris.hello.UPDATER_STATUS"), CONTROL, null);
+            }, new IntentFilter("com.chris.hello.UPDATER_STATUS"));
         } catch (Exception e) { Log.w(TAG, "receiver: " + e); }
         send("com.chris.updater.STATUS", -1);
     }
@@ -128,7 +134,9 @@ final class Updater {
         try {
             Intent i = new Intent(action).setPackage(UPDATER);
             if (vc >= 0) i.putExtra("vc", vc);
-            c.sendBroadcast(i, CONTROL);
+            // No receiverPermission: the updater does not hold CONTROL (see start()), so the system would not deliver the broadcast to it.
+            // Protection comes from the updater's manifest: its ControlReceiver requires the sender to hold CONTROL, which only this app does.
+            c.sendBroadcast(i);
         } catch (Exception e) { Log.w(TAG, "send " + action + ": " + e); }
     }
     private void send(String action, int vc) { send(ctx, action, vc); }
