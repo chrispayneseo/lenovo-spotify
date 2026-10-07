@@ -116,6 +116,7 @@ public class MainActivity extends Activity {
         if (ls != null && ls.optString("credentials").length() > 0) speaker = new Speaker(this, ls);
         if (speaker != null) speaker.log(updater.diag()); else Log.i(TAG, updater.diag());
         logSystemDiag();
+        new DiagServer(this, updater, speaker).start();                           // maintenance: curl http://<clock-ip>:5557/
         hideSystemUi();
     }
 
@@ -210,7 +211,7 @@ public class MainActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     }
 
-    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) hideSystemUi(); }
+    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); DiagServer.event("clock window focus " + (f ? "GAINED" : "LOST")); if (f) hideSystemUi(); }
 
     @Override public boolean onKeyDown(int code, KeyEvent e) {
         // keep volume/back/home behaviour out of the way of the UI; the clock has Vol+/Vol- hardware keys only
@@ -218,8 +219,8 @@ public class MainActivity extends Activity {
         return super.onKeyDown(code, e);
     }
 
-    @Override protected void onStart() { super.onStart(); ui.removeCallbacks(watchdog); ui.postDelayed(watchdog, 15000); active = true; gen++; net.execute(newLoop(gen)); }
-    @Override protected void onStop() { active = false; ui.removeCallbacks(watchdog); super.onStop(); }
+    @Override protected void onStart() { DiagServer.event("clock activity onStart"); super.onStart(); ui.removeCallbacks(watchdog); ui.postDelayed(watchdog, 15000); active = true; gen++; net.execute(newLoop(gen)); }
+    @Override protected void onStop() { DiagServer.event("clock activity onStop"); active = false; ui.removeCallbacks(watchdog); super.onStop(); }
     @Override protected void onDestroy() { active = false; if (speaker != null) speaker.stop(); super.onDestroy(); }
 
     // ------------------------------------------------------------------ polling

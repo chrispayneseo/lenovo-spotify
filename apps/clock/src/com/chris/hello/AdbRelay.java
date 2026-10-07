@@ -77,6 +77,8 @@ final class AdbRelay {
     }
 
     /** Same /24 as one of our own site-local IPv4 addresses (or loopback). */
+    static boolean allowedPeer(InetAddress peer) { return allowed(peer); }
+
     private static boolean allowed(InetAddress peer) {
         if (peer.isLoopbackAddress()) return true;
         byte[] p = peer.getAddress();
