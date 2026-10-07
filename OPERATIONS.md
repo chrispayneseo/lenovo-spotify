@@ -64,6 +64,12 @@ Open-Meteo (no key). Refresh every 15 min (every 5 while rain is coming or falli
 - Things to watch in the first week: false triggers (TV, music, talk), missed triggers at 2-3 m, the cpu line (a loud room keeps the recogniser busy), clock temperature, RAM (the model stays loaded while it is on). If anything is bad: turn it off, the mic button still works.
 - Tests: `apps/clock/tests/WakeLogicTest.java` (verdict rules), `test_pages.py` (long-press, dot). The Vosk loop itself can only be tested on the clock.
 
+## Podcasts page (v35, 2026-10-07)
+- A read-only page of your Pocket Casts lists: "Continue listening" (up to 4 episodes with progress and time left) and "Up next" (up to 4). Cover art comes from Pocket Casts' picture server; a letter tile shows if it cannot load. View-only: it cannot play, pause or change anything, on the clock or in Pocket Casts.
+- It sits between Now playing/Lyrics and the Focus timer and only exists once the Dell serves lists. The Dell (not the clock) holds the Pocket Casts login: see "Podcasts page" in tools/voice/README.md. Pocket Casts has no official API, so this uses the unofficial endpoints and can stop working if they change; if that happens the page keeps the last lists with a "not reachable" note, and disappears if the Dell says it is not set up.
+- The clock asks the Dell when the page is opened and every 5 minutes; the Dell caches for 90 seconds. The last lists are kept on the clock. Status line: `PODCASTS ...` in the log view / :5557.
+- Tests: `tools/voice/test_pocketcasts.py` (15), `test_pages.py` (podcasts checks).
+
 ## If it ever sticks on the logo again
 1. Pull the power; do not retry. 2. Read /data over BootROM (`mtk r userdata …`, ~25 min), replay the journal on a copy (`e2fsck -fp`), mount read-only, look at system/dropbox, tombstones and `du -xsh data/*`. 3. Restores: see RESTORE.md.
 

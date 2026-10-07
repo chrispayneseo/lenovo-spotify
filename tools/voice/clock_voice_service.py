@@ -4,12 +4,15 @@
 POST /transcribe  body = 16 kHz mono PCM16 WAV   -> {"text": "..."}   (audio is held in memory only, never written to disk)
 POST /send        body = {"text": "..."}          -> {"ok": true}      (text goes into Alfred's local inbox for triage + approval)
 GET  /health                                       -> {"ok": true, "model": "..."}
+GET  /podcasts                                     -> {"updated":..., "inProgress":[...], "upNext":[...]}   (read-only Pocket Casts lists for the clock's Podcasts page;
+                                                         needs POCKETCASTS_EMAIL + POCKETCASTS_PASSWORD, see tools/voice/README.md; 404 when not set)
 
 Every request needs header  X-Token: <shared secret>.  Only private (RFC 1918 / loopback) peers are served.
 Config by environment:
   CLOCK_VOICE_TOKEN   (required) shared secret, also set on the clock
   CLOCK_VOICE_PORT    default 8765      CLOCK_VOICE_BIND  default 0.0.0.0
   CLOCK_VOICE_MODEL   default base.en   (faster-whisper model name, e.g. tiny.en, base.en, small.en)
+  POCKETCASTS_EMAIL / POCKETCASTS_PASSWORD   optional: turns on the Podcasts page (read-only, login stays on the Dell)
   ALFRED_WHATSAPP_DB  Alfred's inbox sqlite file (default /inbox-data/whatsapp-inbox.sqlite3), see tools/voice/README.md
 """
 import hmac, io, ipaddress, json, os, sqlite3, sys, threading, time, uuid, wave
@@ -69,7 +72,7 @@ def flush_print(msg):
     print(msg, flush=True)      # under systemd stdout is a pipe: without the flush the lines sit in a buffer and never reach the journal
 
 
-def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_print):
+def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_print, pocketcasts=None):
     class H(BaseHTTPRequestHandler):
         server_version = "ClockVoice"
         def log_message(self, *a): pass
@@ -90,7 +93,11 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
 
         def do_GET(self):
             if self.path == "/health" and self.guard(): self.reply(200, {"ok": True, "model": getattr(whisper, "name", "?")})
-            elif self.path != "/health": self.reply(404, {"error": "no"})
+            elif self.path == "/podcasts" and self.guard():
+                if pocketcasts is None or not pocketcasts.configured(): self.reply(404, {"error": "podcasts not set up"}); return
+                try: self.reply(200, pocketcasts.snapshot())
+                except Exception as e: log("podcasts: %s" % e); self.reply(502, {"error": "Pocket Casts not reachable"})
+            elif self.path not in ("/health", "/podcasts"): self.reply(404, {"error": "no"})
 
         def do_POST(self):
             if not self.guard(): return
@@ -120,12 +127,19 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
     return ThreadingHTTPServer((bind, port), H)
 
 
+def _path():
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+
 def main():
+    _path()
     token = os.environ.get("CLOCK_VOICE_TOKEN", "")
     if len(token) < 16: sys.exit("set CLOCK_VOICE_TOKEN (16+ characters)")
+    from pocketcasts_client import PocketCasts
+    pc = PocketCasts(os.environ.get("POCKETCASTS_EMAIL", ""), os.environ.get("POCKETCASTS_PASSWORD", ""))
     srv = make_server(token, Whisper(os.environ.get("CLOCK_VOICE_MODEL", "base.en")),
                       os.environ.get("ALFRED_WHATSAPP_DB", "/inbox-data/whatsapp-inbox.sqlite3"),
-                      os.environ.get("CLOCK_VOICE_BIND", "0.0.0.0"), int(os.environ.get("CLOCK_VOICE_PORT", "8765")))
+                      os.environ.get("CLOCK_VOICE_BIND", "0.0.0.0"), int(os.environ.get("CLOCK_VOICE_PORT", "8765")), pocketcasts=pc)
     print("clock voice service on port", srv.server_address[1], flush=True)
     srv.serve_forever()
 

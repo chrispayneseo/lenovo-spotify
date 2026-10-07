@@ -75,6 +75,7 @@ public class MainActivity extends Activity {
     private Voice voice;
     private DellVoice dellVoice;
     private WakeWord wake;
+    private Podcasts podcasts;
     private volatile String testNote = "";
     private volatile String micNote = "";
     private volatile java.util.concurrent.CountDownLatch permLatch;
@@ -118,6 +119,8 @@ public class MainActivity extends Activity {
         });
         dellVoice.wake = wake;
         wake.startIfEnabled();
+        podcasts = new Podcasts(this, new Podcasts.Sink() { @Override public void push(String json) { js("window.__podcasts&&window.__podcasts(" + json + ")"); } });
+        ui.postDelayed(new Runnable() { @Override public void run() { podcasts.refresh(false); ui.postDelayed(this, 300000); } }, 25000);       // and every 5 minutes
         ui.postDelayed(new Runnable() { @Override public void run() {          // free the speech model's RAM when it has not been used for a while
             voice.releaseIfIdle(120000);
             ui.postDelayed(this, 60000);
@@ -557,7 +560,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public String weather() { return weather == null ? "" : weather.cached(); }
 
-        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
+        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (podcasts == null ? "" : podcasts.status() + "\n") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
         @JavascriptInterface public void checkUpdate() { updater.checkSoon(); logSystemDiag(); }
         @JavascriptInterface public void micTest() { runMicTest(); }
         @JavascriptInterface public void voiceStart() {
@@ -572,6 +575,8 @@ public class MainActivity extends Activity {
             dellVoice.start();
         }
         @JavascriptInterface public void voiceSend(String text) { dellVoice.send(text == null ? "" : text); }
+        @JavascriptInterface public String podcasts() { podcasts.refresh(false); return podcasts.cached(); }
+        @JavascriptInterface public void podcastsRefresh() { podcasts.refresh(true); }
         @JavascriptInterface public boolean wakeOn() { return wake != null && wake.enabled(); }
         @JavascriptInterface public boolean wakeToggle() { boolean on = !wake.enabled(); wake.setEnabled(on); return on; }
         @JavascriptInterface public void voiceCancel() { dellVoice.cancel(); voice.cancel(); }

@@ -13,7 +13,7 @@ INIT = """
 window.__t = Date.now(); Date.now = () => window.__t;
 window.__calls = {rq: 0};
 window.Android = {isNative: true, tz: () => '', setNight(n){ (window.__nights = window.__nights || []).push(n); }, focusSave(j){ (window.__saved = window.__saved || []).push(j); }, focusLoad: () => window.__focusLoad || '', beat(){}, cmd(){}, seek(){}, volume(){}, transfer(){}, refreshDevices(){},
-  refreshQueue(){ window.__calls.rq++; }, wakeOn: () => !!window.__wakeOn, wakeToggle(){ window.__wakeOn = !window.__wakeOn; return window.__wakeOn; }, voiceAvailable: () => true, voiceStart(){ (window.__v = window.__v || []).push('start'); }, voiceSend(t){ (window.__v = window.__v || []).push('send:' + t); }, voiceCancel(){ (window.__v = window.__v || []).push('cancel'); }, weather: () => '', speakerLog: () => '', checkUpdate(){}, micTest(){}, micLoop(){}};
+  refreshQueue(){ window.__calls.rq++; }, wakeOn: () => !!window.__wakeOn, wakeToggle(){ window.__wakeOn = !window.__wakeOn; return window.__wakeOn; }, podcasts: () => window.__podJson || '', podcastsRefresh(){ window.__podRefresh = (window.__podRefresh || 0) + 1; }, voiceAvailable: () => true, voiceStart(){ (window.__v = window.__v || []).push('start'); }, voiceSend(t){ (window.__v = window.__v || []).push('send:' + t); }, voiceCancel(){ (window.__v = window.__v || []).push('cancel'); }, weather: () => '', speakerLog: () => '', checkUpdate(){}, micTest(){}, micLoop(){}};
 """
 Q = [{'id': 'n1', 'title': 'Midnight City', 'artist': 'M83', 'album': 'Hurry Up', 'artUrl': ''},
      {'id': 'n2', 'title': 'Fern', 'artist': 'Quiet Garden', 'album': 'Moss', 'artUrl': ''}]
@@ -293,6 +293,38 @@ with sync_playwright() as p:
     pg.mouse.move(cx, cy); pg.mouse.down(); pg.wait_for_timeout(1200); pg.mouse.up(); pg.wait_for_timeout(100)
     check(pg.evaluate("window.__wakeOn") is False, "second long-press turns it off")
     pg.click('#micbtn'); check(v() == ['start'], "a normal tap still starts a recording")
+    pg.close()
+    # podcasts page: absent until the Dell serves Pocket Casts lists; sits between lyrics and focus; goes again when the Dell says it is not set up
+    DATA = "{updated: Math.floor(Date.now()/1000), inProgress: [{id:'a', title:'Long Episode', show:'Show One', art:'', pos:1200, dur:3600}, {id:'b', title:'Unknown length', show:'', art:'', pos:300, dur:0}], upNext: [{id:'n', title:'Next Ep', show:'Show Two', art:''}]}"
+    def pswipe(pg, dx):
+        x0 = 600 if dx < 0 else 200
+        pg.mouse.move(x0, 100); pg.mouse.down(); pg.mouse.move(x0 + dx, 105, steps=6); pg.mouse.up(); pg.wait_for_timeout(500)
+    pg = load(); ndots = lambda: pg.evaluate("document.getElementById('dots').children.length")
+    tx = lambda: pg.evaluate("document.getElementById('track').style.transform")
+    pdisp = lambda: pg.evaluate("getComputedStyle(document.getElementById('pp')).display")
+    base = ndots()
+    check(pdisp() == 'none', "no podcasts page when the Dell has not served any lists")
+    pg.evaluate("window.__podcasts(" + DATA + ")")
+    check(ndots() == base + 1 and pdisp() != 'none', "lists arrive: the page and its dot appear")
+    rows = (pg.evaluate("document.querySelectorAll('#ppprog .prow').length"), pg.evaluate("document.querySelectorAll('#ppnext .prow').length"))
+    check(rows == (2, 1), "rows: 2 in progress, 1 up next (got %s)" % (rows,))
+    check(pg.evaluate("document.querySelector('#ppprog .bar i').style.width") == '33%' and '40 min left' in pg.evaluate("document.querySelector('#ppprog .pb').textContent"), "progress bar 33 percent and 40 min left")
+    check('5 min in' in pg.evaluate("document.querySelectorAll('#ppprog .pb')[1].textContent"), "unknown length shows time listened")
+    pswipe(pg, -400); pswipe(pg, -400)
+    check('-1600px' in tx(), "two swipes from the clock reach the podcasts page (slot 2: no lyrics page while idle)")
+    pswipe(pg, -400)
+    check('-2400px' in tx(), "next swipe goes on to the focus timer")
+    pg.close()
+    pg = load(); pg.evaluate("window.__podcasts(" + DATA + ")"); pswipe(pg, -400); pswipe(pg, -400)
+    check(pg.evaluate("window.__podRefresh") == 1, "opening the page asks the shell to refresh")
+    pg.evaluate("window.__podcasts({off:true})"); pg.wait_for_timeout(400)
+    check(pdisp() == 'none' and '-800px' in tx(), "Dell says not set up: page removed, back to Now playing")
+    pg.close()
+    pg = load(); pg.evaluate("window.__podcasts({updated:1, error:'x', inProgress:[{id:'a',title:'T',show:'S',art:'',pos:1,dur:60}], upNext:[]})")
+    check('not reachable' in pg.evaluate("document.getElementById('ppupd').textContent") and 'Up Next is empty' in pg.evaluate("document.getElementById('ppnext').textContent"), "stale lists say Pocket Casts was not reachable; empty Up Next says so")
+    pg.close()
+    pg = load(); pg.evaluate("window.__podcasts({updated:1, inProgress:[], upNext:[]})")
+    check(pg.evaluate("getComputedStyle(document.getElementById('pp')).display") == 'none', "both lists empty: no page")
     pg.close()
     b.close()
 

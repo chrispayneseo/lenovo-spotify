@@ -20,3 +20,10 @@ Give the Dell a fixed address in the router first, or the clock will lose it. `-
 
 ## Logs under systemd
 `journalctl --user -u clock-voice -f`. Each request logs one line (`transcribed N chars in X.Xs`, `filed clock.<id>`). Lines are flushed immediately; an older copy of the service buffered them, so update with `git pull` and `systemctl --user restart clock-voice`.
+
+## Podcasts page (Pocket Casts, read-only)
+Pocket Casts has no official API; the service uses the same unofficial endpoints community clients use (login, in-progress, Up Next, subscriptions), so it can break if Pocket Casts changes them. It only reads: nothing is marked played, queued or played. The login stays on the Dell.
+1. Add two lines to `~/work/clock-voice/env` (keep the file `chmod 600`): `POCKETCASTS_EMAIL=...` and `POCKETCASTS_PASSWORD=...`. (Do not use `$` or quotes in the password, or put it in single quotes the systemd way: `POCKETCASTS_PASSWORD="..."` without special characters is safest.)
+2. `systemctl --user restart clock-voice`, then `curl -H "X-Token: $(cat ~/work/clock-voice/token)" http://127.0.0.1:8765/podcasts` should show your in-progress and Up Next episodes (titles, shows, progress). A 404 means the two lines are missing; a 502 means the login or Pocket Casts failed (see `journalctl --user -u clock-voice -n 30`).
+3. The clock (v35 or later) picks it up on its own: a Podcasts page appears between Now playing/Lyrics and the Focus timer. Nothing to set on the clock beyond the voice address and token it already has.
+Tests: `python3 tools/voice/test_pocketcasts.py`.

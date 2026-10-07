@@ -132,8 +132,13 @@ final class DellVoice {
         } finally { try { if (rec != null) { rec.stop(); rec.release(); } } catch (Exception e) { } }
     }
 
-    /** Minimal HTTP/1.0 POST. Returns the body of a 200 reply; anything else throws (IOException = unreachable, Exception("HTTP ...") = refused). */
-    private byte[] post(String path, String type, byte[] body, int readTimeoutMs) throws Exception {
+    /** A reply other than 200 from the Dell (code 0 = could not parse the reply). */
+    static final class HttpFail extends Exception { final int code; HttpFail(int code, String msg) { super(msg); this.code = code; } }
+
+    private byte[] post(String path, String type, byte[] body, int readTimeoutMs) throws Exception { return request("POST", ctx, path, type, body, readTimeoutMs); }
+
+    /** Minimal HTTP/1.0 request to the Dell service. Returns the body of a 200 reply; anything else throws (IOException = unreachable, HttpFail = refused). */
+    static byte[] request(String method, Context ctx, String path, String type, byte[] body, int readTimeoutMs) throws Exception {
         SharedPreferences p = prefs(ctx);
         String[] hp = parseHost(p.getString("url", ""));
         if (hp == null) throw new Exception("Voice address is not a home-network address");
@@ -142,9 +147,10 @@ final class DellVoice {
             s.connect(new InetSocketAddress(hp[0], Integer.parseInt(hp[1])), 4000);
             s.setSoTimeout(readTimeoutMs);
             OutputStream o = s.getOutputStream();
-            o.write(("POST " + path + " HTTP/1.0\r\nHost: " + hp[0] + "\r\nX-Token: " + p.getString("token", "") + "\r\nContent-Type: " + type
-                    + "\r\nContent-Length: " + body.length + "\r\nConnection: close\r\n\r\n").getBytes("US-ASCII"));
-            o.write(body); o.flush();
+            o.write((method + " " + path + " HTTP/1.0\r\nHost: " + hp[0] + "\r\nX-Token: " + p.getString("token", "") + "\r\nContent-Type: " + type
+                    + "\r\nContent-Length: " + (body == null ? 0 : body.length) + "\r\nConnection: close\r\n\r\n").getBytes("US-ASCII"));
+            if (body != null) o.write(body);
+            o.flush();
             InputStream in = s.getInputStream();
             ByteArrayOutputStream all = new ByteArrayOutputStream();
             byte[] b = new byte[4096]; int n;
@@ -155,7 +161,9 @@ final class DellVoice {
             String head = new String(r, 0, sep < 0 ? Math.min(r.length, 64) : sep, "US-ASCII");
             if (sep < 0 || !head.startsWith("HTTP/1.") || !head.contains(" 200")) {
                 String why = head.contains(" 401") ? "The Dell refused the token" : head.length() == 0 ? "The Dell is not reachable" : "The Dell service failed";
-                throw new Exception(why);
+                int code = 0;
+                try { code = Integer.parseInt(head.substring(head.indexOf(' ') + 1, head.indexOf(' ') + 4)); } catch (Exception e) { }
+                throw new HttpFail(code, why);
             }
             byte[] out = new byte[r.length - sep - 4];
             System.arraycopy(r, sep + 4, out, 0, out.length);
