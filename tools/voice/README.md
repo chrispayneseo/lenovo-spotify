@@ -17,3 +17,6 @@ Give the Dell a fixed address in the router first, or the clock will lose it. `-
 
 ## Tests
 `python3 tools/voice/test_service.py` (stub transcriber, no Whisper needed).
+
+## Logs under systemd
+`journalctl --user -u clock-voice -f`. Each request logs one line (`transcribed N chars in X.Xs`, `filed clock.<id>`). Lines are flushed immediately; an older copy of the service buffered them, so update with `git pull` and `systemctl --user restart clock-voice`.

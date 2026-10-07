@@ -65,7 +65,11 @@ def file_to_inbox(db_path: str, text: str, now=None) -> str:
     return mid
 
 
-def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=print):
+def flush_print(msg):
+    print(msg, flush=True)      # under systemd stdout is a pipe: without the flush the lines sit in a buffer and never reach the journal
+
+
+def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_print):
     class H(BaseHTTPRequestHandler):
         server_version = "ClockVoice"
         def log_message(self, *a): pass
