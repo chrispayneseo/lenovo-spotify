@@ -56,6 +56,14 @@ Open-Meteo (no key). Refresh every 15 min (every 5 while rain is coming or falli
 - Privacy: audio goes only to a private home-network address while you are listening (the app refuses anything else), is transcribed in memory on the Dell and dropped. Only the confirmed text is filed, in Alfred's inbox, where Alfred still asks before acting. The old on-clock Vosk code (Voice.java) is kept for the wake word and is not used by the button.
 - Tests: `python3 tools/voice/test_service.py`, `python3 apps/clock-ui/tests/test_pages.py`, `apps/clock/tests/VoiceTest.java` (header has the javac line).
 
+## Wake word "Alfred" (v33, 2026-10-07) - OFF by default, untested on the real clock
+- Turn on/off: long-press the mic button for 1 s (a toast says which), or `adb shell am broadcast -n com.chris.hello/.WakeReceiver --ez on true` (false to turn off). The setting survives restarts. A small dot beside the mic shows while the clock is listening for it.
+- What it does: a small Vosk recogniser limited to "alfred", "hey alfred" and unknown runs on the clock, with the audio checked in memory and discarded (nothing stored or sent). "Hey Alfred" is accepted at confidence 0.55+, bare "Alfred" at 0.80+, and "alfred" inside other speech (lyrics, conversation) never. On a trigger the clock's own music drops to 20 % while it listens, then the same flow as the mic button runs (listen, Dell, "I heard", 4 s, sent). Works with music on or off, from any source.
+- Needs the Vosk model on the clock (downloaded once, automatically, using the speech-model hint in the update manifest; the first time it is switched on it may take a minute). The microphone is released whenever a voice session runs, so the button and the wake word do not fight.
+- The trigger log: every "alfred" decision is logged with time, heard text, confidence and music on/off (last 400 lines kept on the clock): `adb logcat -d -s ClockWake`, or in the log view (hold the page dots) / status page :5557, which also shows the CPU use per minute ("cpu N % of one core"). To judge false triggers, count `TRIGGER` lines when nobody said it; `rejected` lines show near misses (tune the two confidence limits in WakeLogic.java).
+- Things to watch in the first week: false triggers (TV, music, talk), missed triggers at 2-3 m, the cpu line (a loud room keeps the recogniser busy), clock temperature, RAM (the model stays loaded while it is on). If anything is bad: turn it off, the mic button still works.
+- Tests: `apps/clock/tests/WakeLogicTest.java` (verdict rules), `test_pages.py` (long-press, dot). The Vosk loop itself can only be tested on the clock.
+
 ## If it ever sticks on the logo again
 1. Pull the power; do not retry. 2. Read /data over BootROM (`mtk r userdata …`, ~25 min), replay the journal on a copy (`e2fsck -fp`), mount read-only, look at system/dropbox, tombstones and `du -xsh data/*`. 3. Restores: see RESTORE.md.
 

@@ -20,6 +20,9 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 #status{display:none;position:absolute;left:10px;right:10px;bottom:5px;font-size:10px;line-height:12px;color:rgba(128,128,128,.9);z-index:6;max-height:38px;overflow:hidden}
 #micbtn{display:none;position:absolute;right:10px;bottom:3px;width:36px;height:36px;border-radius:50%;border:0;background:var(--panel);color:var(--fg);z-index:6;align-items:center;justify-content:center;padding:0}
 #micbtn svg{width:20px;height:20px;fill:currentColor}
+#wakedot{display:none;position:absolute;right:52px;bottom:18px;width:8px;height:8px;border-radius:50%;background:var(--fg);opacity:.45;z-index:6}
+#wakedot.on{display:block}
+#wtoast{display:none;position:absolute;right:10px;bottom:46px;padding:7px 14px;border-radius:16px;background:var(--panel);color:var(--fg);font-size:14px;z-index:7}
 #voice{display:none;position:absolute;left:0;top:0;width:800px;height:480px;z-index:25;background:rgba(0,0,0,.88);color:#fff;text-align:center}
 #voice.open{display:block}
 #voice .dot{position:absolute;left:372px;top:70px;width:56px;height:56px;border-radius:50%;background:#fff;opacity:.9}
@@ -353,6 +356,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
  </div>
  <div id="status" data-noswipe></div>
  <button id="micbtn" data-noswipe><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg></button>
+ <div id="wakedot"></div><div id="wtoast"></div>
  <div id="voice" data-noswipe><div class="dot"></div><div class="vs" id="vstate"></div><div class="vt" id="vtext"></div><div class="vbar"><i></i></div><div class="vh" id="vhint">tap anywhere to cancel</div></div>
  <pre id="logview" data-noswipe></pre><button id="logclose" data-noswipe>close</button><button id="logupd" data-noswipe>check update</button><button id="logmic" data-noswipe>mic test</button><button id="logloop" data-noswipe>record+play</button>
  <div id="dots"></div>
@@ -993,7 +997,13 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   if (NATIVE && Android.voiceAvailable && Android.voiceAvailable()) $('micbtn').style.display = 'flex';
   var voiceText = '';
   function voiceClose() { $('voice').className = ''; clearTimeout(voiceTimer); voiceText = ''; }
-  $('micbtn').addEventListener('click', function () { $('voice').className = 'open listen'; $('vstate').textContent = 'starting'; $('vtext').textContent = ''; $('vhint').textContent = 'tap anywhere to cancel'; Android.voiceStart(); });
+  // wake word ("Alfred"): off by default; long-press the mic (1 s) to turn it on or off; a small dot shows while the clock is listening for it
+  var wakeLP = null, wakeLong = false, toastT = null;
+  function wtoast(t) { var e = $('wtoast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(function () { e.style.display = 'none'; }, 3500); }
+  window.__wake = function (on) { $('wakedot').className = on ? 'on' : ''; };
+  $('micbtn').addEventListener('pointerdown', function () { wakeLong = false; wakeLP = setTimeout(function () { wakeLong = true; try { var on = Android.wakeToggle(); wtoast(on ? 'Wake word on: say "Alfred"' : 'Wake word off'); if (!on) window.__wake(false); } catch (e) {} }, 1000); });
+  window.addEventListener('pointerup', function () { clearTimeout(wakeLP); });
+  $('micbtn').addEventListener('click', function () { if (wakeLong) { wakeLong = false; return; } $('voice').className = 'open listen'; $('vstate').textContent = 'starting'; $('vtext').textContent = ''; $('vhint').textContent = 'tap anywhere to cancel'; Android.voiceStart(); });
   $('voice').addEventListener('click', function () { try { Android.voiceCancel(); } catch (e) {} voiceClose(); });
   function voiceSendNow() { clearTimeout(voiceTimer); var t = voiceText; voiceText = ''; $('voice').className = 'open'; $('vstate').textContent = 'sending'; $('vhint').textContent = ''; try { Android.voiceSend(t); } catch (e) {} }
   // states from the shell: loading, listening, thinking, heard (text; sends itself after 4 s), sending, sent, error, cancelled

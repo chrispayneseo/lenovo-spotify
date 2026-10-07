@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.chris.hello"
-    android:versionCode="32"
-    android:versionName="9.6.1-voice">
+    android:versionCode="33"
+    android:versionName="9.7.0-wake">
 
     <uses-sdk android:minSdkVersion="27" android:targetSdkVersion="27" />
 
@@ -39,6 +39,13 @@
         <receiver android:name=".VoiceReceiver" android:exported="true" android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="com.chris.hello.SET_VOICE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- turns the wake word on or off from adb's shell only -->
+        <receiver android:name=".WakeReceiver" android:exported="true" android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="com.chris.hello.SET_WAKE" />
             </intent-filter>
         </receiver>
 

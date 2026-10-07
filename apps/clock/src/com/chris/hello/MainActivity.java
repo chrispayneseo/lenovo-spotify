@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
     private static volatile MainActivity live;
     private Voice voice;
     private DellVoice dellVoice;
+    private WakeWord wake;
     private volatile String testNote = "";
     private volatile String micNote = "";
     private volatile java.util.concurrent.CountDownLatch permLatch;
@@ -106,8 +107,17 @@ public class MainActivity extends Activity {
             if ("done".equals(st)) Log.i(TAG, "voice heard: " + text);
         } });
         dellVoice = new DellVoice(this, new Voice.Sink() { @Override public void state(String st, String text) {
+            if (speaker != null) speaker.duck("listening".equals(st));          // the clock's own music goes quiet while it listens
             js("window.__voice&&window.__voice(" + JSONObject.quote(st) + "," + JSONObject.quote(text == null ? "" : text) + ")");
         } });
+        wake = new WakeWord(this, voice, new WakeWord.Host() {
+            @Override public boolean sessionBusy() { return dellVoice.busy(); }
+            @Override public boolean musicPlaying() { return playing; }
+            @Override public void triggered() { dellVoice.start(); }
+            @Override public void armed(boolean on, String note) { js("window.__wake&&window.__wake(" + on + ")"); }
+        });
+        dellVoice.wake = wake;
+        wake.startIfEnabled();
         ui.postDelayed(new Runnable() { @Override public void run() {          // free the speech model's RAM when it has not been used for a while
             voice.releaseIfIdle(120000);
             ui.postDelayed(this, 60000);
@@ -301,6 +311,13 @@ public class MainActivity extends Activity {
     }
 
     /** Called by FaceReceiver (adb): tell the page to show the saved face and night colour now. */
+    /** Wake word on/off from adb (WakeReceiver); remembered even when the activity is not up. */
+    static void setWake(android.content.Context c, final boolean on) {
+        WakeWord.prefs(c).edit().putBoolean("on", on).commit();
+        final MainActivity a = live;
+        if (a != null && a.wake != null) a.ui.post(new Runnable() { @Override public void run() { a.wake.setEnabled(on); } });
+    }
+
     static void pokeFace() {
         MainActivity a = live;
         if (a == null) return;
@@ -540,7 +557,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public String weather() { return weather == null ? "" : weather.cached(); }
 
-        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
+        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
         @JavascriptInterface public void checkUpdate() { updater.checkSoon(); logSystemDiag(); }
         @JavascriptInterface public void micTest() { runMicTest(); }
         @JavascriptInterface public void voiceStart() {
@@ -554,6 +571,8 @@ public class MainActivity extends Activity {
             dellVoice.start();
         }
         @JavascriptInterface public void voiceSend(String text) { dellVoice.send(text == null ? "" : text); }
+        @JavascriptInterface public boolean wakeOn() { return wake != null && wake.enabled(); }
+        @JavascriptInterface public boolean wakeToggle() { boolean on = !wake.enabled(); wake.setEnabled(on); return on; }
         @JavascriptInterface public void voiceCancel() { dellVoice.cancel(); voice.cancel(); }
         @JavascriptInterface public boolean voiceAvailable() { return true; }
         @JavascriptInterface public void micLoop() { runMicLoop(); }

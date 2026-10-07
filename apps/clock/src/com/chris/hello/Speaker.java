@@ -183,8 +183,13 @@ final class Speaker {
         return f;
     }
 
+    private volatile float duckLevel = 1f;
+    /** Lowers (true) or restores (false) the clock's own music while it is listening. */
+    void duck(boolean on) { duckLevel = on ? 0.2f : 1f; }
+
     private void runOnce(File bin, File cache, int proxyPort) {
         AudioTrack track = null;
+        float applied = 1f;
         try {
             List<String> cmd = new ArrayList<String>();
             cmd.add(bin.getAbsolutePath());
@@ -229,6 +234,7 @@ final class Speaker {
             byte[] chunk = new byte[4096];                      // multiple of the 4-byte frame
             while (running) {
                 in.readFully(chunk);
+                if (applied != duckLevel) { applied = duckLevel; try { track.setVolume(applied); } catch (Throwable e) { } }
                 track.write(chunk, 0, chunk.length);
             }
         } catch (java.io.EOFException e) {

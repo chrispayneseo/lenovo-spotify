@@ -35,6 +35,8 @@ final class Voice {
     private volatile boolean cancel;
     private Object model;            // org.vosk.Model, loaded on demand and released when idle
     private long lastUse;
+    volatile boolean quiet;          // no overlay messages (the wake word loads the model in the background)
+    volatile boolean pinned;         // the wake word is using the model: do not release it when idle
 
     Voice(Context ctx, Sink sink) { this.ctx = ctx; this.sink = sink; }
 
@@ -42,13 +44,22 @@ final class Voice {
         try { Class.forName("org.vosk.Model"); return true; } catch (Throwable e) { return false; }
     }
 
+    private void say(String st, String text) { if (!quiet) sink.state(st, text); }
+
+    /** Downloads (once) and loads the speech model for the wake word; keeps it loaded until unpin(). */
+    synchronized Object pinModel() throws Exception {
+        quiet = true; pinned = true;
+        try { ensureModel(); return loadModel(); } catch (Exception e) { pinned = false; throw e; } finally { quiet = false; }
+    }
+    void unpin() { pinned = false; }
+
     boolean busy() { return listening; }
 
     void cancel() { cancel = true; }
 
     /** Releases the loaded model (it needs a few hundred MB of RAM). Called when the clock has been idle. */
     synchronized void releaseIfIdle(long idleMs) {
-        if (model != null && !listening && System.currentTimeMillis() - lastUse > idleMs) {
+        if (model != null && !listening && !pinned && System.currentTimeMillis() - lastUse > idleMs) {
             try { model.getClass().getMethod("close").invoke(model); } catch (Throwable e) { Log.w(TAG, "close: " + e); }
             model = null;
             Log.i(TAG, "model released");
@@ -77,7 +88,7 @@ final class Voice {
         SharedPreferences p = voicePrefs();
         String url = p.getString("model_url", ""), sha = p.getString("model_sha", "");
         if (url.length() == 0 || sha.length() == 0) throw new Exception("no speech model configured (publish one in the update manifest)");
-        sink.state("loading", "Downloading the speech model (one time)...");
+        say("loading", "Downloading the speech model (one time)...");
         File zip = new File(ctx.getCacheDir(), "vosk-model.zip");
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000); c.setReadTimeout(60000); c.setInstanceFollowRedirects(true);
@@ -88,7 +99,7 @@ final class Voice {
         while ((n = in.read(b)) > 0) { out.write(b, 0, n); total += n; if (total > 300L * 1024 * 1024) throw new Exception("model too large"); }
         out.close(); in.close(); c.disconnect();
         if (!UpdateVerify.sha256Hex(zip).equalsIgnoreCase(sha)) { zip.delete(); throw new Exception("speech model hash mismatch"); }
-        sink.state("loading", "Unpacking the speech model...");
+        say("loading", "Unpacking the speech model...");
         File tmp = new File(ctx.getFilesDir(), "vosk-model.tmp");
         deleteTree(tmp);
         ZipInputStream zin = new ZipInputStream(new java.io.BufferedInputStream(new java.io.FileInputStream(zip)));
@@ -122,7 +133,7 @@ final class Voice {
 
     private synchronized Object loadModel() throws Exception {
         if (model == null) {
-            sink.state("loading", "Loading the speech model...");
+            say("loading", "Loading the speech model...");
             Class<?> mc = Class.forName("org.vosk.Model");
             model = mc.getConstructor(String.class).newInstance(modelDir().getAbsolutePath());
         }

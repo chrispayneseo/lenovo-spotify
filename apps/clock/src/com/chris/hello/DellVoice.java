@@ -26,6 +26,7 @@ final class DellVoice {
     private final Context ctx;
     private final Voice.Sink sink;
     private volatile boolean cancel, busy;
+    volatile WakeWord wake;          // lets go of the microphone before this session opens it
 
     DellVoice(Context ctx, Voice.Sink sink) { this.ctx = ctx; this.sink = sink; }
 
@@ -96,6 +97,7 @@ final class DellVoice {
         try {
             if (!configured()) { sink.state("error", "Voice is not set up yet (see OPERATIONS.md, Voice to Alfred)"); return; }
             if (!MicTest.hasPermission(ctx)) { sink.state("error", "No microphone permission."); return; }
+            if (wake != null) wake.awaitReleased(800);
             int rate = 16000, min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
             rec = new AudioRecord(MediaRecorder.AudioSource.MIC, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, rate * 2));
             if (rec.getState() != AudioRecord.STATE_INITIALIZED) { sink.state("error", "Could not open the microphone."); return; }

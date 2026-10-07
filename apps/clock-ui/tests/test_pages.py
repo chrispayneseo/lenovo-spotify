@@ -13,7 +13,7 @@ INIT = """
 window.__t = Date.now(); Date.now = () => window.__t;
 window.__calls = {rq: 0};
 window.Android = {isNative: true, tz: () => '', setNight(n){ (window.__nights = window.__nights || []).push(n); }, focusSave(j){ (window.__saved = window.__saved || []).push(j); }, focusLoad: () => window.__focusLoad || '', beat(){}, cmd(){}, seek(){}, volume(){}, transfer(){}, refreshDevices(){},
-  refreshQueue(){ window.__calls.rq++; }, voiceAvailable: () => true, voiceStart(){ (window.__v = window.__v || []).push('start'); }, voiceSend(t){ (window.__v = window.__v || []).push('send:' + t); }, voiceCancel(){ (window.__v = window.__v || []).push('cancel'); }, weather: () => '', speakerLog: () => '', checkUpdate(){}, micTest(){}, micLoop(){}};
+  refreshQueue(){ window.__calls.rq++; }, wakeOn: () => !!window.__wakeOn, wakeToggle(){ window.__wakeOn = !window.__wakeOn; return window.__wakeOn; }, voiceAvailable: () => true, voiceStart(){ (window.__v = window.__v || []).push('start'); }, voiceSend(t){ (window.__v = window.__v || []).push('send:' + t); }, voiceCancel(){ (window.__v = window.__v || []).push('cancel'); }, weather: () => '', speakerLog: () => '', checkUpdate(){}, micTest(){}, micLoop(){}};
 """
 Q = [{'id': 'n1', 'title': 'Midnight City', 'artist': 'M83', 'album': 'Hurry Up', 'artUrl': ''},
      {'id': 'n2', 'title': 'Fern', 'artist': 'Quiet Garden', 'album': 'Moss', 'artUrl': ''}]
@@ -281,6 +281,18 @@ with sync_playwright() as p:
     check(pg.evaluate("document.getElementById('vsend')") is None, "no Send now button (the 4 s countdown is the only way to send)")
     pg.evaluate("window.__voice('error','The Dell is not reachable')")
     check(pg.evaluate("document.getElementById('vtext').textContent") == 'The Dell is not reachable', "error text is shown (Dell off)")
+    pg.close()
+    # wake word: long-press the mic toggles it (and does not start a recording); the dot shows while armed
+    pg = load(); v = lambda: pg.evaluate("window.__v||[]")
+    box = pg.locator('#micbtn').bounding_box(); cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+    pg.mouse.move(cx, cy); pg.mouse.down(); pg.wait_for_timeout(1200); pg.mouse.up(); pg.wait_for_timeout(100)
+    check(pg.evaluate("window.__wakeOn") is True and v() == [] and pg.evaluate("document.getElementById('voice').className") == '', "long-press on the mic turns the wake word on and does not start a recording")
+    check('Wake word on' in pg.evaluate("document.getElementById('wtoast').textContent"), "a toast says the wake word is on")
+    pg.evaluate("window.__wake(true)"); check(pg.evaluate("document.getElementById('wakedot').className") == 'on', "listening dot shows while armed")
+    pg.evaluate("window.__wake(false)"); check(pg.evaluate("document.getElementById('wakedot').className") == '', "dot hides while a voice session runs")
+    pg.mouse.move(cx, cy); pg.mouse.down(); pg.wait_for_timeout(1200); pg.mouse.up(); pg.wait_for_timeout(100)
+    check(pg.evaluate("window.__wakeOn") is False, "second long-press turns it off")
+    pg.click('#micbtn'); check(v() == ['start'], "a normal tap still starts a recording")
     pg.close()
     b.close()
 
