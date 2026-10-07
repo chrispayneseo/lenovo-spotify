@@ -21,12 +21,13 @@ def main():
     if len(sys.argv) < 3: sys.exit(__doc__)
     img, needle = sys.argv[1], sys.argv[2]
     roots = sys.argv[3:] or ["/system/app", "/system/priv-app", "/app", "/priv-app", "/system/system/app", "/system/system/priv-app"]
+    needle = needle.lower()                    # case-insensitive (ASCII)
     pats = [needle.encode("utf-8"), needle.encode("utf-16-le")]
     tmp = tempfile.mkdtemp(prefix="findimg-")
     hits = 0; seen = 0
     for root in roots:
         for path in walk(img, root):
-            if not path.endswith(".apk"): continue
+            if not (path.endswith(".apk") or path.endswith(".jar")): continue
             seen += 1
             out = os.path.join(tmp, "x.apk")
             if os.path.exists(out): os.remove(out)
@@ -38,10 +39,11 @@ def main():
                 print("(cannot read %s: %s)" % (path, e)); continue
             matched = []
             for n in z.namelist():
-                if n == "resources.arsc" or n == "AndroidManifest.xml" or n.endswith(".dex") or (n.startswith("res/") and n.endswith(".xml")):
+                if n == "resources.arsc" or n == "AndroidManifest.xml" or n.endswith(".dex") or n.endswith(".html") or n.endswith(".js") or n.endswith(".json") or (n.startswith("res/") and n.endswith(".xml")):
                     try: data = z.read(n)
                     except Exception: continue
-                    if any(p in data for p in pats): matched.append(n)
+                    low = data.lower()
+                    if any(p in low for p in pats): matched.append(n)
             if matched:
                 hits += 1
                 print("MATCH %s   (%s)" % (path, ", ".join(matched[:4])))
