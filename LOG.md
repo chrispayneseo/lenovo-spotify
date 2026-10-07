@@ -873,3 +873,5 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 ## 2026-10-07 evening - wake word confirmed on the clock (v33), music duck made stronger (v34)
 - v33 on the clock: wake word armed, 'hey alfred' TRIGGER conf 1.00 music off, flow heard/sent to Alfred, cpu 2 % of one core in a quiet room; works with music playing. Chris: music should drop while Alfred listens.
 - v34 (9.7.1-wake): the duck starts the moment the trigger (or mic tap) happens instead of when the listening screen appears, goes to about 4 % instead of 20 %, fades down in about 200 ms and back up in about 450 ms, and has a 25 s safety so it can never stay quiet. Only the clock's own speaker can be ducked. Build ok (versionCode 34); not tested on the clock.
+
+- v34 published; Chris: live and all good (music fade works). All six steps of the 2026-10-07 roadmap are done. Open: a week of wake word false-trigger watching; optional full trigger log on :5557; updater v3 (boot-count watchdog) for the next flash; back up update_key.pem; Wi-Fi password rotation design.
