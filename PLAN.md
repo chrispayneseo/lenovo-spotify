@@ -26,13 +26,11 @@ Last updated 2026-10-07. Phase history and gates are in CLAUDE.md (phases 1-5 ar
 - After writing slot A partitions, confirm `current-slot a` before debugging anything else.
 - Every device write: the exact command, what changes, the undo and its backup are stated first, and Chris types "yes" followed by that command. Protected partitions (nvram, proinfo, seccfg, preloader, lk) are never touched.
 
-## Next version: ideas to scope (not decided)
-Chosen for scoping on 2026-10-07: **focus timer, voice to Alfred, weather extras, design refresh** (scope page above; order suggested: design refresh and weather extras, then focus timer, then voice to Alfred). The rest are unscoped candidates.
-- **Focus timer** (chosen for scoping 2026-10-07; no alarm clock, no Spotify): presets 2, 5, 10, 15, 20, 30, 45, 60 minutes, a ring and countdown, a chip on the clock page, soft chime, "again" on finish, voice start, small today tally. About ¾ day, low risk. Scope page: https://claude.ai/artifact/6vG5WoyZWxsT16ZXxDMw4t
-- **Sleep timer for Spotify:** stop playback after N minutes, from the now-playing page or by voice.
-- **Voice to Alfred:** push-to-talk goes to Alfred's inbox and the reply shows on screen (VOICE-PLAN.md).
-- **Next calendar event:** one line on the clock page. Needs a read-only calendar feed handed to the clock; no Google sign-in on the device.
-- **Ambient/night behaviour:** schedule-based dimming, a quieter night face, wake on touch.
-- **Weather extras:** hourly rain graph, sunrise/sunset, rain alert.
-- **Screensaver/art mode:** slow album-art or photo drift when idle with music playing.
-- **Design refresh:** new flip-clock themes, the now-playing layouts, accent colours.
+## Next version (decisions of 2026-10-07)
+Scope page with mock-ups: https://claude.ai/artifact/6vG5WoyZWxsT16ZXxDMw4t. Every item ships as an app update (no flash). Suggested order and rough effort: 1 lyrics rule (2 h), 2 weather page + rain (½-¾ day), 3 faces (1-1½ days), 4 focus timer (¾ day), 5 voice to Alfred (about 2 days across clock, Dell and Alfred).
+- **Page order:** Clock, Now playing, Lyrics (only while music plays), Focus, Weather (last dot). The lyrics page and its dot exist only during playback; on stop it moves to Now playing. Open: 30 s grace after a pause?
+- **Weather page:** the 5-day list is replaced by the next 12 hours (rain-chance bars + temperature line) and sunrise/sunset. **Rain alert** = a small animation on the clock page when rain is within the hour (>= 50%) or falling; options A faint rain across the screen, B small cloud in the corner, C rain plus "Rain in 25 minutes" text (open: which). Measure CPU with it running.
+- **Faces:** the flip clock plus Light and Ring, every face with a day and a night version (night: white or amber, open). Long-press the clock to switch.
+- **Focus timer:** presets 2, 5, 10, 15, 20, 30, 45, 60 min; silent (screen only); no Spotify; no alarm clock; ring and countdown; chip on the clock page; "Again" on finish. Open: Custom time? keep the small today tally (minutes and finished timers since midnight)?
+- **Voice to Alfred:** Whisper on the Dell. Clock sends audio over the home network only while the mic is held; a small Dell service (LAN only, shared secret) transcribes (faster-whisper or whisper.cpp), deletes the audio, and hands the text to Alfred's Capture -> Inbox with a "clock" source (patch for Alfred written by Claude, applied by Chris). Clock shows "I heard ..." and sends after 4 s unless cancelled (open: style A review-then-send or B). If the Dell is off the mic says so. Needs the Dell's CPU/RAM (`lscpu`, `free -h`) to pick the model. Privacy rule becomes "audio never leaves the home network".
+- **Other ideas, unscoped:** sleep timer for Spotify, next calendar event, ambient/night scheduling, screensaver/art mode, now-playing layouts.
