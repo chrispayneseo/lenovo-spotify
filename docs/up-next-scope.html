@@ -1,0 +1,157 @@
+<!-- Saved copy of the Up next scope page, published at https://claude.ai/artifact/BGrFtQ8o7tGPMmkiiT3siS on 2026-10-07. Open in a browser. -->
+<title>Clock Up Next Scope</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<style>
+/* Layout: facts, then mock-ups of the real now-playing screen at 800x480 scaled to fit, then rules, effort and decisions. */
+:root{--bg:#f6f6f4;--fg:#161616;--muted:#62625e;--card:#ffffff;--line:#dcdcd6;--accent:#1f5eff;--chip:#ecece7;--warn:#a65a00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101010;--fg:#ededea;--muted:#a0a09a;--card:#1a1a19;--line:#2f2f2c;--accent:#7da2ff;--chip:#242422;--warn:#e0a050;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101010;--fg:#ededea;--muted:#a0a09a;--card:#1a1a19;--line:#2f2f2c;--accent:#7da2ff;--chip:#242422;--warn:#e0a050;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);margin:0;padding-inline:16px;padding-block:28px 64px;font:16px/1.5 Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:980px;margin:0 auto}
+h1{font-size:34px;line-height:1.15;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2{font-size:24px;margin:46px 0 4px;font-weight:700;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 4px}
+p{margin:0 0 10px;max-width:70ch}
+.lede{color:var(--muted);font-size:18px;max-width:64ch}
+.muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px 18px;margin-top:14px}
+figure{margin:0;min-width:0}
+figcaption{font-size:14px;color:var(--muted);margin-top:6px}
+figcaption b{color:var(--fg);font-weight:500}
+.frame{position:relative;width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0;font-size:15px}
+.fact b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:3px;font-weight:500}
+ul.t{margin:6px 0 10px;padding-left:20px;max-width:72ch}ul.t li{margin-bottom:4px}
+.q{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;padding:10px 14px;margin:14px 0;max-width:72ch}
+.q b{display:block;margin-bottom:2px}
+.warn{color:var(--warn)}
+code{font:13px ui-monospace,Menlo,monospace;background:var(--chip);padding:1px 5px;border-radius:4px}
+
+/* ---------- the now-playing screen, same geometry as apps/clock-ui/index.html ---------- */
+.scr{position:absolute;left:0;top:0;width:800px;height:480px;overflow:hidden;transform-origin:0 0;color:#fff;font-family:Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:linear-gradient(155deg,hsl(42,58%,27%) 0%,hsl(72,52%,16%) 100%)}
+.scr *{box-sizing:border-box}
+.scr .abs{position:absolute}
+.scr .art{position:absolute;left:28px;top:34px;width:400px;height:400px;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.scr .dots{position:absolute;left:0;right:0;bottom:0;height:40px;display:flex;align-items:center;justify-content:center;gap:12px}
+.scr .dots i{width:9px;height:9px;border-radius:50%;background:#fff;opacity:.22}.scr .dots i.on{opacity:.9}
+.scr .bar{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.22)}
+.scr .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:hsl(45,90%,66%)}
+.scr .btn{display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.14);color:#fff}
+.scr svg{fill:currentColor}
+.scr svg.ic{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.scr .row{display:flex;align-items:center;height:52px;border-bottom:1px solid rgba(255,255,255,.2);font-size:19px}
+.scr .row:last-child{border-bottom:0}
+.scr .thumb{width:40px;height:40px;border-radius:6px;margin-right:14px;flex:none}
+.scr .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr .tag{font-size:13px;opacity:.7;margin-left:10px;white-space:nowrap}
+</style>
+
+<main>
+<h1>Up next on the Spotify screen</h1>
+<p class="lede">Two things: a full list of what plays next, and, for the last 10 seconds of a song, a see-through box at the bottom of the album cover that names the next song. Drawn on the real now-playing screen. Song names are samples.</p>
+
+<div class="facts">
+  <div class="fact"><b>Where the data comes from</b>Spotify's queue request. The clock's Spotify permissions already cover it, so nothing new to authorise. I have not been able to try it from here, so the first real test is on the clock.</div>
+  <div class="fact"><b>When it asks</b>When a song starts, again about 15 seconds before the end (the next song can change late with autoplay or shuffle), and when you open the list. About three requests per song.</div>
+  <div class="fact"><b>What shows</b>The box on the cover in the last 10 seconds. The list opens from a small queue button next to the device button.</div>
+</div>
+
+<h2>The last 10 seconds</h2>
+<div class="grid">
+  <figure><div class="frame"><div class="scr" id="u1"></div></div>
+  <figcaption><b>Normal.</b> The only change is a small queue button next to the device button.</figcaption></figure>
+  <figure><div class="frame"><div class="scr" id="u2"></div></div>
+  <figcaption><b>A. Last 10 seconds, text only.</b> A see-through box at the bottom of the cover: “Up next”, the song name and the artist. It fades in at 10 seconds to go and goes when the next song starts.</figcaption></figure>
+  <figure><div class="frame"><div class="scr" id="u3"></div></div>
+  <figcaption><b>B. The same with the next cover and a countdown line.</b> A small picture of the next song's cover on the left, and a thin line along the bottom of the box that runs down over the 10 seconds.</figcaption></figure>
+</div>
+<h3>Rules I would use for the box</h3>
+<ul class="t">
+  <li>Shows only when 10 seconds or less remain and there is a next song that is not the same one (so not on repeat-one).</li>
+  <li>Stays if you pause in the last 10 seconds. Goes if you seek back, skip, or the queue is empty.</li>
+  <li>Black at about 50% with white text, so it reads over any cover. I would also try a light blur behind it, and drop that if it makes the clock work harder.</li>
+  <li>Long names stay on one line and are cut with “…”.</li>
+</ul>
+
+<h2>The full list</h2>
+<div class="grid">
+  <figure><div class="frame"><div class="scr" id="u4"></div></div>
+  <figcaption><b>C. Up next sheet (chosen).</b> Opens over the screen like the “Play on” list. About five songs show at a time, each with its cover and where it comes from. The list scrolls by touch to show everything Spotify returns. Tap anywhere outside to close.</figcaption></figure>
+  <figure><div class="frame"><div class="scr" id="u5"></div></div>
+  <figcaption><b>D. Up next as its own page.</b> A swipe page between Now playing and Lyrics, so it needs no button. It adds a page and a dot while music plays.</figcaption></figure>
+</div>
+<ul class="t">
+  <li>How long the list can be: Spotify decides. In my experience it returns about 20 songs, your own queue first and then the rest of the playlist or album, but I have not confirmed the exact limit for your account, so I would check it on the clock and show whatever comes back.</li>
+  <li>Scrolling uses the same touch handling as the “Play on” list, so swiping the list does not swipe the page.</li>
+  <li>The list is view-only at first. Spotify has no “play this queue entry” request, so jumping ahead means skipping several times; I would leave that for later.</li>
+  <li>A later extra: voice such as “Alfred, play something by M83 next”, which adds a song to the queue.</li>
+</ul>
+
+<h2>Effort and risk</h2>
+<p><b>About ½–¾ day</b> for the box, the list and the previews. <b>Risk: low to medium.</b> The queue from Spotify depends on what is playing: when music comes from autoplay or radio, the next song may only appear shortly before the end, which is why it asks again at 15 seconds to go. Rate limits are not a concern at three requests a song. No flash needed; it ships as an app update.</p>
+<div class="q"><b>Decided</b>B for the box (next cover and countdown line). C for the list (a sheet), scrollable. Still to confirm: hide the queue button when the queue is empty? I would, so it never opens an empty list.</div>
+</main>
+
+<script>
+(function () {
+  function ic(d, px) { return '<svg class="ic" width="' + px + '" height="' + px + '" viewBox="0 0 24 24"><path d="' + d + '"/></svg>'; }
+  var SK = '<svg width="36" height="36" viewBox="0 0 24 24"><path d="M6 6h2.5v12H6zM20 6v12L10.5 12z"/></svg>';
+  var NX = '<svg width="36" height="36" viewBox="0 0 24 24"><path d="M15.5 6H18v12h-2.5zM4 6l9.5 6L4 18z"/></svg>';
+  var PA = '<svg width="44" height="44" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+  var VOL = '<svg width="26" height="26" viewBox="0 0 24 24" style="opacity:.7"><path d="M3 10v4h4l5 4V6L7 10H3zm13.5 2A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg>';
+  var DEV = '<svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 6h16v10H4zM2 18h20v2H2z"/></svg>';
+  var LIST = ic('M4 7h12M4 12h12M4 17h8M19 14v6M16 17h6', 24);
+  var palettes = [['#f5a65b', '#d6406e', '#3b2a8a'], ['#bff0f0', '#1aa6b7', '#0b3a66'], ['#d7ebc2', '#4d9a57', '#173f2b'], ['#1a0507', '#b3121f', '#ff5d4d'], ['#f2f2f2', '#8a8a8a', '#1e1e1e']];
+  function pal(i) { var c = palettes[i % palettes.length]; return 'linear-gradient(135deg,' + c[0] + ',' + c[1] + ' 55%,' + c[2] + ')'; }
+  var queue = [['Midnight City', 'M83', 'Your queue'], ['Ocean Static', 'The Lowlights', 'Your queue'], ['Fern', 'Quiet Garden', 'From “Evening Wind Down”'], ['Red Rain', 'Velvet Engine', 'From “Evening Wind Down”'], ['Monochrome', 'Paper Ghost', 'From “Evening Wind Down”'], ['Tidal', 'The Lowlights', 'From “Evening Wind Down”'], ['Long Light', 'Sunday Drive', 'From “Evening Wind Down”']];
+  var cover = '<div class="abs" style="left:0;top:0;width:100%;height:100%;background:linear-gradient(135deg,#fff1a8,#f7b500 55%,#c4561a)"></div>' +
+    '<div class="abs" style="left:-60px;top:190px;width:300px;height:300px;border-radius:50%;background:rgba(255,255,255,.14)"></div>' +
+    '<div class="abs" style="left:230px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(0,0,0,.18)"></div>';
+
+  function now(opts) {
+    opts = opts || {};
+    var prog = opts.end ? '3:53' : '1:11', pct = opts.end ? 96 : 29;
+    var box = '';
+    if (opts.box) {
+      var thumb = opts.box === 'b' ? '<div style="width:54px;height:54px;border-radius:8px;margin-right:14px;flex:none;background:' + pal(0) + '"></div>' : '';
+      box = '<div class="abs" style="left:12px;right:12px;bottom:12px;height:' + (opts.box === 'b' ? 86 : 74) + 'px;border-radius:12px;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);overflow:hidden;display:flex;align-items:center;padding:0 16px">' + thumb +
+        '<div style="min-width:0;flex:1"><div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;opacity:.7">Up next</div>' +
+        '<div style="font-size:23px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Midnight City</div>' +
+        '<div style="font-size:16px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">M83</div></div>' +
+        (opts.box === 'b' ? '<div class="abs" style="left:0;bottom:0;height:4px;width:62%;background:rgba(255,255,255,.85)"></div>' : '') + '</div>';
+    }
+    var queueBtn = '<div class="btn" style="width:60px;height:44px;border-radius:22px;margin-left:12px;flex:none">' + LIST + '</div>';
+    return '<div class="art">' + cover + box + '</div>' +
+      '<div class="abs" style="left:452px;top:40px;width:324px"><div style="font-size:33px;font-weight:700;line-height:1.12">Golden Hour</div><div style="margin-top:8px;font-size:22px;opacity:.7">Sunday Drive</div><div style="margin-top:3px;font-size:16px;opacity:.6">Long Light</div></div>' +
+      '<div class="abs" style="left:452px;top:182px;width:324px"><div class="bar"><i style="width:' + pct + '%"></i></div><div style="display:flex;justify-content:space-between;margin-top:8px;font-size:14px;opacity:.7"><span>' + prog + '</span><span>4:03</span></div></div>' +
+      '<div class="abs" style="left:452px;top:228px;width:324px;display:flex;justify-content:space-between;align-items:center;padding:0 22px"><div class="btn" style="width:76px;height:76px">' + SK + '</div><div class="btn" style="width:92px;height:92px;background:#fff;color:#3a3410">' + PA + '</div><div class="btn" style="width:76px;height:76px">' + NX + '</div></div>' +
+      '<div class="abs" style="left:452px;top:332px;width:324px;display:flex;align-items:center">' + VOL + '<div style="flex:1;margin:0 12px;position:relative;height:44px"><div class="bar" style="position:absolute;left:0;right:0;top:19px"><i style="width:29%"></i></div><div style="position:absolute;left:29%;top:8px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:#fff"></div></div><div style="font-size:15px;opacity:.7;width:38px;text-align:right">29%</div></div>' +
+      '<div class="abs" style="left:452px;top:396px;width:324px;display:flex"><div class="btn" style="flex:1;height:44px;border-radius:22px;justify-content:flex-start;padding:0 18px;font-size:16px;min-width:0"><span style="margin-right:10px;display:flex">' + DEV + '</span>kitchen</div>' + queueBtn + '</div>' +
+      '<div class="dots"><i></i><i class="on"></i><i></i><i></i><i></i></div>';
+  }
+  function sheet() {
+    var rows = '';
+    queue.forEach(function (q, i) { rows += '<div class="row"><div class="thumb" style="background:' + pal(i) + '"></div><div class="nm"><b style="font-weight:500">' + q[0] + '</b><span style="opacity:.65"> · ' + q[1] + '</span></div><div class="tag">' + q[2] + '</div></div>'; });
+    return now({ end: false }).replace(/<div class="dots">.*$/, '') +
+      '<div class="abs" style="left:0;top:0;width:800px;height:480px;background:rgba(0,0,0,.55)"></div>' +
+      '<div class="abs" style="left:110px;top:50%;width:580px;transform:translateY(-50%);border-radius:18px;background:hsl(42,48%,16%);padding:18px 24px;box-shadow:0 12px 40px rgba(0,0,0,.5)"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><span style="font-size:20px;font-weight:700">Up next</span><span style="font-size:14px;opacity:.65">19 songs · scroll for more</span></div>' +
+      '<div style="position:relative;height:286px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)">' + rows + '<div class="abs" style="right:-14px;top:4px;width:4px;height:70px;border-radius:2px;background:rgba(255,255,255,.4)"></div></div></div>';
+  }
+  function page() {
+    var rows = '';
+    queue.forEach(function (q, i) { rows += '<div class="row" style="height:62px"><div class="thumb" style="width:48px;height:48px;background:' + pal(i) + '"></div><div class="nm"><div style="font-weight:700;font-size:21px">' + q[0] + '</div><div style="opacity:.65;font-size:16px">' + q[1] + '</div></div><div class="tag">' + q[2] + '</div></div>'; });
+    return '<div class="abs" style="left:44px;top:22px;font-size:16px;opacity:.65;letter-spacing:1px;text-transform:uppercase">Up next · Golden Hour is playing</div><div class="abs" style="left:44px;right:44px;top:56px">' + rows + '</div><div class="dots"><i></i><i></i><i class="on"></i><i></i><i></i><i></i></div>';
+  }
+  var all = { u1: now(), u2: now({ end: true, box: 'a' }), u3: now({ end: true, box: 'b' }), u4: sheet(), u5: page() };
+  Object.keys(all).forEach(function (k) { document.getElementById(k).innerHTML = all[k]; });
+  function fit() {
+    var f = document.querySelectorAll('.frame');
+    for (var i = 0; i < f.length; i++) { var w = f[i].clientWidth, k = w / 800; f[i].style.height = (480 * k) + 'px'; f[i].querySelector('.scr').style.transform = 'scale(' + k + ')'; }
+  }
+  window.addEventListener('resize', fit); fit();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+})();
+</script>
