@@ -90,7 +90,8 @@ class PocketCasts:
         if isinstance(raw, dict):
             raw = [dict(v, uuid=k) for k, v in raw.items()]
         nxt = []
-        for e in raw[:MAX_ROWS]:
+        seen = set(e["id"] for e in prog[:MAX_ROWS])        # the episode being listened to also sits at the top of Up Next: show it once
+        for e in [x for x in raw if x.get("uuid") not in seen][:MAX_ROWS]:
             if not e.get("title"):
                 try:
                     e = dict(self._post("/user/episode", {"uuid": e.get("uuid")}), **{"uuid": e.get("uuid")})

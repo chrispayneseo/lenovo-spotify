@@ -34,6 +34,10 @@ check("in progress fields", e1["title"] == "Ep one" and e1["show"] == "Show One"
 check("null duration/position become 0", snap["inProgress"][1]["pos"] == 0 and snap["inProgress"][1]["dur"] == 0)
 check("up next from a uuid-keyed map, with show name", snap["upNext"][0] == {"id": "n1", "title": "Next one", "show": "Show Two", "art": pc.ART % "p2"})
 check("up next entry without a title is looked up", snap["upNext"][1]["title"] == "Looked up" and snap["upNext"][1]["show"] == "Show One")
+c2 = pc.PocketCasts("a@b.c", "pw", http=lambda m, u, h, b: fake(m, u, h, b) if not u.endswith("/up_next/list") else (200, {"episodes": [{"uuid": "e1", "title": "Ep one", "podcast": "p1"}, {"uuid": "n1", "title": "Next one", "podcast": "p2"}]}))
+state["logins"] = 0; s2 = c2.snapshot()
+check("an episode already in progress is not repeated in Up Next", [e["id"] for e in s2["upNext"]] == ["n1"])
+state["logins"] = 0
 n = len(calls); c.snapshot(); check("cached for 90 s (no new calls)", len(calls) == n)
 t[0] += 100; state["expire"] = True; logins = state["logins"]; snap2 = c.snapshot()
 check("expired token: logs in again once and carries on", state["logins"] == logins + 1 and snap2["inProgress"][0]["id"] == "e1" and "error" not in snap2)
