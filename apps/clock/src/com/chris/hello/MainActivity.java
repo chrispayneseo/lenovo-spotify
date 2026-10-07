@@ -107,13 +107,13 @@ public class MainActivity extends Activity {
             if ("done".equals(st)) Log.i(TAG, "voice heard: " + text);
         } });
         dellVoice = new DellVoice(this, new Voice.Sink() { @Override public void state(String st, String text) {
-            if (speaker != null) speaker.duck("listening".equals(st));          // the clock's own music goes quiet while it listens
+            if (speaker != null) speaker.duck("listening".equals(st) || "starting".equals(st));          // the clock's own music goes quiet while it listens
             js("window.__voice&&window.__voice(" + JSONObject.quote(st) + "," + JSONObject.quote(text == null ? "" : text) + ")");
         } });
         wake = new WakeWord(this, voice, new WakeWord.Host() {
             @Override public boolean sessionBusy() { return dellVoice.busy(); }
             @Override public boolean musicPlaying() { return playing; }
-            @Override public void triggered() { dellVoice.start(); }
+            @Override public void triggered() { if (speaker != null) speaker.duck(true); dellVoice.start(); }       // music down at once, before the listening screen
             @Override public void armed(boolean on, String note) { js("window.__wake&&window.__wake(" + on + ")"); }
         });
         dellVoice.wake = wake;
@@ -568,6 +568,7 @@ public class MainActivity extends Activity {
                 js("window.__voice&&window.__voice('error'," + JSONObject.quote("Allow the microphone on the pop-up, then tap the mic again") + ")");
                 return;
             }
+            if (speaker != null) speaker.duck(true);
             dellVoice.start();
         }
         @JavascriptInterface public void voiceSend(String text) { dellVoice.send(text == null ? "" : text); }

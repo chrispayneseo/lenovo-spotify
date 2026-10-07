@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.chris.hello"
-    android:versionCode="33"
-    android:versionName="9.7.0-wake">
+    android:versionCode="34"
+    android:versionName="9.7.1-wake">
 
     <uses-sdk android:minSdkVersion="27" android:targetSdkVersion="27" />
 

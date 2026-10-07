@@ -185,11 +185,12 @@ final class Speaker {
 
     private volatile float duckLevel = 1f;
     /** Lowers (true) or restores (false) the clock's own music while it is listening. */
-    void duck(boolean on) { duckLevel = on ? 0.2f : 1f; }
+    private volatile long duckedAt;
+    void duck(boolean on) { duckLevel = on ? 0.04f : 1f; duckedAt = System.currentTimeMillis(); }       // nearly silent while listening; the loop fades it in and out
 
     private void runOnce(File bin, File cache, int proxyPort) {
         AudioTrack track = null;
-        float applied = 1f;
+        float applied = 1f;                                   // current gain, moved toward duckLevel a step per chunk (about 23 ms)
         try {
             List<String> cmd = new ArrayList<String>();
             cmd.add(bin.getAbsolutePath());
@@ -234,7 +235,12 @@ final class Speaker {
             byte[] chunk = new byte[4096];                      // multiple of the 4-byte frame
             while (running) {
                 in.readFully(chunk);
-                if (applied != duckLevel) { applied = duckLevel; try { track.setVolume(applied); } catch (Throwable e) { } }
+                if (duckLevel < 1f && System.currentTimeMillis() - duckedAt > 25000) duckLevel = 1f;     // safety: never stay quiet if a voice session ended without telling us
+                if (applied != duckLevel) {
+                    float d = duckLevel - applied;
+                    applied = d < 0 ? Math.max(duckLevel, applied - 0.12f) : Math.min(duckLevel, applied + 0.05f);    // down in about 200 ms, back up in about 450 ms
+                    try { track.setVolume(applied); } catch (Throwable e) { }
+                }
                 track.write(chunk, 0, chunk.length);
             }
         } catch (java.io.EOFException e) {
