@@ -32,6 +32,14 @@ shots = [
     ("lyrics-longline","?page=lyrics&theme=night&time=23:07:12&frozen=1&t=73&art=3"),
     ("lyrics-plain",   "?page=lyrics&theme=day&time=10:42:36&frozen=1&t=0&art=1&lyrics=plain"),
     ("novolume-night", "?page=now&theme=night&time=23:07:12&frozen=1&t=71&novol=1"),
+    ("weather-clock-day",   "?page=clock&theme=day&time=10:42:36&frozen=1"),
+    ("weather-clock-night", "?page=clock&theme=night&time=23:07:12&frozen=1"),
+    ("weather-clock-rain",  "?page=clock&theme=day&time=10:42:36&frozen=1&code=63&rain=0"),
+    ("weather-page-day",    "?page=weather&theme=day&time=10:42:36&frozen=1"),
+    ("weather-page-night",  "?page=weather&theme=night&time=23:07:12&frozen=1"),
+    ("weather-page-rain",   "?page=weather&theme=day&time=10:42:36&frozen=1&code=63&place=0"),
+    ("weather-none",        "?page=weather&theme=day&time=10:42:36&frozen=1&wx=none"),
+    ("weather-none-clock",  "?page=clock&theme=day&time=10:42:36&frozen=1&wx=none"),
 ]
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
