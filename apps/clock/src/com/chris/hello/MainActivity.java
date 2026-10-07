@@ -77,6 +77,9 @@ public class MainActivity extends Activity {
     private WakeWord wake;
     private Podcasts podcasts;
     private PodcastPlayer podPlayer;
+    private volatile boolean remoteShown;          // the page is showing a podcast that plays in another Pocket Casts app
+    private String remoteId = "";
+    private int remoteFails;
     private volatile String testNote = "";
     private volatile String micNote = "";
     private volatile java.util.concurrent.CountDownLatch permLatch;
@@ -121,6 +124,7 @@ public class MainActivity extends Activity {
         dellVoice.wake = wake;
         wake.startIfEnabled();
         podcasts = new Podcasts(this, new Podcasts.Sink() { @Override public void push(String json) { js("window.__podcasts&&window.__podcasts(" + json + ")"); } });
+        ui.postDelayed(new Runnable() { @Override public void run() { remoteTick(); ui.postDelayed(this, 15000); } }, 20000);       // is a podcast playing in another Pocket Casts app?
         podPlayer = new PodcastPlayer(this, podcasts, new PodcastPlayer.Host() {
             @Override public void js(String script) { MainActivity.this.js(script); }
             @Override public void spotifyPause() { if (playing) command("pause", null, true); }
@@ -285,6 +289,10 @@ public class MainActivity extends Activity {
     } }, ms, TimeUnit.MILLISECONDS); }
 
     private void push(final JSONObject st) throws Exception {
+        if (remoteShown) {                                               // a podcast from another Pocket Casts app is on screen: keep it unless Spotify genuinely starts
+            if (st != null && st.optBoolean("playing")) { remoteShown = false; remoteId = ""; }
+            else return;
+        }
         if (podPlayer != null && podPlayer.isLoaded()) {                 // a podcast is the current source: keep showing it unless Spotify genuinely started
             if (st != null && st.optBoolean("playing") && !podPlayer.justStarted()) podPlayer.yieldToSpotify();
             else return;
@@ -569,7 +577,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public String weather() { return weather == null ? "" : weather.cached(); }
 
-        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (podcasts == null ? "" : podcasts.status() + "\n") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
+        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (podcasts == null ? "" : podcasts.status() + "\nPHONE PODCAST " + remoteStatus + "\n") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
         @JavascriptInterface public void checkUpdate() { updater.checkSoon(); logSystemDiag(); }
         @JavascriptInterface public void micTest() { runMicTest(); }
         @JavascriptInterface public void voiceStart() {
@@ -606,6 +614,45 @@ public class MainActivity extends Activity {
                 catch (Exception e) { Log.w(TAG, "devices: " + e); }
             } });
         }
+    }
+
+    /** Asks the Dell whether a podcast is playing in another Pocket Casts app, and shows it (the same page as Spotify, with the description). */
+    private void remoteTick() {
+        net.execute(new Runnable() { @Override public void run() {
+            JSONObject n = podcasts == null ? null : podcasts.now();
+            if (n == null) { remoteStatus = "Dell not reachable (" + (remoteFails + 1) + ")"; if (++remoteFails >= 4 && remoteShown) applyRemote(null); return; }
+            remoteFails = 0;
+            remoteStatus = n.optBoolean("active") ? "playing elsewhere: " + n.optString("title") : "nothing playing elsewhere";
+            applyRemote(n);
+        } });
+    }
+    private volatile String remoteStatus = "not asked yet";
+
+    private void applyRemote(JSONObject n) {
+        boolean other = playing || (podPlayer != null && podPlayer.isLoaded());           // music on the clock, or an episode playing on the clock, wins
+        if (n == null || !n.optBoolean("active") || other) {
+            if (remoteShown) { remoteShown = false; remoteId = ""; if (!other) js("window.__state({idle:true})"); }
+            return;
+        }
+        try {
+            final String id = "pr:" + n.optString("id");
+            JSONObject st = new JSONObject();
+            st.put("id", id); st.put("title", n.optString("title")); st.put("artist", n.optString("show")); st.put("album", "");
+            st.put("duration", Math.max(1, n.optInt("dur", 0))); st.put("progress", n.optInt("pos", 0)); st.put("playing", true);
+            st.put("device", "Pocket Casts"); st.put("supportsVolume", false); st.put("kind", "remote"); st.put("desc", n.optString("desc"));
+            final boolean fresh = !id.equals(remoteId);
+            remoteShown = true; remoteId = id;
+            js("window.__state(" + st.toString() + ")");
+            if (fresh) {
+                final String art = n.optString("art", "");
+                if (art.length() > 0) extras.execute(new Runnable() { @Override public void run() {
+                    String data = null;
+                    try { data = Spotify.coverDataUrl(art.replace("/280/", "/680/")); }                     // bigger picture first, the 280 px one as the fallback
+                    catch (Exception e) { try { data = Spotify.coverDataUrl(art); } catch (Exception e2) { Log.w(TAG, "podcast cover: " + e2); } }
+                    if (data != null) js("window.__art(" + JSONObject.quote(id) + "," + JSONObject.quote(data) + ")");
+                } });
+            }
+        } catch (Exception e) { Log.w(TAG, "remote: " + e); }
     }
 
     private void command(final String c, final String arg, final boolean quiet) {

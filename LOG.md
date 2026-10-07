@@ -903,3 +903,9 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Consequence flagged to Chris: the clock-side podcast player (v36) has no way to start now (it was started from the list page); code kept, parked. Also lost: opening Now playing while idle to pick a device and start Spotify on the clock.
 - Checks (here): test_pages.py 125 checks all pass (idle 3 dots, appear/go, grace, jump rules, remote podcast screen), Dell suites unchanged, build ok (versionCode 38).
 - To publish: `bash tools/update/make_update.sh "player pages only while playing"`.
+
+## 2026-10-08 - fix: v37 and v38 shipped without the shell part of the phone-podcast display (v39)
+- Symptom (Chris): playing a podcast on the phone, the clock did nothing. The Dell's /podcasts/now said active with the right episode, cover and description; the clock was on v38.
+- Cause: my v37 edit script changed MainActivity.java in memory but never wrote it back. The page (index.html), Podcasts.now() and the Dell watcher were committed; remoteTick/applyRemote/the Spotify-push gate were not, and the build passed because the compiled sources had not changed. So the clock never asked the Dell. v37 and v38 therefore had the display page but nothing feeding it.
+- Fix (v39, 9.11.1-podcast-display-fix): the missing MainActivity code applied and verified present (grep shows remoteTick/applyRemote/remoteShown), plus a status line `PHONE PODCAST <what the Dell said>` in the log view (hold the page dots) so the clock's side can be read. Build ok. Lesson: after scripted edits check `git diff --stat` lists every file meant to change.
+- To publish: `bash tools/update/make_update.sh "fix: show podcasts playing elsewhere"`.
