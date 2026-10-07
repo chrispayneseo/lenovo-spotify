@@ -8,6 +8,7 @@
 /* Written for Chromium 87 (the clock's WebView): no aspect-ratio, :is(), dvh, Array.at, etc. */
 :root{--bg:#fff;--fg:#000;--muted:#707070;--tile:#f4f4f4;--tile2:#e2e2e2;--seam:#fff;--line:#d4d4d4;--panel:#f2f2f2}
 html[data-theme=night]{--bg:#000;--fg:#fff;--muted:#8a8a8a;--tile:#1c1c1c;--tile2:#0c0c0c;--seam:#000;--line:#2e2e2e;--panel:#141414}
+html[data-theme=night][data-tint=amber]{--fg:#c0731c;--muted:#6b4318;--tile:#1c1208;--tile2:#0c0804;--line:#2e1d0c;--panel:#160e06}
 *:focus,*:active{outline:none!important}
 button{outline:none;-webkit-appearance:none;appearance:none}
 *{touch-action:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
@@ -69,6 +70,22 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 @keyframes shadeF{from{opacity:0}to{opacity:.55}}
 @keyframes shadeB{from{opacity:.55}to{opacity:0}}
 #date{position:absolute;left:0;right:0;top:370px;text-align:center;font-size:25px;font-weight:500;letter-spacing:.5px;color:var(--muted)}
+
+/* ---------- clock faces: flip (default), light, ring. Long-press the clock to change; each follows day and night ---------- */
+#lt,#rg{display:none;position:absolute}
+.digits,#lt,#rg{transition:opacity .2s}
+#p0.swap .digits,#p0.swap #lt,#p0.swap #rg,#p0.swap #date{opacity:0}
+html[data-face=light] .digits,html[data-face=ring] .digits{display:none}
+html[data-face=light] #lt{display:block;left:0;right:0;top:56px;text-align:center;font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:300;font-size:310px;line-height:310px;letter-spacing:-8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+html[data-face=light] #ltc{opacity:.35}
+html[data-face=light] #date{top:386px;font-size:26px}    /* numerals start at about y 97, below the rain drops (which end at 92) */
+html[data-face=ring] #rg{display:block;left:0;top:0;width:800px;height:480px}
+#rgsvg{position:absolute;left:194px;top:34px;transform:rotate(-90deg)}
+#rgsvg circle{fill:none;stroke-width:6}
+#rgtrk{stroke:var(--line)}
+#rgarc{stroke:var(--fg);stroke-linecap:round;transition:stroke-dasharray 1s linear}
+#rgt{position:absolute;left:0;right:0;top:140px;text-align:center;font-family:"Roboto Condensed",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:700;font-size:136px;line-height:136px;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+html[data-face=ring] #date{top:290px;font-size:22px}
 
 /* ---------- weather: strip on the clock page + page 3 ---------- */
 svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -228,6 +245,8 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
       <div class="colon"><i></i><i></i></div>
       <div class="pair" id="mm"></div>
     </div>
+    <div id="lt"><span id="lth"></span><span id="ltc">:</span><span id="ltm"></span></div>
+    <div id="rg"><svg id="rgsvg" width="412" height="412" viewBox="0 0 412 412"><circle id="rgtrk" cx="206" cy="206" r="200"/><circle id="rgarc" cx="206" cy="206" r="200" stroke-dasharray="0 1257"/></svg><div id="rgt"></div></div>
     <div id="date"></div>
     <div id="wx"><div id="wxl"></div><div id="wxt"><span id="wxic"><span id="wxicon"></span><div id="wxrain"></div></span><span id="wxdeg"></span></div></div>
   </div>
@@ -432,8 +451,25 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     digits[0]._set(h.charAt(0), animate); digits[1]._set(h.charAt(1), animate);
     digits[2]._set(m.charAt(0), animate); digits[3]._set(m.charAt(1), animate);
     $('date').textContent = DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+    $('lth').textContent = h; $('ltm').textContent = m; $('rgt').textContent = h + ':' + m;
+    var arc = $('rgarc'), C = 2 * Math.PI * 200, prev = arc._s === undefined ? -1 : arc._s;
+    arc.style.transition = s < prev ? 'none' : '';              // jumping back to 0 at the minute must not sweep backwards
+    arc.setAttribute('stroke-dasharray', (C * s / 60).toFixed(1) + ' ' + C.toFixed(1)); arc._s = s;
     applyTheme(d);
   }
+  // faces: 'flip' | 'light' | 'ring', and the night colour 'white' | 'amber'. Kept by the shell; long-press the clock (not the date) to change.
+  var FACES = ['flip', 'light', 'ring'], FACE = 'flip', TINT = 'white';
+  function setFaceAttrs() { var de = document.documentElement; de.setAttribute('data-face', FACE); de.setAttribute('data-tint', TINT); }
+  window.__face = function (f, t) {
+    if (FACES.indexOf(f) < 0) f = FACE; if (t !== 'amber' && t !== 'white') t = TINT;
+    FACE = f; TINT = t; setFaceAttrs(); renderClock(false);
+  };
+  (function () {
+    var f = Q.get('face'), t = Q.get('tint');
+    if (NATIVE) { try { f = f || Android.face(); t = t || Android.nightTint(); } catch (e) {} }
+    if (FACES.indexOf(f) >= 0) FACE = f; if (t === 'amber' || t === 'white') TINT = t;
+    setFaceAttrs();
+  })();
   window.__tick = function (hhmmss) { overrideT = hhmmss; renderClock(true); };   // preview hook
 
 
@@ -907,6 +943,21 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   setInterval(function () {      // nothing playing and no touch for a minute: back to the clock
     if (NATIVE && !S.playing && page > 0 && Date.now() - lastTouch > IDLE_BACK_MS && $('sheet').className !== 'open' && $('qsheet').className !== 'open') showPage(0);
   }, 5000);
+
+  // ----- long-press the clock (not the date, which has its own test) to change the face -----
+  var faceTimer = null, fx = 0, fy = 0;
+  $('p0').addEventListener('pointerdown', function (e) {
+    var el = e.target; while (el && el !== $('p0')) { if (el.id === 'date') return; el = el.parentNode; }
+    fx = e.clientX; fy = e.clientY; clearTimeout(faceTimer);
+    faceTimer = setTimeout(function () {
+      var next = FACES[(FACES.indexOf(FACE) + 1) % FACES.length];
+      $('p0').className = 'page swap';
+      setTimeout(function () { FACE = next; setFaceAttrs(); renderClock(false); if (NATIVE) { try { Android.setFace(next); } catch (e) {} } $('p0').className = 'page'; }, 200);
+    }, 800);
+  });
+  window.addEventListener('pointermove', function (e) { if (faceTimer && (Math.abs(e.clientX - fx) > 10 || Math.abs(e.clientY - fy) > 10)) { clearTimeout(faceTimer); faceTimer = null; } });
+  window.addEventListener('pointerup', function () { clearTimeout(faceTimer); faceTimer = null; });
+  window.addEventListener('pointercancel', function () { clearTimeout(faceTimer); faceTimer = null; });
 
   // ----- run -----
   if (!NATIVE) loadTrack(trackIdx, true);

@@ -71,6 +71,7 @@ public class MainActivity extends Activity {
     private Speaker speaker;
     private Updater updater;
     private Weather weather;
+    private static volatile MainActivity live;
     private Voice voice;
     private volatile String testNote = "";
     private volatile String micNote = "";
@@ -113,6 +114,7 @@ public class MainActivity extends Activity {
             js("window.__weather&&window.__weather(" + json + ")");
         } });
         weather.start();
+        live = this;
         ui.postDelayed(new Runnable() { @Override public void run() {          // 90 s of a responsive page = this version is healthy
             if (pageReady && System.currentTimeMillis() - lastBeat < 20000) Updater.markGood(MainActivity.this);
         } }, 90000);
@@ -225,7 +227,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onStart() { DiagServer.event("clock activity onStart"); super.onStart(); ui.removeCallbacks(watchdog); ui.postDelayed(watchdog, 15000); active = true; gen++; net.execute(newLoop(gen)); }
     @Override protected void onStop() { DiagServer.event("clock activity onStop"); active = false; ui.removeCallbacks(watchdog); super.onStop(); }
-    @Override protected void onDestroy() { active = false; if (speaker != null) speaker.stop(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (live == this) live = null; active = false; if (speaker != null) speaker.stop(); super.onDestroy(); }
 
     // ------------------------------------------------------------------ polling
 
@@ -292,6 +294,14 @@ public class MainActivity extends Activity {
                 if (lines != null) js("window.__lyrics(" + jid + "," + lines.toString() + ")");
             } });
         }
+    }
+
+    /** Called by FaceReceiver (adb): tell the page to show the saved face and night colour now. */
+    static void pokeFace() {
+        MainActivity a = live;
+        if (a == null) return;
+        SharedPreferences p = a.getSharedPreferences("face", MODE_PRIVATE);
+        a.js("window.__face&&window.__face(" + JSONObject.quote(p.getString("face", "flip")) + "," + JSONObject.quote(p.getString("night", "white")) + ")");
     }
 
     private volatile String queueNearFor = "";
@@ -508,6 +518,13 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void speakerTest() { runSpeakerTest(); }
         /** Cached weather JSON ("" when there is none yet); the page also gets pushes through window.__weather. */
+        /** Clock face ("flip", "light" or "ring") and night colour ("white" or "amber"), kept across restarts. */
+        @JavascriptInterface public String face() { return getSharedPreferences("face", MODE_PRIVATE).getString("face", "flip"); }
+        @JavascriptInterface public String nightTint() { return getSharedPreferences("face", MODE_PRIVATE).getString("night", "white"); }
+        @JavascriptInterface public void setFace(String f) {
+            if ("flip".equals(f) || "light".equals(f) || "ring".equals(f)) getSharedPreferences("face", MODE_PRIVATE).edit().putString("face", f).apply();
+        }
+
         /** The page opened the up-next list: fetch a fresh queue for the current song. */
         @JavascriptInterface public void refreshQueue() { fetchQueue(lastId); }
 

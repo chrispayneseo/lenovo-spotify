@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.chris.hello"
-    android:versionCode="27"
-    android:versionName="9.3.0-weather2">
+    android:versionCode="28"
+    android:versionName="9.4.0-faces">
 
     <uses-sdk android:minSdkVersion="27" android:targetSdkVersion="27" />
 
@@ -25,6 +25,13 @@
         <receiver android:name=".WeatherReceiver" android:exported="true" android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="com.chris.hello.SET_WEATHER" />
+            </intent-filter>
+        </receiver>
+
+        <!-- sets the clock face and night colour from adb's shell only -->
+        <receiver android:name=".FaceReceiver" android:exported="true" android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="com.chris.hello.SET_FACE" />
             </intent-filter>
         </receiver>
 
