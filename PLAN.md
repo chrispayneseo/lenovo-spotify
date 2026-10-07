@@ -28,7 +28,7 @@ Last updated 2026-10-07. Phase history and gates are in CLAUDE.md (phases 1-5 ar
 
 ## Next version: ideas to scope (not decided)
 Chosen for scoping on 2026-10-07: **focus timer, voice to Alfred, weather extras, design refresh** (scope page above; order suggested: design refresh and weather extras, then focus timer, then voice to Alfred). The rest are unscoped candidates.
-- **Focus timer** (chosen for scoping 2026-10-07; no alarm clock wanted): presets Focus 25 / Short break 5 / Long break 15 / Deep work 50 / Quick 10 / Custom, a ring and countdown, a chip on the clock page, soft chime, optional focus playlist, voice start, today's tally. About 1 day, low risk. Scope page: https://claude.ai/artifact/6vG5WoyZWxsT16ZXxDMw4t
+- **Focus timer** (chosen for scoping 2026-10-07; no alarm clock, no Spotify): presets 2, 5, 10, 15, 20, 30, 45, 60 minutes, a ring and countdown, a chip on the clock page, soft chime, "again" on finish, voice start, small today tally. About ¾ day, low risk. Scope page: https://claude.ai/artifact/6vG5WoyZWxsT16ZXxDMw4t
 - **Sleep timer for Spotify:** stop playback after N minutes, from the now-playing page or by voice.
 - **Voice to Alfred:** push-to-talk goes to Alfred's inbox and the reply shows on screen (VOICE-PLAN.md).
 - **Next calendar event:** one line on the clock page. Needs a read-only calendar feed handed to the clock; no Google sign-in on the device.
