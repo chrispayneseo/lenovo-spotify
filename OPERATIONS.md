@@ -26,7 +26,7 @@ Check with `fastboot getvar all | grep -E "current-slot|slot-successful|slot-ret
 
 ## Weather (v23, 2026-10-07)
 Open-Meteo (no key) every 15 min, retry after 2 min; shown as a strip on the clock page (temperature + icon top right, condition, H/L and "rain at 4 pm" top left) and as the 4th page (last dot): big temperature, feels-like, rain chance, wind, 5-day list. Hidden when the data is older than 3 h. Fetch is in `Weather.java`, the page asks `Android.weather()` and gets pushes through `window.__weather`. The location is NOT in the source: set it from the Dell after the update is installed (the receiver needs the DUMP permission, only adb's shell has it):
-`adb shell am broadcast -n com.chris.hello/.WeatherReceiver --es lat <lat> --es lon <lon> --es name <label>` (coordinates are rounded to 2 decimals; change town the same way). Check: the log view shows a `WEATHER ok <label>` / `no location set` / `failed: ...` line. Previews: `python3 apps/clock-ui/preview.py` (mock data; `?wx=none` for the empty state).
+`adb shell am broadcast -n com.chris.hello/.WeatherReceiver --es lat <lat> --es lon <lon> --es name <label>` (coordinates are rounded to 2 decimals; change town the same way). After any rollback or app-data reset the location is gone: send the broadcast again. Check: the log view shows a `WEATHER ok <label>` / `no location set` / `failed: ...` line. Previews: `python3 apps/clock-ui/preview.py` (mock data; `?wx=none` for the empty state).
 
 ## If it ever sticks on the logo again
 1. Pull the power; do not retry. 2. Read /data over BootROM (`mtk r userdata …`, ~25 min), replay the journal on a copy (`e2fsck -fp`), mount read-only, look at system/dropbox, tombstones and `du -xsh data/*`. 3. Restores: see RESTORE.md.
