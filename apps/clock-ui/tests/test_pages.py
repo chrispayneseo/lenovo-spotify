@@ -12,7 +12,7 @@ chrome = (glob.glob("/opt/pw-browsers/chromium-*/chrome-linux*/chrome") or [None
 INIT = """
 window.__t = Date.now(); Date.now = () => window.__t;
 window.__calls = {rq: 0};
-window.Android = {isNative: true, tz: () => '', setNight(){}, beat(){}, cmd(){}, seek(){}, volume(){}, transfer(){}, refreshDevices(){},
+window.Android = {isNative: true, tz: () => '', setNight(n){ (window.__nights = window.__nights || []).push(n); }, focusSave(j){ (window.__saved = window.__saved || []).push(j); }, focusLoad: () => window.__focusLoad || '', beat(){}, cmd(){}, seek(){}, volume(){}, transfer(){}, refreshDevices(){},
   refreshQueue(){ window.__calls.rq++; }, voiceAvailable: () => false, weather: () => '', speakerLog: () => '', checkUpdate(){}, micTest(){}, micLoop(){}};
 """
 Q = [{'id': 'n1', 'title': 'Midnight City', 'artist': 'M83', 'album': 'Hurry Up', 'artUrl': ''},
@@ -55,9 +55,9 @@ with sync_playwright() as p:
         pg.wait_for_timeout(1300)
 
     pg.evaluate("window.__state({idle:true})"); pg.wait_for_timeout(100)
-    check(dots() == 3 and lyr() == 'none', "idle: lyrics page hidden, 3 dots")
+    check(dots() == 4 and lyr() == 'none', "idle: lyrics page hidden, 4 dots")
     state()
-    check(dots() == 4 and lyr() != 'none', "playing: lyrics page present, 4 dots")
+    check(dots() == 5 and lyr() != 'none', "playing: lyrics page present, 5 dots")
     check(cls('qbtn') == '' and cls('upnext') == '', "no queue yet: no queue button, no box")
     pg.evaluate("q => window.__queue('a', q)", Q)
     check(cls('qbtn') == 'on' and cls('devbtn') == 'narrow', "queue arrived: queue button shows, device button narrows")
@@ -76,10 +76,10 @@ with sync_playwright() as p:
     state(progress=192, playing=False)
     check(cls('upnext') == 'on', "paused with 8 s left: box stays")
     check(lyr() != 'none', "just paused: lyrics page still there")
-    advance(30000); check(lyr() != 'none' and dots() == 4, "30 s after the pause: lyrics page still there (1 minute grace)")
-    advance(31000); check(lyr() == 'none' and dots() == 3, "61 s after the pause: lyrics page gone, 3 dots")
+    advance(30000); check(lyr() != 'none' and dots() == 5, "30 s after the pause: lyrics page still there (1 minute grace)")
+    advance(31000); check(lyr() == 'none' and dots() == 4, "61 s after the pause: lyrics page gone, 4 dots")
     state(progress=192, playing=True)
-    check(lyr() != 'none' and dots() == 4, "playing again: lyrics page back")
+    check(lyr() != 'none' and dots() == 5, "playing again: lyrics page back")
     state(id='b', progress=1, duration=180)
     check(cls('qbtn') == '' and cls('upnext') == '', "new song: old queue forgotten, button and box off")
     pg.evaluate("q => window.__queue('b', q)", Q); pg.wait_for_timeout(50)
@@ -99,9 +99,11 @@ with sync_playwright() as p:
     pg = load("&page=now"); pg.evaluate("window.__state({idle:true})"); pg.wait_for_timeout(100)
     check(tr(pg) == 'translateX(-800px)', "idle, on Now playing: slot 1 (got %s)" % tr(pg))
     swipe(pg, -350)
-    check(tr(pg) == 'translateX(-1600px)', "swipe left skips the hidden lyrics page and lands on Weather (got %s)" % tr(pg))
-    swipe(pg, 350)
-    check(tr(pg) == 'translateX(-800px)', "swipe right comes back to Now playing (got %s)" % tr(pg))
+    check(tr(pg) == 'translateX(-1600px)', "swipe left skips the hidden lyrics page and lands on Focus (got %s)" % tr(pg))
+    swipe(pg, -350)
+    check(tr(pg) == 'translateX(-2400px)', "another swipe left lands on Weather, the last page (got %s)" % tr(pg))
+    swipe(pg, 350); swipe(pg, 350)
+    check(tr(pg) == 'translateX(-800px)', "two swipes right come back to Now playing (got %s)" % tr(pg))
     pg.close()
 
     # while playing, left from Now playing reaches the lyrics page; when the music stops it moves back to Now playing
@@ -196,6 +198,68 @@ with sync_playwright() as p:
     check(theme_at('16:20', ('07:45', '15:55')) == 'night', "winter: sunset 15:55, at 16:20 it is night")
     check(theme_at('18:15') == 'day' and theme_at('20:30') == 'night' and theme_at('06:30') == 'night', "no sun times: the fixed hours apply (18:15 day, 20:30 night, 06:30 night)")
     check(theme_at('18:15', SUN, age_h=40) == 'day', "sun times older than 36 hours are not trusted: fixed hours")
+
+    # ---- focus timer (silent): presets, ring, pause, finish, brightness, restore
+    def fpage(extra="", theme="night", pre=""):
+        pg = b.new_page(viewport={"width": 800, "height": 480}); pg.add_init_script(INIT)
+        if pre: pg.add_init_script(pre)
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto("file://" + UI + "/index.html?page=focus&theme=%s%s" % (theme, extra)); pg.wait_for_timeout(400)
+        return pg
+    pg = fpage()
+    g = lambda i: pg.evaluate("document.getElementById('%s').textContent" % i)
+    pcls = lambda: pg.evaluate("document.getElementById('pf').className")
+    chip = lambda: (pg.evaluate("document.getElementById('fchip').className"), g('fchipt'))
+    def adv(ms):
+        pg.evaluate("ms => { window.__t += ms; }", ms); pg.wait_for_timeout(1300)
+    nights = lambda: pg.evaluate("window.__nights || []")
+    check(len(pg.query_selector_all('#fpre .fp')) == 8, "focus page: 8 presets")
+    check([int(x) for x in pg.evaluate("Array.from(document.querySelectorAll('#fpre .fp')).map(e => e.dataset.m)")] == [2, 5, 10, 15, 20, 30, 45, 60], "presets are 2, 5, 10, 15, 20, 30, 45, 60 minutes")
+    check(pcls().endswith('st-idle') and chip()[0] == '', "idle: presets showing, no chip on the clock page")
+    pg.click('.fp[data-m="5"]'); pg.wait_for_timeout(100)
+    check(pcls().endswith('st-run') and g('ftime') == '05:00' and 'of 5 min' in g('fof'), "tap 5: running, 05:00 of 5 min (got %s, %s)" % (pcls(), g('ftime')))
+    check(chip() == ('on', 'Focus 05:00'), "the clock page chip appears: %s" % (chip(),))
+    saved = pg.evaluate("JSON.parse(window.__saved[window.__saved.length - 1])")
+    check(saved['state'] == 'run' and saved['total'] == 300 and saved['last'] == 5, "the shell is told (state run, 300 s, last 5)")
+    adv(10000); check(g('ftime') == '04:50', "10 s later: 04:50 (got %s)" % g('ftime'))
+    pg.click('#fpause'); pg.wait_for_timeout(100)
+    check(pcls().endswith('st-pause') and g('fpause') == 'Resume' and chip() == ('on', 'Focus paused 04:50'), "pause: paused, button says Resume, chip says paused")
+    adv(120000); check(g('ftime') == '04:50', "2 minutes paused: still 04:50")
+    pg.click('#fpause'); pg.wait_for_timeout(100); check(pcls().endswith('st-run'), "resume: running again")
+    check(nights() and nights()[-1] is True, "night theme while running: backlight stays low (setNight true)")
+    adv(289000); check(pcls().endswith('st-run') and g('ftime') == '00:01', "1 s left (got %s)" % g('ftime'))
+    adv(2000)
+    check(pcls().endswith('st-done') and g('fdsub') == '5 minutes' and chip() == ('on', 'Time is up'), "time is up: finished screen and chip (got %s)" % pcls())
+    check(tr(pg) == 'translateX(-1600px)', "it moved to the Focus page by itself (got %s)" % tr(pg))
+    check(nights()[-1] is False, "finished at night: backlight brought up (setNight false)")
+    adv(70000); check(pcls().endswith('st-done') and tr(pg) == 'translateX(-1600px)', "70 s with no touch: the finished screen stays")
+    pg.click('#fagain'); pg.wait_for_timeout(100)
+    check(pcls().endswith('st-run') and g('ftime') == '05:00' and nights()[-1] is True, "Again: 05:00 again and the backlight is low again")
+    pg.click('#fstop'); pg.wait_for_timeout(100)
+    check(pcls().endswith('st-idle') and chip()[0] == '', "Stop: back to the presets, chip gone")
+    pg.click('.fp[data-m="2"]'); pg.wait_for_timeout(100); adv(125000)
+    check(pcls().endswith('st-done'), "2 minute preset finishes")
+    pg.click('#fdone-btn'); pg.wait_for_timeout(500)
+    check(pcls().endswith('st-idle') and tr(pg) == 'translateX(0px)' and nights()[-1] is True, "Done: idle, back on the clock page, backlight low (got %s)" % tr(pg))
+    pg.click('.fp[data-m="2"]'); pg.wait_for_timeout(100)
+    pg.evaluate("document.getElementById('fchip').click()"); pg.wait_for_timeout(500)
+    check(tr(pg) == 'translateX(-1600px)', "tapping the chip opens the Focus page (got %s)" % tr(pg))
+    adv(125000); adv(601000)
+    check(pcls().endswith('st-idle') and nights()[-1] is True, "nobody touched the finished screen for 10 minutes: it clears and the backlight goes low")
+    pg.close()
+    # restore after a restart or update
+    run = "window.__focusLoad = JSON.stringify({state:'run', total:1200, endAt: window.__t + 754000, left:0, last:20, doneAt:0});"
+    pg = fpage(pre=run); g = lambda i: pg.evaluate("document.getElementById('%s').textContent" % i)
+    check(pg.evaluate("document.getElementById('pf').className").endswith('st-run') and g('ftime') == '12:34', "restart in the middle of a timer: keeps counting (got %s)" % g('ftime'))
+    pg.close()
+    late = "window.__focusLoad = JSON.stringify({state:'run', total:1200, endAt: window.__t - 60000, left:0, last:20, doneAt:0});"
+    pg = fpage(pre=late)
+    check(pg.evaluate("document.getElementById('pf').className").endswith('st-done'), "restart after the end time: shows the finished screen")
+    pg.close()
+    paused = "window.__focusLoad = JSON.stringify({state:'pause', total:1200, endAt:0, left:301, last:20, doneAt:0});"
+    pg = fpage(pre=paused)
+    check(pg.evaluate("document.getElementById('ftime').textContent") == '05:01' and pg.evaluate("document.getElementById('pf').className").endswith('st-pause'), "a paused timer is restored paused")
+    pg.close()
     b.close()
 
 check(not errs, "no page errors %s" % errs[:3])

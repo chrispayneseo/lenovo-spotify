@@ -14,7 +14,7 @@ button{outline:none;-webkit-appearance:none;appearance:none}
 *{touch-action:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg);color:var(--fg);
   font-family:Roboto,"Helvetica Neue",Arial,sans-serif;transition:background-color .6s,color .6s}
-#track{position:absolute;top:0;left:0;width:3200px;height:480px;display:flex;will-change:transform;
+#track{position:absolute;top:0;left:0;width:4000px;height:480px;display:flex;will-change:transform;
   transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .page{width:800px;height:480px;position:relative;flex:none;overflow:hidden;color:var(--fg)}
 #status{display:none;position:absolute;left:10px;right:10px;bottom:5px;font-size:10px;line-height:12px;color:rgba(128,128,128,.9);z-index:6;max-height:38px;overflow:hidden}
@@ -78,7 +78,7 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 html[data-face=light] .digits,html[data-face=ring] .digits{display:none}
 html[data-face=light] #lt{display:block;left:0;right:0;top:56px;text-align:center;font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:300;font-size:310px;line-height:310px;letter-spacing:-8px;font-variant-numeric:tabular-nums;white-space:nowrap}
 html[data-face=light] #ltc{opacity:.35}
-html[data-face=light] #date{top:386px;font-size:26px}    /* numerals start at about y 97, below the rain drops (which end at 92) */
+html[data-face=light] #date{top:372px;font-size:26px}    /* numerals start at about y 97, below the rain drops (which end at 92) */
 html[data-face=ring] #rg{display:block;left:0;top:0;width:800px;height:480px}
 #rgsvg{position:absolute;left:194px;top:34px;transform:rotate(-90deg)}
 #rgsvg circle{fill:none;stroke-width:6}
@@ -86,6 +86,42 @@ html[data-face=ring] #rg{display:block;left:0;top:0;width:800px;height:480px}
 #rgarc{stroke:var(--fg);stroke-linecap:round;transition:stroke-dasharray 1s linear}
 #rgt{position:absolute;left:0;right:0;top:140px;text-align:center;font-family:"Roboto Condensed",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:700;font-size:136px;line-height:136px;letter-spacing:-2px;font-variant-numeric:tabular-nums}
 html[data-face=ring] #date{top:290px;font-size:22px}
+
+/* ---------- focus timer: the page (pf) and the chip on the clock page ---------- */
+#ftitle{position:absolute;left:0;right:0;top:22px;text-align:center;font-size:17px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+#fpre,#frun,#fdone{display:none}
+#pf.st-idle #fpre{display:flex}
+#pf.st-run #frun,#pf.st-pause #frun{display:block}
+#pf.st-done #fdone{display:block}
+#pf.st-done #ftitle{display:none}
+#fpre{position:absolute;left:50px;top:92px;width:712px;flex-wrap:wrap;gap:24px 20px}
+.fp{width:160px;height:140px;border-radius:18px;border:0;background:var(--panel);color:var(--fg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;font-family:inherit}
+.fp b{font-family:"Roboto Condensed",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:700;font-size:62px;line-height:62px}
+.fp span{font-size:17px;margin-top:8px;font-weight:500;color:var(--muted)}
+.fp.last{background:var(--fg);color:var(--bg)}
+.fp.last span{color:var(--bg);opacity:.75}
+#fring{position:absolute;left:240px;top:52px;width:320px;height:320px}
+#fring svg{position:absolute;left:0;top:0;transform:rotate(-90deg)}
+#fring circle{fill:none;stroke-width:10}
+#ftrk{stroke:var(--line)}
+#farc{stroke:var(--fg);stroke-linecap:round;transition:stroke-dasharray 1s linear}
+#ftime{position:absolute;left:0;right:0;top:100px;text-align:center;font-family:"Roboto Condensed",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:700;font-size:100px;line-height:100px}
+#fof{position:absolute;left:0;right:0;top:208px;text-align:center;font-size:20px;color:var(--muted)}
+#pf.st-pause #ftime{opacity:.55}
+#fbtns{position:absolute;left:0;right:0;top:388px;display:flex;justify-content:center}
+.fb{height:44px;padding:0 24px;border-radius:22px;border:2px solid var(--fg);background:none;color:var(--fg);font:500 20px Roboto,"Helvetica Neue",Arial,sans-serif;margin:0 6px}
+.fb.on{background:var(--fg);color:var(--bg)}
+#fdone .fcheck{position:absolute;left:350px;top:50px;width:100px;height:100px;border-radius:50%;background:var(--fg);color:var(--bg);display:flex;align-items:center;justify-content:center}
+#fdone .fcheck svg{width:60px;height:60px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#fdtitle{position:absolute;left:0;right:0;top:174px;text-align:center;font-family:"Roboto Condensed",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:700;font-size:64px;line-height:64px}
+#fdsub{position:absolute;left:0;right:0;top:250px;text-align:center;font-size:24px;color:var(--muted)}
+#fdbtns{position:absolute;left:0;right:0;top:318px;display:flex;justify-content:center}
+#fdbtns .fb{height:64px;font-size:24px;padding:0 36px;border-radius:32px;margin:0 8px}
+#fchip{display:none;position:absolute;left:0;right:0;top:410px;text-align:center}
+#fchip.on{display:block}
+#fchip span{display:inline-flex;align-items:center;height:38px;padding:0 16px 0 12px;border-radius:19px;background:var(--panel);font-size:20px;font-weight:500;font-variant-numeric:tabular-nums}
+#fchip svg{width:22px;height:22px;margin-right:8px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+html[data-face=ring] #fchip{top:332px}
 
 /* ---------- weather: strip on the clock page + page 3 ---------- */
 svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -248,6 +284,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     <div id="lt"><span id="lth"></span><span id="ltc">:</span><span id="ltm"></span></div>
     <div id="rg"><svg id="rgsvg" width="412" height="412" viewBox="0 0 412 412"><circle id="rgtrk" cx="206" cy="206" r="200"/><circle id="rgarc" cx="206" cy="206" r="200" stroke-dasharray="0 1257"/></svg><div id="rgt"></div></div>
     <div id="date"></div>
+    <div id="fchip" data-noswipe><span><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M9.5 3h5M12 9.5v4.2l2.8 1.6"/></svg><b id="fchipt" style="font-weight:500"></b></span></div>
     <div id="wx"><div id="wxl"></div><div id="wxt"><span id="wxic"><span id="wxicon"></span><div id="wxrain"></div></span><span id="wxdeg"></span></div></div>
   </div>
   <!-- page 1: now playing -->
@@ -283,7 +320,21 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     <div id="lylines"></div>
     <div id="lynone">Lyrics not available for this song</div>
   </div>
-  <!-- page 3: weather -->
+  <!-- page 3: focus timer -->
+  <div class="page st-idle" id="pf">
+    <div id="ftitle">Focus timer</div>
+    <div id="fpre"></div>
+    <div id="frun">
+      <div id="fring"><svg width="320" height="320" viewBox="0 0 320 320"><circle id="ftrk" cx="160" cy="160" r="148"/><circle id="farc" cx="160" cy="160" r="148" stroke-dasharray="930 930"/></svg><div id="ftime"></div><div id="fof"></div></div>
+      <div id="fbtns" data-noswipe><button class="fb" id="fpause">Pause</button><button class="fb" id="fstop">Stop</button></div>
+    </div>
+    <div id="fdone">
+      <div class="fcheck"><svg viewBox="0 0 24 24"><path d="M4.5 12.8l4.8 4.8L19.5 7.2"/></svg></div>
+      <div id="fdtitle">Time is up</div><div id="fdsub"></div>
+      <div id="fdbtns" data-noswipe><button class="fb on" id="fagain">Again</button><button class="fb" id="fdone-btn">Done</button></div>
+    </div>
+  </div>
+  <!-- page 4: weather -->
   <div class="page nodata" id="p3">
     <div id="wplace"></div>
     <div id="wbig"><span id="wicon"></span><div id="wtemp"></div></div>
@@ -428,7 +479,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     var want = Q.get('theme');
     var t = (want === 'day' || want === 'night') ? want : (isNight(d) ? 'night' : 'day');
     if (document.documentElement.getAttribute('data-theme') !== t) { document.documentElement.setAttribute('data-theme', t); if (typeof paintTheme === 'function' && $('p1').style.length) paintTheme(); }
-    if (window.Android && Android.setNight) { try { Android.setNight(t === 'night'); } catch (e) {} }
+    if (window.Android && Android.setNight) { try { Android.setNight(t === 'night' && !focusBright); } catch (e) {} }
   }
 
   // ----- flip digits -----
@@ -729,19 +780,19 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   var volHold = 0;       // ignore server volume for a moment after we set it, so the knob does not jump back
 
   // ----- pages + swipe -----
-  // Logical pages: 0 clock, 1 now playing, 2 lyrics (only while music plays), 3 weather. A hidden page leaves the track,
+  // Logical pages: 0 clock, 1 now playing, 2 lyrics (only while music plays), 3 focus timer, 4 weather. A hidden page leaves the track,
   // so the slot (position among the visible pages) decides the offset and the number of dots.
   var page = 0, track = $('track'), dotsEl = $('dots');
   var lyricsShown = true, lastPlayingAt = Q.get('playing') === '0' ? 0 : Date.now(), LYRICS_GRACE_MS = 60000;
   var want = Q.get('page');
-  if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'weather' || want === '3') page = 3;
+  if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'focus' || want === '3') page = 3; else if (want === 'weather' || want === '4') page = 4;
   function pageVisible(p) { return p !== 2 || lyricsShown; }
   function slotOf(p) { var n = 0; for (var i = 0; i < p; i++) if (pageVisible(i)) n++; return n; }
-  function pageCount() { return lyricsShown ? 4 : 3; }
-  function stepPage(p, dir) { var q = p + dir; while (q >= 0 && q <= 3 && !pageVisible(q)) q += dir; return (q < 0 || q > 3) ? p : q; }
+  function pageCount() { return lyricsShown ? 5 : 4; }
+  function stepPage(p, dir) { var q = p + dir; while (q >= 0 && q <= 4 && !pageVisible(q)) q += dir; return (q < 0 || q > 4) ? p : q; }
   function buildDots() { var h = ''; for (var i = 0; i < pageCount(); i++) h += '<i></i>'; dotsEl.innerHTML = h; }
   function showPage(p, animate) {
-    p = Math.max(0, Math.min(3, p));
+    p = Math.max(0, Math.min(4, p));
     if (!pageVisible(p)) p = 1;
     page = p;
     var slot = slotOf(page);
@@ -953,8 +1004,76 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   var lastTouch = Date.now(), IDLE_BACK_MS = 60000;
   window.addEventListener('pointerdown', function () { lastTouch = Date.now(); }, true);
   setInterval(function () {      // nothing playing and no touch for a minute: back to the clock
-    if (NATIVE && !S.playing && page > 0 && Date.now() - lastTouch > IDLE_BACK_MS && $('sheet').className !== 'open' && $('qsheet').className !== 'open') showPage(0);
+    if (NATIVE && !S.playing && page > 0 && Date.now() - lastTouch > IDLE_BACK_MS && $('sheet').className !== 'open' && $('qsheet').className !== 'open' && FOCUS.state !== 'done') showPage(0);
   }, 5000);
+
+  // ----- focus timer: presets, a ring, silent. Kept by the shell (Android.focusSave/focusLoad) so a restart or an update does not lose it -----
+  var PRESETS = [2, 5, 10, 15, 20, 30, 45, 60], DONE_HOLD_MS = 10 * 60 * 1000, FPAGE = 3;
+  var FOCUS = {state: 'idle', total: 0, endAt: 0, left: 0, last: 20, doneAt: 0}, focusBright = false, fbuilt = false;
+  function fsave() { if (NATIVE && Android.focusSave) { try { Android.focusSave(JSON.stringify(FOCUS)); } catch (e) {} } }
+  function fmt(sec) { sec = Math.max(0, Math.ceil(sec)); return pad(Math.floor(sec / 60)) + ':' + pad(sec % 60); }
+  function fleft() { return FOCUS.state === 'run' ? (FOCUS.endAt - Date.now()) / 1000 : FOCUS.state === 'pause' ? FOCUS.left : 0; }
+  function fstart(min) {
+    FOCUS = {state: 'run', total: min * 60, endAt: Date.now() + min * 60000, left: 0, last: min, doneAt: 0};
+    focusBright = false; fsave(); renderFocus(true); renderClock(false);
+  }
+  function fstop() { FOCUS.state = 'idle'; FOCUS.endAt = 0; FOCUS.left = 0; focusBright = false; fsave(); renderFocus(true); renderClock(false); }
+  function fpauseToggle() {
+    if (FOCUS.state === 'run') { FOCUS.left = Math.max(0, (FOCUS.endAt - Date.now()) / 1000); FOCUS.state = 'pause'; }
+    else if (FOCUS.state === 'pause') { FOCUS.endAt = Date.now() + FOCUS.left * 1000; FOCUS.state = 'run'; }
+    fsave(); renderFocus(true);
+  }
+  function ffinish(at) {              // time is up: silent, so bring the screen to life instead (this page, and full brightness at night)
+    FOCUS.state = 'done'; FOCUS.doneAt = at || Date.now(); FOCUS.endAt = 0; focusBright = true; fsave();
+    showPage(FPAGE, true); renderFocus(true); renderClock(false);
+  }
+  function focusTick() {
+    if (FOCUS.state === 'run' && Date.now() >= FOCUS.endAt) ffinish();
+    else if (FOCUS.state === 'done' && Date.now() - FOCUS.doneAt > DONE_HOLD_MS) fstop();   // nobody came: dim again after 10 minutes
+    else renderFocus(false);
+  }
+  function renderFocus(stateChanged) {
+    if (!fbuilt) {
+      fbuilt = true; var h = '';
+      for (var i = 0; i < PRESETS.length; i++) h += '<button class="fp" data-m="' + PRESETS[i] + '"><b>' + PRESETS[i] + '</b><span>min</span></button>';
+      $('fpre').innerHTML = h;
+    }
+    var st = FOCUS.state, b = $('fpre').children;
+    for (var k = 0; k < b.length; k++) b[k].className = 'fp' + (+b[k].getAttribute('data-m') === FOCUS.last ? ' last' : '');
+    $('pf').className = 'page st-' + st;
+    var left = fleft();
+    if (st === 'run' || st === 'pause') {
+      $('ftime').textContent = fmt(left);
+      $('fof').textContent = 'of ' + Math.round(FOCUS.total / 60) + ' min' + (st === 'pause' ? ' · paused' : '');
+      $('fpause').textContent = st === 'pause' ? 'Resume' : 'Pause';
+      var arc = $('farc'), C = 2 * Math.PI * 148, frac = Math.max(0, Math.min(1, left / Math.max(1, FOCUS.total)));
+      arc.style.transition = stateChanged ? 'none' : '';
+      arc.setAttribute('stroke-dasharray', (C * frac).toFixed(1) + ' ' + C.toFixed(1));
+    }
+    if (st === 'done') $('fdsub').textContent = Math.round(FOCUS.total / 60) + ' minutes';
+    $('fagain').textContent = 'Again, ' + FOCUS.last + ' min';
+    // chip on the clock page
+    $('fchip').className = st === 'idle' ? '' : 'on';
+    $('fchipt').textContent = st === 'done' ? 'Time is up' : (st === 'pause' ? 'Focus paused ' : 'Focus ') + fmt(left);
+  }
+  $('fpre').addEventListener('click', function (e) { var el = e.target; while (el && !el.getAttribute('data-m')) el = el.parentNode; if (el) fstart(+el.getAttribute('data-m')); });
+  $('fpause').addEventListener('click', fpauseToggle);
+  $('fstop').addEventListener('click', fstop);
+  $('fagain').addEventListener('click', function () { fstart(FOCUS.last); });
+  $('fdone-btn').addEventListener('click', function () { fstop(); showPage(0, true); });
+  $('fchip').addEventListener('click', function () { showPage(FPAGE, true); });
+  (function () {                       // restore after a restart; and sample states in the browser preview (?focus=run|pause|done, fleft in seconds, ftotal in minutes)
+    var saved = null;
+    if (NATIVE && Android.focusLoad) { try { saved = JSON.parse(Android.focusLoad() || 'null'); } catch (e) { saved = null; } }
+    if (!NATIVE && Q.get('focus')) {
+      var tot = +(Q.get('ftotal') || 20), lf = +(Q.get('fleft') || 848), stt = Q.get('focus');
+      saved = {state: stt, total: tot * 60, endAt: Date.now() + lf * 1000, left: lf, last: tot, doneAt: Date.now()};
+    }
+    if (!saved || ['run', 'pause', 'done'].indexOf(saved.state) < 0) return;
+    FOCUS = {state: saved.state, total: saved.total || 0, endAt: saved.endAt || 0, left: saved.left || 0, last: saved.last || 20, doneAt: saved.doneAt || 0};
+    if (FOCUS.state === 'run' && Date.now() >= FOCUS.endAt) { FOCUS.state = 'done'; FOCUS.doneAt = FOCUS.endAt; FOCUS.endAt = 0; }
+    if (FOCUS.state === 'done') { if (Date.now() - FOCUS.doneAt > DONE_HOLD_MS) { FOCUS.state = 'idle'; } else { focusBright = true; if (page === 0) page = FPAGE; } }
+  })();
 
   // ----- long-press the clock (not the date, which has its own test) to change the face -----
   var faceTimer = null, fx = 0, fy = 0;
@@ -973,7 +1092,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 
   // ----- run -----
   if (!NATIVE) loadTrack(trackIdx, true);
-  buildDots(); renderNow(); renderClock(false); renderWeather(); showPage(page, false);
+  buildDots(); renderNow(); renderClock(false); renderWeather(); renderFocus(); showPage(page, false);
   if (Q.get('sheet') === '1') { renderSheet(); $('sheet').className = 'open'; }
   if (Q.get('sheet') === 'queue') { renderQueue(); $('qsheet').className = 'open'; }
   if (!Q.get('frozen')) {
@@ -981,6 +1100,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
       if (S.playing && !seeking) { S.progress += 1; if (S.progress > S.duration) S.progress = 0; renderNow(); }
       renderClock(true);
       updateLyricsPage();
+      focusTick();
     }, 1000);
   }
 })();

@@ -518,6 +518,12 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void speakerTest() { runSpeakerTest(); }
         /** Cached weather JSON ("" when there is none yet); the page also gets pushes through window.__weather. */
+        /** The focus timer state (a small JSON text from the page), kept so a restart or an app update does not lose a running timer. */
+        @JavascriptInterface public String focusLoad() { return getSharedPreferences("focus", MODE_PRIVATE).getString("state", ""); }
+        @JavascriptInterface public void focusSave(String json) {
+            if (json != null && json.length() < 2000) getSharedPreferences("focus", MODE_PRIVATE).edit().putString("state", json).apply();
+        }
+
         /** Clock face ("flip", "light" or "ring") and night colour ("white" or "amber"), kept across restarts. */
         @JavascriptInterface public String face() { return getSharedPreferences("face", MODE_PRIVATE).getString("face", "flip"); }
         @JavascriptInterface public String nightTint() { return getSharedPreferences("face", MODE_PRIVATE).getString("night", "white"); }
