@@ -65,10 +65,19 @@ Open-Meteo (no key). Refresh every 15 min (every 5 while rain is coming or falli
 - Tests: `apps/clock/tests/WakeLogicTest.java` (verdict rules), `test_pages.py` (long-press, dot). The Vosk loop itself can only be tested on the clock.
 
 ## Podcasts page (v35, 2026-10-07)
-- A read-only page of your Pocket Casts lists: "Continue listening" (up to 4 episodes with progress and time left) and "Up next" (up to 4). Cover art comes from Pocket Casts' picture server; a letter tile shows if it cannot load. View-only: it cannot play, pause or change anything, on the clock or in Pocket Casts.
+- A read-only page of your Pocket Casts lists: "Continue listening" (up to 4 episodes with progress and time left) and "Up next" (up to 4). Cover art comes from Pocket Casts' picture server; a letter tile shows if it cannot load. View-only: from v36 a tap plays the episode (see Podcast player).
 - It sits between Now playing/Lyrics and the Focus timer and only exists once the Dell serves lists. The Dell (not the clock) holds the Pocket Casts login: see "Podcasts page" in tools/voice/README.md. Pocket Casts has no official API, so this uses the unofficial endpoints and can stop working if they change; if that happens the page keeps the last lists with a "not reachable" note, and disappears if the Dell says it is not set up.
 - The clock asks the Dell when the page is opened and every 5 minutes; the Dell caches for 90 seconds. The last lists are kept on the clock. Status line: `PODCASTS ...` in the log view / :5557.
 - Tests: `tools/voice/test_pocketcasts.py` (15), `test_pages.py` (podcasts checks).
+
+## Podcast player (v36, 2026-10-07): episodes play on the clock like Spotify does
+- Tap an episode on the Podcasts page (Continue listening or Up next) or in the queue sheet: it plays on the clock's own speaker and opens the normal Now playing page: cover colours, title and show, progress bar you can drag, volume slider, play/pause, the Up next box in the last 10 seconds and the queue button (Pocket Casts' Up Next; tap an episode there to play it).
+- Different from music, on purpose: the two skip buttons show **back 15 s** and **forward 30 s** (podcast habit) instead of previous/next song; there is no lyrics page; the device button is just a label ("Smart Clock"). When an episode ends the next one in Up Next starts by itself.
+- Spotify and podcasts never play together: starting an episode pauses Spotify; Spotify starting stops the episode and keeps its place.
+- Pocket Casts is updated while you listen (through the Dell, the same login): the position every 15 s and when you pause, "played" and removal from Up Next when an episode finishes. Your phone carries on from the same place. `POCKETCASTS_WRITE=0` in the Dell env file switches this off (the clock then plays but saves nothing).
+- Audio comes straight from the podcast's own server to the clock (the Dell only gives the address): redirects are followed and http:// addresses are tried as https:// (the app does not allow plain http), so an episode hosted only on plain http will not play ("Could not open the episode"). Failures show as a message on the screen.
+- A paused episode is dropped after 30 minutes (its place is already saved). Volume is the player's own (the slider's last value is remembered), separate from Spotify's.
+- Tests: `tools/voice/test_pocketcasts.py` (29 checks), `test_pages.py` (podcast page, player screen and queue checks). The player itself (MediaPlayer, redirects, saving) can only be tested on the clock.
 
 ## If it ever sticks on the logo again
 1. Pull the power; do not retry. 2. Read /data over BootROM (`mtk r userdata …`, ~25 min), replay the journal on a copy (`e2fsck -fp`), mount read-only, look at system/dropbox, tombstones and `du -xsh data/*`. 3. Restores: see RESTORE.md.

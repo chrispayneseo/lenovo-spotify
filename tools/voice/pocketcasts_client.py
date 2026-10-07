@@ -1,15 +1,18 @@
-"""Read-only Pocket Casts lists for the clock's Podcasts page (runs on the Dell, standard library only).
+"""Pocket Casts lists and progress for the clock's Podcasts page and player (runs on the Dell, standard library only).
 
 Pocket Casts has NO official public API. This uses the same unofficial endpoints the community clients use (api.pocketcasts.com:
 login with email + password gives a bearer token; /user/in_progress, /up_next/list, /user/podcast/list, /user/episode). It can break
-whenever Pocket Casts changes them. It only READS: it never marks anything played, never changes Up Next, never plays anything.
+whenever Pocket Casts changes them. It READS your lists, and writes only what a Pocket Casts app writes while you listen: the position of the episode playing on the clock,
+"played" when it ends, and removal of a finished episode from Up Next (POCKETCASTS_WRITE=0 on the Dell turns the writes off).
 The login stays on the Dell (environment variables); the clock only ever sees titles, show names, cover URLs and progress.
 """
-import json, time, urllib.error, urllib.parse, urllib.request
+import json, re, time, urllib.error, urllib.parse, urllib.request
 
 API = "https://api.pocketcasts.com"
 ART = "https://static.pocketcasts.com/discover/images/280/%s.jpg"
 MAX_ROWS = 4
+MAX_QUEUE = 20
+UUID = re.compile(r"^[0-9a-fA-F-]{8,40}$")
 
 
 def default_http(method, url, headers, body):
@@ -28,8 +31,8 @@ class NotConfigured(Exception):
 
 
 class PocketCasts:
-    def __init__(self, email, password, http=default_http, ttl=90, now=time.time):
-        self.email, self.password, self.http, self.ttl, self.now = email, password, http, ttl, now
+    def __init__(self, email, password, http=default_http, ttl=90, now=time.time, write=True):
+        self.email, self.password, self.http, self.ttl, self.now, self.write = email, password, http, ttl, now, write
         self.token = None
         self.snap = None
         self.snap_at = 0
@@ -85,21 +88,57 @@ class PocketCasts:
                 continue
             dur, pos = _num(e.get("duration")), _num(e.get("playedUpTo"))
             prog.append({"id": e.get("uuid", ""), "title": e.get("title", ""), "show": e.get("podcastTitle") or shows.get(e.get("podcastUuid"), ""),
-                         "art": ART % e["podcastUuid"] if e.get("podcastUuid") else "", "pos": pos, "dur": dur})
+                         "art": ART % e["podcastUuid"] if e.get("podcastUuid") else "", "pos": pos, "dur": dur,
+                         "podcast": e.get("podcastUuid") or "", "url": e.get("url") or ""})
         raw = self._post("/up_next/list").get("episodes", [])
         if isinstance(raw, dict):
             raw = [dict(v, uuid=k) for k, v in raw.items()]
         nxt = []
         seen = set(e["id"] for e in prog[:MAX_ROWS])        # the episode being listened to also sits at the top of Up Next: show it once
-        for e in [x for x in raw if x.get("uuid") not in seen][:MAX_ROWS]:
-            if not e.get("title"):
+        for e in [x for x in raw if x.get("uuid") not in seen][:MAX_QUEUE]:
+            if not e.get("title") and len(nxt) < MAX_ROWS:
                 try:
                     e = dict(self._post("/user/episode", {"uuid": e.get("uuid")}), **{"uuid": e.get("uuid")})
                 except Exception:
                     continue
+            if not e.get("title"):
+                continue
             pu = e.get("podcast") or e.get("podcastUuid") or ""
-            nxt.append({"id": e.get("uuid", ""), "title": e.get("title", ""), "show": shows.get(pu, ""), "art": ART % pu if pu else ""})
-        return {"updated": int(self.now()), "inProgress": prog[:MAX_ROWS], "upNext": nxt}
+            nxt.append({"id": e.get("uuid", ""), "title": e.get("title", ""), "show": shows.get(pu, ""), "art": ART % pu if pu else "",
+                        "podcast": pu, "url": e.get("url") or ""})
+        return {"updated": int(self.now()), "inProgress": prog[:MAX_ROWS], "upNext": nxt[:MAX_ROWS], "queue": nxt}
+
+    # ---- what the clock may change (the same things a Pocket Casts app writes while you listen) ----
+    def episode_url(self, uuid):
+        if not UUID.match(uuid or ""):
+            raise ValueError("bad episode id")
+        e = self._post("/user/episode", {"uuid": uuid})
+        return {"url": e.get("url") or "", "podcast": e.get("podcastUuid") or ""}
+
+    def progress(self, podcast, episode, position):
+        if not self.write:
+            return False
+        self._check(podcast, episode)
+        self._post("/sync/update_episode", {"uuid": episode, "podcast": podcast, "status": 2, "position": str(max(0, min(int(position), 86400)))})
+        self.snap_at = 0
+        return True
+
+    def finished(self, podcast, episode):
+        if not self.write:
+            return False
+        self._check(podcast, episode)
+        self._post("/sync/update_episode", {"uuid": episode, "podcast": podcast, "status": 3})
+        try:
+            self._post("/up_next/remove", {"version": 2, "uuids": [episode]})
+        except Exception:
+            pass
+        self.snap_at = 0
+        return True
+
+    @staticmethod
+    def _check(podcast, episode):
+        if not (UUID.match(podcast or "") and UUID.match(episode or "")):
+            raise ValueError("bad id")
 
 
 def _num(v):

@@ -42,7 +42,8 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 #pp .pcol{position:absolute;top:70px;width:350px}
 #pp .pcol.l{left:36px}#pp .pcol.r{left:420px}
 #pp .phd{font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
-#pp .prow{display:flex;height:82px}
+#pp .prow{display:flex;height:82px;cursor:pointer}
+#pp .prow:active{opacity:.55}
 #pp .prow .pa{position:relative;width:64px;height:64px;border-radius:8px;flex:none;background:var(--tile2);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:var(--muted)}
 #pp .prow .pa img{position:absolute;left:0;top:0;width:64px;height:64px;object-fit:cover}
 #pp .prow .pt{margin-left:14px;min-width:0;flex:1}
@@ -429,6 +430,11 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     S.title = 'Nothing playing'; S.artist = 'Start music in Spotify'; S.album = ''; S.duration = 1; S.progress = 0;
     S.playing = false; S.idle = true; S.device = 'No device'; S.devices = []; S.lyrics = []; S.volume = 0; S.supportsVolume = false; S.id = '';
   }
+  if (!NATIVE && Q.get('podplay')) {                              // desktop preview: ?podplay=1 shows a podcast episode on the Now playing page
+    S.kind = 'podcast'; S.id = 'pc:e1'; S.title = 'Did Andy Burnham just deliver one of the great political speeches?'; S.artist = 'The News Agents'; S.album = 'Podcast';
+    S.duration = 2255; S.progress = 1127; S.device = 'Smart Clock'; S.devices = []; S.lyrics = [];
+    S.queue = [{id: 'q1', title: 'WTF went on at RAF Fairford?', artist: 'The News Agents', album: '', art: ''}, {id: 'q2', title: 'Raphinha | The Phil Hay Years', artist: 'TSB+', album: '', art: ''}]; S.queueFor = S.id;
+  }
   // mock tracks: the album art is drawn here so the real colour-extraction path is exercised.
   // The Spotify layer will instead set S.art to the album image URL (or a data: URL).
   var TRACKS = [
@@ -664,10 +670,20 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     $('vnote').textContent = showNote ? 'Volume can’t be set on this device' : '';
     $('vnote').style.display = showNote ? 'block' : 'none';
     if (S.art !== shownArt) { shownArt = S.art; setArt(S.art); }
+    var pk = S.kind === 'podcast' ? 'pod' : 'std';
+    if (pk !== shownKeys) {
+      shownKeys = pk;
+      $('bprev').innerHTML = pk === 'pod' ? BACK15 : PREVI; $('bnext').innerHTML = pk === 'pod' ? FWD30 : NEXTI;
+      $('bprev').setAttribute('aria-label', pk === 'pod' ? 'Back 15 seconds' : 'Previous'); $('bnext').setAttribute('aria-label', pk === 'pod' ? 'Forward 30 seconds' : 'Next');
+    }
     renderLyrics();
     renderUpNext();
     updateLyricsPage();
   }
+  var shownKeys = '';
+  var PREVI = '<svg viewBox="0 0 24 24"><path d="M6 6h2.5v12H6zM20 6v12L10.5 12z"/></svg>', NEXTI = '<svg viewBox="0 0 24 24"><path d="M15.5 6H18v12h-2.5zM4 6l9.5 6L4 18z"/></svg>';
+  var BACK15 = '<svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/><text x="12" y="16.4" font-size="7" font-weight="700" text-anchor="middle" fill="currentColor" font-family="sans-serif">15</text></svg>';
+  var FWD30 = '<svg viewBox="0 0 24 24"><path d="M18 13c0 3.31-2.69 6-6 6s-6-2.69-6-6 2.69-6 6-6v4l5-5-5-5v4c-4.42 0-8 3.58-8 8s3.58 8 8 8 8-3.58 8-8h-2z"/><text x="12" y="16.4" font-size="7" font-weight="700" text-anchor="middle" fill="currentColor" font-family="sans-serif">30</text></svg>';
 
   // ----- lyrics -----
   var LH = 74, lyNodes = [];
@@ -730,7 +746,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     if (NATIVE) Android.transfer(d.id);
     setTimeout(function () { $('sheet').className = ''; }, 250);
   });
-  $('devbtn').addEventListener('click', function () { if (NATIVE) Android.refreshDevices(); renderSheet(); $('sheet').className = 'open'; });
+  $('devbtn').addEventListener('click', function () { if (S.kind === 'podcast') return; if (NATIVE) Android.refreshDevices(); renderSheet(); $('sheet').className = 'open'; });
   $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) $('sheet').className = ''; });
 
   // ----- up next: the box on the cover for the last 10 s, the queue button and the list -----
@@ -754,7 +770,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     var q = queueOk() ? S.queue : [], h = '';
     for (var i = 0; i < q.length; i++) {
       var t = q[i];
-      h += '<div class="qr">' + (t.art ? '<img class="qt" src="' + esc(t.art).replace(/"/g, '%22') + '" alt="">' : '<div class="qt"></div>') +
+      h += '<div class="qr" data-qid="' + esc(t.id || '').replace(/"/g, '') + '">' + (t.art ? '<img class="qt" src="' + esc(t.art).replace(/"/g, '%22') + '" alt="">' : '<div class="qt"></div>') +
         '<div class="qn">' + esc(t.title) + ' <span>· ' + esc(t.artist) + '</span></div><div class="qa">' + esc(t.album || '') + '</div></div>';
     }
     $('qlist').innerHTML = h;
@@ -766,7 +782,12 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     if (NATIVE && Android.refreshQueue) { try { Android.refreshQueue(); } catch (e) {} }
     renderQueue(); if (queueOk()) { $('qlist').scrollTop = 0; $('qsheet').className = 'open'; }
   });
-  $('qsheet').addEventListener('click', function (e) { if (e.target === $('qsheet')) closeQueue(); });
+  $('qsheet').addEventListener('click', function (e) {
+    if (e.target === $('qsheet')) { closeQueue(); return; }
+    if (S.kind !== 'podcast') return;                                  // podcasts: tapping a queued episode plays it
+    var el = e.target; while (el && el !== $('qsheet') && !(el.getAttribute && el.getAttribute('data-qid'))) el = el.parentNode;
+    if (el && el.getAttribute && el.getAttribute('data-qid')) { if (NATIVE && Android.podcastPlay) Android.podcastPlay(el.getAttribute('data-qid')); closeQueue(); }
+  });
   window.__queue = function (id, list) {
     if (id !== S.id) return;
     var q = [];
@@ -821,7 +842,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
       var f = e.dur > 0 ? Math.max(0, Math.min(1, e.pos / e.dur)) : 0;
       bar = '<div class="pb"><div class="bar"><i style="width:' + Math.round(f * 100) + '%"></i></div>' + (e.dur > 0 ? podMin(Math.max(0, e.dur - e.pos)) + ' left' : (e.pos > 0 ? podMin(e.pos) + ' in' : '')) + '</div>';
     }
-    return '<div class="prow">' + art + '<div class="pt"><div class="pn">' + esc(e.title) + '</div><div class="ps">' + esc(e.show || '') + '</div>' + bar + '</div></div>';
+    return '<div class="prow" data-pid="' + esc(e.id || '').replace(/"/g, '') + '">' + art + '<div class="pt"><div class="pn">' + esc(e.title) + '</div><div class="ps">' + esc(e.show || '') + '</div>' + bar + '</div></div>';
   }
   function renderPodcasts() {
     if (!POD) return;
@@ -833,6 +854,17 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     var u = POD.updated ? new Date(POD.updated * 1000) : null;
     $('ppupd').textContent = (POD.error ? 'Pocket Casts not reachable, showing older lists. ' : '') + (u ? 'Updated ' + ('0' + u.getHours()).slice(-2) + ':' + ('0' + u.getMinutes()).slice(-2) : '');
   }
+  function playPodcast(id) {
+    if (!id) return;
+    if (NATIVE && Android.podcastPlay) { try { Android.podcastPlay(id); } catch (e) {} }
+    showPage(1, true);
+  }
+  function podClick(e) {
+    if (Date.now() - dragEndAt < 300) return;
+    var el = e.target; while (el && !(el.getAttribute && el.getAttribute('data-pid'))) el = el.parentNode;
+    if (el) playPodcast(el.getAttribute('data-pid'));
+  }
+  $('ppprog').addEventListener('click', podClick); $('ppnext').addEventListener('click', podClick);
   function updatePodPage() {
     var wantIt = !!(POD && ((POD.inProgress || []).length || (POD.upNext || []).length));
     if (wantIt === podShown) { renderPodcasts(); return; }
@@ -880,7 +912,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   // The lyrics page exists while a song is playing, and for 1 minute after a pause. Nothing loaded: it goes at once.
   function updateLyricsPage() {
     if (S.playing) lastPlayingAt = Date.now();
-    var wantIt = !S.idle && (S.playing || Date.now() - lastPlayingAt < LYRICS_GRACE_MS);
+    var wantIt = !S.idle && S.kind !== 'podcast' && (S.playing || Date.now() - lastPlayingAt < LYRICS_GRACE_MS);
     if (wantIt === lyricsShown) return;
     var wasOn = page === 2;
     lyricsShown = wantIt;
@@ -888,7 +920,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     buildDots();
     if (!wantIt && wasOn) showPage(1, true); else showPage(page, false);
   }
-  var sx = null, sy = 0, st = 0, dragging = false, vp = $('viewport');
+  var sx = null, sy = 0, st = 0, dragging = false, dragEndAt = 0, vp = $('viewport');
   vp.addEventListener('pointerdown', function (e) {
     var el = e.target; while (el && el !== vp) { if (el.hasAttribute && el.hasAttribute('data-noswipe')) return; el = el.parentNode; }
     sx = e.clientX; sy = e.clientY; st = Date.now(); dragging = false;
@@ -906,6 +938,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   window.addEventListener('pointerup', function (e) {
     if (sx === null) return;
     var dx = e.clientX - sx, fast = Date.now() - st < 300 && Math.abs(dx) > 50;
+    if (dragging) dragEndAt = Date.now();                     // a swipe that ends on a row must not count as a tap on it
     if (dragging && (Math.abs(dx) > 160 || fast)) showPage(stepPage(page, dx < 0 ? 1 : -1)); else if (dragging) showPage(page);
     sx = null; dragging = false;
   });
@@ -1016,6 +1049,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   window.__state = function (o) {
     var changed = (o.id || '') !== S.id;
     if (changed) { S.queue = []; S.queueFor = ''; unKey = ''; closeQueue(); }
+    S.kind = o.idle ? '' : (o.kind || '');
     if (o.idle) {
       S.idle = true; S.title = 'Nothing playing'; S.artist = 'Start music in Spotify'; S.album = ''; S.duration = 1; S.progress = 0;
       S.playing = false; S.id = ''; S.lyrics = [];

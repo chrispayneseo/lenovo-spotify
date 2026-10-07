@@ -28,6 +28,46 @@ final class Podcasts {
     String cached() { return prefs().getString("json", ""); }
     String status() { return "PODCASTS " + status; }
 
+    /** An episode (in progress or in the queue) from the last lists, or null. */
+    JSONObject find(String id) {
+        try {
+            JSONObject o = new JSONObject(cached());
+            String[] keys = {"inProgress", "queue", "upNext"};
+            for (String k : keys) {
+                org.json.JSONArray a = o.optJSONArray(k);
+                if (a != null) for (int i = 0; i < a.length(); i++) if (id.equals(a.getJSONObject(i).optString("id"))) return a.getJSONObject(i);
+            }
+        } catch (Exception e) { }
+        return null;
+    }
+
+    /** The Up Next queue from the last lists, without the episode with this id (and without anything already in progress that is not it). */
+    org.json.JSONArray queueWithout(String id) {
+        org.json.JSONArray out = new org.json.JSONArray();
+        try {
+            JSONObject o = new JSONObject(cached());
+            org.json.JSONArray a = o.optJSONArray("queue");
+            if (a == null) a = o.optJSONArray("upNext");
+            if (a != null) for (int i = 0; i < a.length(); i++) if (!id.equals(a.getJSONObject(i).optString("id"))) out.put(a.getJSONObject(i));
+        } catch (Exception e) { }
+        return out;
+    }
+
+    /** Takes a finished episode out of the stored lists at once, so it is not offered again before the next refresh. */
+    void dropLocal(String id) {
+        try {
+            JSONObject o = new JSONObject(cached());
+            for (String k : new String[]{"inProgress", "queue", "upNext"}) {
+                org.json.JSONArray a = o.optJSONArray(k), n = new org.json.JSONArray();
+                if (a == null) continue;
+                for (int i = 0; i < a.length(); i++) if (!id.equals(a.getJSONObject(i).optString("id"))) n.put(a.getJSONObject(i));
+                o.put(k, n);
+            }
+            prefs().edit().putString("json", o.toString()).commit();
+            sink.push(o.toString());
+        } catch (Exception e) { }
+    }
+
     /** Fetches in the background (at most once every 30 s) and pushes the result to the page. */
     void refresh(final boolean force) {
         long now = System.currentTimeMillis();

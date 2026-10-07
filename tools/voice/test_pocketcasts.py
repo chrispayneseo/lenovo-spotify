@@ -7,7 +7,7 @@ def check(name, cond):
     global ok
     assert cond, name; ok += 1
 
-calls = []; state = {"logins": 0, "expire": False, "fail": False}
+calls = []; writes = []; state = {"logins": 0, "expire": False, "fail": False}
 def fake(method, url, headers, body):
     path = url.replace(pc.API, ""); calls.append(path)
     if state["fail"]: return 500, None
@@ -22,7 +22,8 @@ def fake(method, url, headers, body):
         {"uuid": "e2", "title": "Done ep", "podcastUuid": "p2", "duration": 100, "playedUpTo": 100, "playingStatus": 3},
         {"uuid": "e3", "title": "Ep three", "podcastUuid": "p2", "duration": None, "playedUpTo": None, "playingStatus": 2}]}
     if path == "/up_next/list": return 200, {"episodes": {"n1": {"title": "Next one", "podcast": "p2"}, "n2": {"podcast": "p1"}}}
-    if path == "/user/episode": return 200, {"title": "Looked up", "podcastUuid": "p1"}
+    if path == "/user/episode": return 200, {"title": "Looked up", "podcastUuid": "p1", "url": "https://cdn.example/ep.mp3"}
+    if path in ("/sync/update_episode", "/up_next/remove"): writes.append((path, json.loads(body))); return 200, {}
     return 404, None
 
 t = [1000.0]
@@ -32,7 +33,7 @@ check("played episodes are left out", [e["id"] for e in snap["inProgress"]] == [
 e1 = snap["inProgress"][0]
 check("in progress fields", e1["title"] == "Ep one" and e1["show"] == "Show One" and e1["pos"] == 1200 and e1["dur"] == 3600 and e1["art"].endswith("/280/p1.jpg"))
 check("null duration/position become 0", snap["inProgress"][1]["pos"] == 0 and snap["inProgress"][1]["dur"] == 0)
-check("up next from a uuid-keyed map, with show name", snap["upNext"][0] == {"id": "n1", "title": "Next one", "show": "Show Two", "art": pc.ART % "p2"})
+check("up next from a uuid-keyed map, with show name", snap["upNext"][0] == {"id": "n1", "title": "Next one", "show": "Show Two", "art": pc.ART % "p2", "podcast": "p2", "url": ""})
 check("up next entry without a title is looked up", snap["upNext"][1]["title"] == "Looked up" and snap["upNext"][1]["show"] == "Show One")
 c2 = pc.PocketCasts("a@b.c", "pw", http=lambda m, u, h, b: fake(m, u, h, b) if not u.endswith("/up_next/list") else (200, {"episodes": [{"uuid": "e1", "title": "Ep one", "podcast": "p1"}, {"uuid": "n1", "title": "Next one", "podcast": "p2"}]}))
 state["logins"] = 0; s2 = c2.snapshot()
@@ -66,4 +67,33 @@ check("404 when not configured", get(serve(pc.PocketCasts("", "")), "/podcasts")
 bad = pc.PocketCasts("a@b.c", "pw", http=lambda *a: (500, None))
 check("502 when Pocket Casts is down and nothing cached", get(serve(bad), "/podcasts")[0] == 502)
 check("health still works", get(p, "/health")[0] == 200)
+# ---- player support: stream url, saving position, marking played ----
+U1, U2 = "0123abcd-1111-2222-3333-444455556666", "89ab0000-1111-2222-3333-444455556666"
+state.update(fail=False, logins=0, expire=False)
+w = pc.PocketCasts("a@b.c", "pw", http=fake)
+check("episode url lookup", w.episode_url(U1) == {"url": "https://cdn.example/ep.mp3", "podcast": "p1"})
+try: w.episode_url("x; drop"); check("bad id refused", False)
+except ValueError: check("bad episode id refused", True)
+del writes[:]
+check("progress is written as status 2 with the position as text", w.progress(U2, U1, 754) and writes[-1] == ("/sync/update_episode", {"uuid": U1, "podcast": U2, "status": 2, "position": "754"}))
+check("negative or silly positions are clamped", w.progress(U2, U1, -5) and writes[-1][1]["position"] == "0" and w.progress(U2, U1, 10**9) and writes[-1][1]["position"] == "86400")
+del writes[:]
+check("finished: marked played (3) and removed from Up Next", w.finished(U2, U1) and writes[0][1]["status"] == 3 and writes[1] == ("/up_next/remove", {"version": 2, "uuids": [U1]}))
+try: w.progress("bad id!", U1, 1); check("bad podcast id refused", False)
+except ValueError: check("bad podcast id refused", True)
+ro = pc.PocketCasts("a@b.c", "pw", http=fake, write=False); del writes[:]
+check("write switched off: nothing is sent", ro.progress(U2, U1, 5) is False and ro.finished(U2, U1) is False and not writes)
+check("snapshot carries url and podcast for playback", snap["inProgress"][0]["podcast"] == "p1" and "url" in snap["inProgress"][0] and "queue" in snap and len(snap["queue"]) >= 1)
+
+def post(port, path, obj, tok="t" * 20):
+    r = urllib.request.Request("http://127.0.0.1:%d%s" % (port, path), data=json.dumps(obj).encode(), method="POST", headers={"X-Token": tok})
+    try:
+        with urllib.request.urlopen(r) as y: return y.status, json.loads(y.read())
+    except urllib.error.HTTPError as e: return e.code, json.loads(e.read())
+del writes[:]; pp = serve(pc.PocketCasts("a@b.c", "pw", http=fake))
+check("endpoint /podcasts/progress", post(pp, "/podcasts/progress", {"podcast": U2, "episode": U1, "position": 120}) == (200, {"ok": True, "written": True}) and writes[-1][1]["position"] == "120")
+check("endpoint /podcasts/done", post(pp, "/podcasts/done", {"podcast": U2, "episode": U1})[0] == 200 and writes[-1][0] == "/up_next/remove")
+check("endpoint refuses bad ids and bad tokens", post(pp, "/podcasts/progress", {"podcast": "x y", "episode": U1, "position": 1})[0] == 400 and post(pp, "/podcasts/done", {"podcast": U2, "episode": U1}, tok="x")[0] == 401)
+check("endpoint /podcasts/url", get(pp, "/podcasts/url?uuid=" + U1) == (200, {"url": "https://cdn.example/ep.mp3", "podcast": "p1"}) and get(pp, "/podcasts/url?uuid=bad%20id")[0] == 400)
+check("write endpoints 404 when not set up", post(serve(pc.PocketCasts("", "")), "/podcasts/done", {"podcast": U2, "episode": U1})[0] == 404)
 print("pocketcasts tests ok:", ok)

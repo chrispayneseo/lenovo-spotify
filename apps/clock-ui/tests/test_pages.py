@@ -13,7 +13,7 @@ INIT = """
 window.__t = Date.now(); Date.now = () => window.__t;
 window.__calls = {rq: 0};
 window.Android = {isNative: true, tz: () => '', setNight(n){ (window.__nights = window.__nights || []).push(n); }, focusSave(j){ (window.__saved = window.__saved || []).push(j); }, focusLoad: () => window.__focusLoad || '', beat(){}, cmd(){}, seek(){}, volume(){}, transfer(){}, refreshDevices(){},
-  refreshQueue(){ window.__calls.rq++; }, wakeOn: () => !!window.__wakeOn, wakeToggle(){ window.__wakeOn = !window.__wakeOn; return window.__wakeOn; }, podcasts: () => window.__podJson || '', podcastsRefresh(){ window.__podRefresh = (window.__podRefresh || 0) + 1; }, voiceAvailable: () => true, voiceStart(){ (window.__v = window.__v || []).push('start'); }, voiceSend(t){ (window.__v = window.__v || []).push('send:' + t); }, voiceCancel(){ (window.__v = window.__v || []).push('cancel'); }, weather: () => '', speakerLog: () => '', checkUpdate(){}, micTest(){}, micLoop(){}};
+  refreshQueue(){ window.__calls.rq++; }, wakeOn: () => !!window.__wakeOn, wakeToggle(){ window.__wakeOn = !window.__wakeOn; return window.__wakeOn; }, podcastPlay(id){ (window.__v = window.__v || []).push('pplay:' + id); }, podcasts: () => window.__podJson || '', podcastsRefresh(){ window.__podRefresh = (window.__podRefresh || 0) + 1; }, voiceAvailable: () => true, voiceStart(){ (window.__v = window.__v || []).push('start'); }, voiceSend(t){ (window.__v = window.__v || []).push('send:' + t); }, voiceCancel(){ (window.__v = window.__v || []).push('cancel'); }, weather: () => '', speakerLog: () => '', checkUpdate(){}, micTest(){}, micLoop(){}};
 """
 Q = [{'id': 'n1', 'title': 'Midnight City', 'artist': 'M83', 'album': 'Hurry Up', 'artUrl': ''},
      {'id': 'n2', 'title': 'Fern', 'artist': 'Quiet Garden', 'album': 'Moss', 'artUrl': ''}]
@@ -298,7 +298,7 @@ with sync_playwright() as p:
     DATA = "{updated: Math.floor(Date.now()/1000), inProgress: [{id:'a', title:'Long Episode', show:'Show One', art:'', pos:1200, dur:3600}, {id:'b', title:'Unknown length', show:'', art:'', pos:300, dur:0}], upNext: [{id:'n', title:'Next Ep', show:'Show Two', art:''}]}"
     def pswipe(pg, dx):
         x0 = 600 if dx < 0 else 200
-        pg.mouse.move(x0, 100); pg.mouse.down(); pg.mouse.move(x0 + dx, 105, steps=6); pg.mouse.up(); pg.wait_for_timeout(500)
+        pg.mouse.move(x0, 100); pg.mouse.down(); pg.mouse.move(x0 + dx, 105, steps=6); pg.mouse.up(); pg.wait_for_timeout(500); pg.evaluate("window.__t += 1000")      # the page clock is fake: let a second pass
     pg = load(); ndots = lambda: pg.evaluate("document.getElementById('dots').children.length")
     tx = lambda: pg.evaluate("document.getElementById('track').style.transform")
     pdisp = lambda: pg.evaluate("getComputedStyle(document.getElementById('pp')).display")
@@ -325,6 +325,33 @@ with sync_playwright() as p:
     pg.close()
     pg = load(); pg.evaluate("window.__podcasts({updated:1, inProgress:[], upNext:[]})")
     check(pg.evaluate("getComputedStyle(document.getElementById('pp')).display") == 'none', "both lists empty: no page")
+    pg.close()
+    # podcast player: the Now playing page behaves like Spotify's, with back 15 / forward 30, no lyrics page, queue rows that play
+    DATA2 = "{updated: Math.floor(Date.now()/1000), inProgress: [{id:'a', title:'Long Episode', show:'Show One', art:'', pos:1200, dur:3600}], upNext: [{id:'n', title:'Next Ep', show:'Show Two', art:''}]}"
+    pg = load(); pg.evaluate("window.__podcasts(" + DATA2 + ")")
+    tx = lambda: pg.evaluate("document.getElementById('track').style.transform")
+    pswipe(pg, -400); pswipe(pg, -400); pg.wait_for_timeout(400)
+    pg.click('#ppprog .prow')
+    pg.wait_for_timeout(600)
+    check(pg.evaluate("window.__v") == ['pplay:a'] and '-800px' in tx(), "tapping an in-progress row plays it and opens Now playing")
+    pg.evaluate("window.__state({id:'pc:a', title:'Long Episode', artist:'Show One', album:'Podcast', duration:3600, progress:1200, playing:true, device:'Smart Clock', supportsVolume:true, volume:60, kind:'podcast'})")
+    dots = pg.evaluate("document.getElementById('dots').children.length")
+    check('15' in pg.evaluate("document.getElementById('bprev').innerHTML") and '30' in pg.evaluate("document.getElementById('bnext').innerHTML"), "prev/next show back 15 and forward 30 for a podcast")
+    check(pg.evaluate("document.getElementById('p2').style.display") == 'none' and dots == 5, "no lyrics page while a podcast plays (dots: clock, now playing, podcasts, focus, weather)")
+    pg.evaluate("window.__queue('pc:a', [{id:'q1', title:'Queued One', artist:'Show Two', album:'', artUrl:''}, {id:'q2', title:'Queued Two', artist:'Show Three', album:'', artUrl:''}])")
+    check(pg.evaluate("document.getElementById('qbtn').className") == 'on', "queue button shows for the Pocket Casts Up Next")
+    pg.click('#devbtn'); pg.wait_for_timeout(200)
+    check(pg.evaluate("document.getElementById('sheet').className") != 'open', "the device list does not open for a podcast")
+    pg.click('#qbtn'); pg.wait_for_timeout(300)
+    check(pg.evaluate("document.querySelectorAll('#qlist .qr').length") == 2 and pg.evaluate("document.getElementById('qsheet').className") == 'open', "queue sheet lists the next episodes")
+    pg.click('#qlist .qr:nth-child(2)'); pg.wait_for_timeout(300)
+    check(pg.evaluate("window.__v")[-1] == 'pplay:q2' and pg.evaluate("document.getElementById('qsheet').className") == '', "tapping a queued episode plays it and closes the sheet")
+    pg.evaluate("window.__state({idle:true})")
+    check('15' not in pg.evaluate("document.getElementById('bprev').innerHTML") and pg.evaluate("document.getElementById('dots').children.length") == 5, "back to idle: normal skip icons again")
+    pg.close()
+    # the Spotify case still shows the normal controls
+    pg = load(); pg.evaluate("window.__state({id:'t1', title:'Song', artist:'Band', album:'LP', duration:200, progress:5, playing:true, device:'kitchen', supportsVolume:true, volume:30})")
+    check('15' not in pg.evaluate("document.getElementById('bprev').innerHTML") and pg.evaluate("document.getElementById('p2').style.display") != 'none', "Spotify: normal skip icons and the lyrics page, unchanged")
     pg.close()
     b.close()
 

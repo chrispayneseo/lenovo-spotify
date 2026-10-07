@@ -76,6 +76,7 @@ public class MainActivity extends Activity {
     private DellVoice dellVoice;
     private WakeWord wake;
     private Podcasts podcasts;
+    private PodcastPlayer podPlayer;
     private volatile String testNote = "";
     private volatile String micNote = "";
     private volatile java.util.concurrent.CountDownLatch permLatch;
@@ -108,19 +109,24 @@ public class MainActivity extends Activity {
             if ("done".equals(st)) Log.i(TAG, "voice heard: " + text);
         } });
         dellVoice = new DellVoice(this, new Voice.Sink() { @Override public void state(String st, String text) {
-            if (speaker != null) speaker.duck("listening".equals(st) || "starting".equals(st));          // the clock's own music goes quiet while it listens
+            { boolean dk = "listening".equals(st) || "starting".equals(st); if (speaker != null) speaker.duck(dk); if (podPlayer != null) podPlayer.duck(dk); }          // the clock's own music goes quiet while it listens
             js("window.__voice&&window.__voice(" + JSONObject.quote(st) + "," + JSONObject.quote(text == null ? "" : text) + ")");
         } });
         wake = new WakeWord(this, voice, new WakeWord.Host() {
             @Override public boolean sessionBusy() { return dellVoice.busy(); }
-            @Override public boolean musicPlaying() { return playing; }
-            @Override public void triggered() { if (speaker != null) speaker.duck(true); dellVoice.start(); }       // music down at once, before the listening screen
+            @Override public boolean musicPlaying() { return playing || podPlayer != null && podPlayer.isPlaying(); }
+            @Override public void triggered() { if (speaker != null) speaker.duck(true); if (podPlayer != null) podPlayer.duck(true); dellVoice.start(); }       // music down at once, before the listening screen
             @Override public void armed(boolean on, String note) { js("window.__wake&&window.__wake(" + on + ")"); }
         });
         dellVoice.wake = wake;
         wake.startIfEnabled();
         podcasts = new Podcasts(this, new Podcasts.Sink() { @Override public void push(String json) { js("window.__podcasts&&window.__podcasts(" + json + ")"); } });
         ui.postDelayed(new Runnable() { @Override public void run() { podcasts.refresh(false); ui.postDelayed(this, 300000); } }, 25000);       // and every 5 minutes
+        podPlayer = new PodcastPlayer(this, podcasts, new PodcastPlayer.Host() {
+            @Override public void js(String script) { MainActivity.this.js(script); }
+            @Override public void spotifyPause() { if (playing) command("pause", null, true); }
+            @Override public void refreshLists() { podcasts.refresh(true); }
+        });
         ui.postDelayed(new Runnable() { @Override public void run() {          // free the speech model's RAM when it has not been used for a while
             voice.releaseIfIdle(120000);
             ui.postDelayed(this, 60000);
@@ -280,6 +286,10 @@ public class MainActivity extends Activity {
     } }, ms, TimeUnit.MILLISECONDS); }
 
     private void push(final JSONObject st) throws Exception {
+        if (podPlayer != null && podPlayer.isLoaded()) {                 // a podcast is the current source: keep showing it unless Spotify genuinely started
+            if (st != null && st.optBoolean("playing") && !podPlayer.justStarted()) podPlayer.yieldToSpotify();
+            else return;
+        }
         if (st == null) {
             playing = false; lastId = "";
             js("window.__state({idle:true})");
@@ -572,10 +582,12 @@ public class MainActivity extends Activity {
                 return;
             }
             if (speaker != null) speaker.duck(true);
+            if (podPlayer != null) podPlayer.duck(true);
             dellVoice.start();
         }
         @JavascriptInterface public void voiceSend(String text) { dellVoice.send(text == null ? "" : text); }
         @JavascriptInterface public String podcasts() { podcasts.refresh(false); return podcasts.cached(); }
+        @JavascriptInterface public void podcastPlay(String id) { if (id != null && id.length() > 0 && id.length() < 80) podPlayer.play(id); }
         @JavascriptInterface public void podcastsRefresh() { podcasts.refresh(true); }
         @JavascriptInterface public boolean wakeOn() { return wake != null && wake.enabled(); }
         @JavascriptInterface public boolean wakeToggle() { boolean on = !wake.enabled(); wake.setEnabled(on); return on; }
@@ -598,6 +610,7 @@ public class MainActivity extends Activity {
     }
 
     private void command(final String c, final String arg, final boolean quiet) {
+        if (podPlayer != null && podPlayer.isLoaded() && !"transfer".equals(c) && !("pause".equals(c) && quiet)) { podPlayer.command(c, arg); return; }
         net.execute(new Runnable() { @Override public void run() {
             try {
                 if (spotify == null) return;

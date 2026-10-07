@@ -4,6 +4,8 @@
 POST /transcribe  body = 16 kHz mono PCM16 WAV   -> {"text": "..."}   (audio is held in memory only, never written to disk)
 POST /send        body = {"text": "..."}          -> {"ok": true}      (text goes into Alfred's local inbox for triage + approval)
 GET  /health                                       -> {"ok": true, "model": "..."}
+GET  /podcasts/url?uuid=<episode>                  -> {"url": ..., "podcast": ...}   (stream address of one episode)
+POST /podcasts/progress {podcast, episode, position} / POST /podcasts/done {podcast, episode}   (saves the clock's playback position / marks played)
 GET  /podcasts                                     -> {"updated":..., "inProgress":[...], "upNext":[...]}   (read-only Pocket Casts lists for the clock's Podcasts page;
                                                          needs POCKETCASTS_EMAIL + POCKETCASTS_PASSWORD, see tools/voice/README.md; 404 when not set)
 
@@ -12,7 +14,8 @@ Config by environment:
   CLOCK_VOICE_TOKEN   (required) shared secret, also set on the clock
   CLOCK_VOICE_PORT    default 8765      CLOCK_VOICE_BIND  default 0.0.0.0
   CLOCK_VOICE_MODEL   default base.en   (faster-whisper model name, e.g. tiny.en, base.en, small.en)
-  POCKETCASTS_EMAIL / POCKETCASTS_PASSWORD   optional: turns on the Podcasts page (read-only, login stays on the Dell)
+  POCKETCASTS_EMAIL / POCKETCASTS_PASSWORD   optional: turns on the Podcasts page and player (login stays on the Dell)
+  POCKETCASTS_WRITE=0                        optional: read-only (the clock's playback position and 'played' are then not saved to Pocket Casts)
   ALFRED_WHATSAPP_DB  Alfred's inbox sqlite file (default /inbox-data/whatsapp-inbox.sqlite3), see tools/voice/README.md
 """
 import hmac, io, ipaddress, json, os, sqlite3, sys, threading, time, uuid, wave
@@ -93,13 +96,20 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
 
         def do_GET(self):
             if self.path == "/health" and self.guard(): self.reply(200, {"ok": True, "model": getattr(whisper, "name", "?")})
+            elif self.path.startswith("/podcasts/url?") and self.guard():
+                if pocketcasts is None or not pocketcasts.configured(): self.reply(404, {"error": "podcasts not set up"}); return
+                try:
+                    q = dict(p.split("=", 1) for p in self.path.split("?", 1)[1].split("&") if "=" in p)
+                    self.reply(200, pocketcasts.episode_url(q.get("uuid", "")))
+                except ValueError as e: self.reply(400, {"error": str(e)})
+                except Exception as e: log("podcasts url: %s" % e); self.reply(502, {"error": "Pocket Casts not reachable"})
             elif self.path == "/podcasts" and self.guard():
                 if pocketcasts is None or not pocketcasts.configured(): self.reply(404, {"error": "podcasts not set up"}); return
                 try:
                     snap = pocketcasts.snapshot(); self.reply(200, snap)
                     log("podcasts served to %s: %d in progress, %d up next%s" % (self.client_address[0], len(snap.get("inProgress", [])), len(snap.get("upNext", [])), " (stale: " + snap["error"] + ")" if snap.get("error") else ""))
                 except Exception as e: log("podcasts: %s" % e); self.reply(502, {"error": "Pocket Casts not reachable"})
-            elif self.path not in ("/health", "/podcasts"): self.reply(404, {"error": "no"})
+            elif self.path not in ("/health", "/podcasts") and not self.path.startswith("/podcasts/url?"): self.reply(404, {"error": "no"})
 
         def do_POST(self):
             if not self.guard(): return
@@ -110,6 +120,18 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
                     t0 = time.time(); text = whisper.transcribe(wav_pcm(b)); del b
                     log("transcribed %d chars in %.1fs" % (len(text), time.time() - t0))     # the text itself is not logged
                     self.reply(200, {"text": text})
+                elif self.path in ("/podcasts/progress", "/podcasts/done"):
+                    b = self.body(2048)
+                    if b is None: return
+                    if pocketcasts is None or not pocketcasts.configured(): self.reply(404, {"error": "podcasts not set up"}); return
+                    d = json.loads(b)
+                    try:
+                        if self.path == "/podcasts/progress": wrote = pocketcasts.progress(str(d.get("podcast", "")), str(d.get("episode", "")), int(d.get("position", 0)))
+                        else: wrote = pocketcasts.finished(str(d.get("podcast", "")), str(d.get("episode", "")))
+                    except ValueError as e: self.reply(400, {"error": str(e)}); return
+                    except Exception as e: log("podcasts write: %s" % e); self.reply(502, {"error": "Pocket Casts not reachable"}); return
+                    if self.path == "/podcasts/done" or not wrote: log("podcasts %s%s" % (self.path.rsplit("/", 1)[1], "" if wrote else " (writes are off)"))
+                    self.reply(200, {"ok": True, "written": bool(wrote)})
                 elif self.path == "/send":
                     b = self.body(8192)
                     if b is None: return
@@ -138,7 +160,7 @@ def main():
     token = os.environ.get("CLOCK_VOICE_TOKEN", "")
     if len(token) < 16: sys.exit("set CLOCK_VOICE_TOKEN (16+ characters)")
     from pocketcasts_client import PocketCasts
-    pc = PocketCasts(os.environ.get("POCKETCASTS_EMAIL", ""), os.environ.get("POCKETCASTS_PASSWORD", ""))
+    pc = PocketCasts(os.environ.get("POCKETCASTS_EMAIL", ""), os.environ.get("POCKETCASTS_PASSWORD", ""), write=os.environ.get("POCKETCASTS_WRITE", "1") != "0")
     srv = make_server(token, Whisper(os.environ.get("CLOCK_VOICE_MODEL", "base.en")),
                       os.environ.get("ALFRED_WHATSAPP_DB", "/inbox-data/whatsapp-inbox.sqlite3"),
                       os.environ.get("CLOCK_VOICE_BIND", "0.0.0.0"), int(os.environ.get("CLOCK_VOICE_PORT", "8765")), pocketcasts=pc)

@@ -27,3 +27,6 @@ Pocket Casts has no official API; the service uses the same unofficial endpoints
 2. `systemctl --user restart clock-voice`, then `curl -H "X-Token: $(cat ~/work/clock-voice/token)" http://127.0.0.1:8765/podcasts` should show your in-progress and Up Next episodes (titles, shows, progress). A 404 means the two lines are missing; a 502 means the login or Pocket Casts failed (see `journalctl --user -u clock-voice -n 30`).
 3. The clock (v35 or later) picks it up on its own: a Podcasts page appears between Now playing/Lyrics and the Focus timer. Nothing to set on the clock beyond the voice address and token it already has.
 Tests: `python3 tools/voice/test_pocketcasts.py`.
+
+### Playing podcasts on the clock (v36)
+The same Pocket Casts login also lets the clock save where you are: it sends the playback position every 15 s (and when you pause), and "played" when an episode ends, to `POST /podcasts/progress` and `/podcasts/done` on this service, which pass them to Pocket Casts the way the phone app does. The clock gets an episode's audio address from `/podcasts` (or `GET /podcasts/url?uuid=`). To make the whole thing read-only again add `POCKETCASTS_WRITE=0` to the env file and restart; the clock then still plays but nothing is saved to Pocket Casts.
