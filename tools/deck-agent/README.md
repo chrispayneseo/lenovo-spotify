@@ -37,6 +37,14 @@ By default those two buttons just open the app. To see whether an app registers 
 ## ChatGPT new chat (keyboard route)
 The newer ChatGPT.app registers no new-chat link, so set `"chatgpt_new_keystroke": true` in the config. The button then opens the app, waits until it is frontmost, and presses ⌘N. macOS will ask for Accessibility permission for the process running the agent (Terminal while testing; `/usr/bin/python3` under launchd): System Settings → Privacy & Security → Accessibility. Personal Mac only.
 
+## Terminal and SSH (long-press on the clock)
+Short press on the clock's Terminal button = `open -a Terminal`. Long press (0.6 s) = open Terminal and `ssh` to a host you name here. Add one (user@host or user@host:port), then restart the agent:
+```
+python3 ~/deck-agent/deck_agent.py add-ssh alfred chris@alfred
+launchctl kickstart -k gui/$(id -u)/com.chris.deck-agent
+```
+The clock sends only the target's *name* (`ssh_connect` + `alfred`); the agent writes `~/.config/deck-agent/ssh/<name>.command` (mode 700, just `exec ssh user@host`) and opens it in Terminal, so no Automation permission is needed. Names are `[a-z0-9_]`, users/hosts letters, digits and `. _ -` only (no leading dash, no spaces), so nothing from the clock or the config can add ssh options or shell syntax. With several hosts the clock shows a picker. Your ssh keys/passwords stay on the Mac; the first connection to a new host asks for the host key as usual. The state message now carries `ssh: [names]` so the clock knows what to offer.
+
 ## Work Mac
 Do not install until IT policy is checked. Use a separate `mac:"work"` config with a different `topic_prefix` and `secret`, and a short `actions` list (no `open_alfred`).
 

@@ -5,7 +5,7 @@ clock asks (via ntfy), and reports whether the Mac is docked (Ethernet).
 Standard library only. Outbound connections only; no listening port.
 Config: ~/.config/deck-agent/config.json (chmod 600, never committed).
 """
-import hashlib, hmac, json, os, plistlib, signal, stat, subprocess, sys, threading, time, urllib.request, uuid
+import hashlib, hmac, json, os, plistlib, re, shlex, signal, stat, subprocess, sys, threading, time, urllib.request, uuid
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dock
 
@@ -13,7 +13,10 @@ CONFIG_PATH = os.path.expanduser("~/.config/deck-agent/config.json")
 MAX_AGE = 30          # seconds a command stays valid
 FUTURE_SLACK = 5
 ALL_ACTIONS = ["open_spotify", "open_pocketcasts", "open_website", "open_claude_new",
-               "open_chatgpt_new", "open_terminal", "mic_toggle", "open_alfred"]
+               "open_chatgpt_new", "open_terminal", "mic_toggle", "open_alfred", "ssh_connect"]
+_NAME = re.compile(r"[a-z0-9_]{1,24}\Z")
+_USER = re.compile(r"[A-Za-z_][A-Za-z0-9._-]{0,31}\Z")
+_HOST = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,62}\Z")
 
 
 # ---- signing -------------------------------------------------------------
@@ -84,10 +87,42 @@ def build_argv(action, arg, cfg):
     return None
 
 
+def ssh_targets(cfg):
+    """{name: (user, host, port)} for the valid entries of cfg["ssh_targets"]; anything odd is ignored (it ends up on a command line)."""
+    out = {}
+    for name, t in (cfg.get("ssh_targets") or {}).items():
+        try:
+            user, host, port = str(t["user"]), str(t["host"]), int(t.get("port", 22))
+        except (KeyError, TypeError, ValueError, AttributeError):
+            continue
+        if _NAME.match(name) and _USER.match(user) and _HOST.match(host) and 1 <= port <= 65535:
+            out[name] = (user, host, port)
+    return out
+
+
+def ssh_script(user, host, port):
+    """Contents of the .command file that Terminal runs: just ssh to one fixed, validated target."""
+    dest = shlex.quote("%s@%s" % (user, host))
+    return "#!/bin/zsh\nclear\necho %s\nexec ssh %s%s\n" % (shlex.quote("ssh " + "%s@%s" % (user, host)), "" if port == 22 else "-p %d " % port, dest)
+
+
+def write_ssh_command(cfg, name, directory=None):
+    """Writes (mode 700) and returns the path of the .command file for a configured target, or None."""
+    t = ssh_targets(cfg).get(name or "")
+    if not t: return None
+    d = directory or os.path.expanduser("~/.config/deck-agent/ssh")
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    path = os.path.join(d, name + ".command")
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o700)
+    with os.fdopen(fd, "w") as f: f.write(ssh_script(*t))
+    os.chmod(path, 0o700)
+    return path
+
+
 def available_actions(cfg):
     out = []
     for a in cfg["actions"]:
-        if a == "mic_toggle" or (a in ALL_ACTIONS and build_argv(a, None, cfg)):
+        if a == "mic_toggle" or (a == "ssh_connect" and ssh_targets(cfg)) or (a in ALL_ACTIONS and a != "ssh_connect" and build_argv(a, None, cfg)):
             out.append(a)
     return out
 
@@ -135,7 +170,12 @@ def run_action(action, arg, cfg, runner=None, osa=None):
     if action == "mic_toggle":
         try: mic_toggle(cfg); return True, None
         except (OSError, subprocess.SubprocessError) as e: return False, str(e)[:80]
-    argv = build_argv(action, arg, cfg)
+    if action == "ssh_connect":
+        path = write_ssh_command(cfg, arg)
+        if not path: return False, "unknown host"
+        argv = ["open", "-a", "Terminal", path]
+    else:
+        argv = build_argv(action, arg, cfg)
     try:
         r = (runner or (lambda a: subprocess.run(a, capture_output=True, timeout=10).returncode))(argv)
         if r == 0 and action == "open_chatgpt_new" and cfg.get("chatgpt_new_keystroke"):
@@ -202,7 +242,7 @@ def subscribe(cfg, topic, since, on_msg, stop):
 # ---- main loop -----------------------------------------------------------
 def state_message(cfg, ds, now):
     return signed(cfg["secret"], {"type": "state", "v": 1, "mac": cfg["mac"], "docked": ds.docked,
-                                  "dockedSince": ds.since, "actions": available_actions(cfg),
+                                  "dockedSince": ds.since, "actions": available_actions(cfg), "ssh": sorted(ssh_targets(cfg)),
                                   "micMuted": mic_muted(), "online": True, "ts": int(now)})
 
 
@@ -232,7 +272,7 @@ def run(cfg):
     def bye(*_):
         stop.set()
         try: publish(cfg, state_topic, signed(cfg["secret"], {"type": "state", "v": 1, "mac": cfg["mac"], "docked": False,
-                                                              "dockedSince": None, "actions": [], "micMuted": False,
+                                                              "dockedSince": None, "actions": [], "ssh": [], "micMuted": False,
                                                               "online": False, "ts": int(time.time())}), timeout=3)
         except OSError: pass
         sys.exit(0)
@@ -269,6 +309,21 @@ def init_config(mac, path=CONFIG_PATH, alfred=None):
     return cfg
 
 
+def add_ssh(path, name, dest):
+    """Adds one SSH target to the config file (keeps its 600 mode). dest = user@host or user@host:port."""
+    m = re.match(r"([^@\s]+)@([^:\s]+)(?::(\d+))?\Z", dest)
+    if not m: raise SystemExit("destination must look like user@host or user@host:port")
+    user, host, port = m.group(1), m.group(2), int(m.group(3) or 22)
+    cfg = load_config(path)
+    cfg.setdefault("ssh_targets", {})[name] = {"user": user, "host": host, "port": port}
+    if name not in ssh_targets(cfg): raise SystemExit("not accepted: name must be [a-z0-9_]{1,24}, user/host letters, digits . _ - only")
+    if "ssh_connect" not in cfg["actions"]: cfg["actions"].append("ssh_connect")
+    tmp = path + ".new"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f: json.dump(cfg, f, indent=2); f.write("\n")
+    os.replace(tmp, path)
+
+
 def clock_command(cfg):
     return ("adb shell am broadcast -n com.chris.hello/.DeckReceiver --es mac %s --es prefix %s --es secret %s"
             % (cfg["mac"], cfg["topic_prefix"], cfg["secret"]))
@@ -291,6 +346,11 @@ def main(argv):
         if mac not in ("personal", "work"): raise SystemExit("mac must be personal or work")
         init_config(mac, alfred=argv[3] if len(argv) > 3 else None)
         print("wrote %s (secrets inside; do not share or commit it)" % CONFIG_PATH)
+    elif cmd == "add-ssh":
+        # deck_agent.py add-ssh <name> <user@host[:port]>   (then restart the agent)
+        if len(argv) < 4: raise SystemExit("usage: deck_agent.py add-ssh <name> <user@host[:port]>")
+        add_ssh(CONFIG_PATH, argv[2], argv[3])
+        print("added ssh target %r; restart the agent: launchctl kickstart -k gui/$(id -u)/com.chris.deck-agent" % argv[2])
     elif cmd == "clock-command":
         # the adb command that points the clock at this Mac (contains the secret: run it on the Dell, do not paste it anywhere else)
         cfg = load_config(argv[2] if len(argv) > 2 else CONFIG_PATH)
@@ -298,7 +358,7 @@ def main(argv):
     elif cmd == "run":
         run(load_config(argv[2] if len(argv) > 2 else CONFIG_PATH))
     else:
-        raise SystemExit("usage: deck_agent.py [init <personal|work> [alfred-bundle-id]|clock-command|run [config]|status|gen-secret|urlschemes <App.app>]")
+        raise SystemExit("usage: deck_agent.py [init <personal|work> [alfred-bundle-id]|add-ssh <name> <user@host>|clock-command|run [config]|status|gen-secret|urlschemes <App.app>]")
 
 
 if __name__ == "__main__":

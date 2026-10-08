@@ -27,8 +27,8 @@ def check(ok, msg):
     if not ok:
         fails.append(msg)
 
-def state(mac, docked=True, since=NOW - 7200, actions=ALL, muted=False, online=True, ts=NOW):
-    return {'type': 'state', 'mac': mac, 'docked': docked, 'dockedSince': since if docked else None, 'actions': actions, 'micMuted': muted, 'online': online, 'ts': ts}
+def state(mac, docked=True, since=NOW - 7200, actions=ALL, muted=False, online=True, ts=NOW, ssh=()):
+    return {'type': 'state', 'mac': mac, 'docked': docked, 'dockedSince': since if docked else None, 'actions': list(actions) + (['ssh_connect'] if ssh else []), 'ssh': list(ssh), 'micMuted': muted, 'online': online, 'ts': ts}
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     if SHOTS: pg.screenshot(path=os.path.join(PREVIEW, "deck-none-day.png"))
 
     # ---- one Mac docked ----
-    push(state('personal'))
+    push(state('personal', ssh=['alfred']))
     push(state('work', docked=False))
     check(txt('dkname') == 'Personal Mac' and txt('dksub').startswith('Docked 2 h ago'), "docked Mac is the target, with how long it has been docked")
     check(len(on()) == 8, "every action it supports is enabled")
@@ -131,9 +131,66 @@ with sync_playwright() as p:
     check(pg.evaluate("Math.round(document.getElementById('p3').getBoundingClientRect().left)") == 0, "swiping right goes back to the weather page")
     pg.close()
 
+    # ---- Terminal: short press opens it, long press ssh's to the Mac's host ----
+    pg = load(['personal'])
+    btn = lambda a: pg.evaluate("(a => { var r = document.querySelector('[data-a=' + a + ']').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })('%s')" % a)
+    sent = lambda: pg.evaluate("window.__sent")
+    caption = lambda a: pg.evaluate("document.querySelector('[data-a=%s] small').textContent" % a)
+    pg.evaluate("o => window.__deck(o)", state('personal', ssh=['alfred'])); pg.wait_for_timeout(100)
+    check(caption('open_terminal') == 'hold: alfred' and caption('open_spotify') == '', "Terminal says what holding it does; the other buttons have no caption")
+    x, y = btn('open_terminal')
+    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.up(); pg.wait_for_timeout(150)
+    check(sent() == [['personal', 'open_terminal', '']], "short press: just opens Terminal")
+    pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(900)
+    check(sent()[1:] == [['personal', 'ssh_connect', 'alfred']], "long press: Terminal ssh's to alfred (sent while still holding)")
+    pg.mouse.up(); pg.wait_for_timeout(200)
+    check(len(sent()) == 2, "letting go after a long press does not also open plain Terminal")
+    check('busy' in pg.evaluate("document.querySelector('[data-a=open_terminal]').className"), "the Terminal button shows it is waiting")
+    for i in ('id1', 'id2'): pg.evaluate("o => window.__deck(o)", {'type': 'ack', 'mac': 'personal', 'id': i, 'ok': True, 'err': None, 'ts': NOW})
+    pg.wait_for_timeout(100)
+    check('busy' not in pg.evaluate("document.querySelector('[data-a=open_terminal]').className"), "the ack clears it")
+    sx, sy = btn('open_terminal')
+    pg.mouse.move(sx, sy); pg.mouse.down(); pg.mouse.move(sx - 160, sy + 4, steps=6); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(200)
+    check(len(sent()) == 2, "a swipe that starts on Terminal is neither a press nor a long press")
+    pg.evaluate('window.__t += 1000'); pg.wait_for_timeout(600)      # the fake clock stands still: move it on, and let the page settle back after the swipe
+    x, y = btn('open_spotify'); pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(150)
+    check(sent()[-1] == ['personal', 'open_spotify', ''], "holding any other button still just presses it")
+    if SHOTS: pg.screenshot(path=os.path.join(PREVIEW, "deck-ssh-caption-day.png"))
+    # several hosts: ask which
+    pg.evaluate("o => window.__deck(o)", state('personal', ssh=['alfred', 'pi'], ts=NOW + 5)); pg.wait_for_timeout(100)
+    check(caption('open_terminal') == 'hold: SSH', "several hosts: the caption just says SSH")
+    x, y = btn('open_terminal'); pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(200)
+    check(pg.evaluate("document.getElementById('dksheet').className") == 'open' and pg.evaluate("document.querySelectorAll('#dkslist .dev').length") == 2, "long press with two hosts opens a picker")
+    if SHOTS: pg.screenshot(path=os.path.join(PREVIEW, "deck-ssh-picker-day.png"))
+    n = len(sent()); pg.click("#dkslist [data-ssh=pi]"); pg.wait_for_timeout(150)
+    check(sent()[n:] == [['personal', 'ssh_connect', 'pi']] and pg.evaluate("document.getElementById('dksheet').className") == '', "choosing a host sends it and closes the picker")
+    # no ssh set up on this Mac
+    pg.evaluate("o => window.__deck(o)", state('personal', ssh=[], ts=NOW + 9)); pg.wait_for_timeout(100)
+    check(caption('open_terminal') == '', "no hosts: no caption")
+    n = len(sent()); x, y = btn('open_terminal'); pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(150)
+    check(len(sent()) == n and 'No SSH hosts' in pg.evaluate("document.getElementById('wtoast').textContent"), "no hosts: long press says so and sends nothing")
+    pg.close()
+
+    # ---- logos: real brand logos, in colour by day and in the text colour at night ----
+    pg = load(['personal'])
+    pg.evaluate("o => window.__deck(o)", state('personal')); pg.wait_for_timeout(150)
+    col = lambda a: pg.evaluate("getComputedStyle(document.querySelector('[data-a=%s] svg')).color" % a)
+    check(pg.evaluate("document.querySelectorAll('.dkb svg.logo').length") == 4, "Spotify, Pocket Casts, Claude and ChatGPT carry logos")
+    check(col('open_spotify') == 'rgb(30, 215, 96)' and col('open_claude_new') == 'rgb(217, 119, 87)' and col('open_pocketcasts') == 'rgb(244, 62, 55)', "by day the logos are in their brand colours")
+    check(pg.evaluate("Array.from(document.querySelectorAll('.dkb svg.logo path')).every(p => p.getAttribute('d').length > 300)"), "the logos are built into the page (inline paths, nothing fetched)")
+    pg.close()
+    pg = load(['personal'], "theme=night&page=deck")
+    pg.evaluate("o => window.__deck(o)", state('personal')); pg.wait_for_timeout(150)
+    check(col('open_spotify') == 'rgb(255, 255, 255)', "at night they follow the text colour instead")
+    pg.close()
+    pg = load(['personal'], "theme=night&tint=amber&page=deck")
+    pg.evaluate("o => window.__deck(o)", state('personal', ssh=['alfred'])); pg.wait_for_timeout(150)
+    if SHOTS: pg.screenshot(path=os.path.join(PREVIEW, "deck-night-amber.png"))
+    pg.close()
+
     # ---- night look ----
     pg = load(['personal'], "theme=night&page=deck")
-    pg.evaluate("o => window.__deck(o)", state('personal', muted=True)); pg.wait_for_timeout(150)
+    pg.evaluate("o => window.__deck(o)", state('personal', muted=True, ssh=['alfred'])); pg.wait_for_timeout(150)
     if SHOTS: pg.screenshot(path=os.path.join(PREVIEW, "deck-personal-night.png"))
     pg.close()
 

@@ -247,10 +247,10 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 .qr .qn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qr .qn span{color:var(--muted)}
 .qr .qa{font-size:13px;color:var(--muted);margin-left:10px;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#sheet{position:absolute;left:0;top:0;width:800px;height:480px;z-index:9;display:none;background:rgba(0,0,0,.55)}
-#sheet.open{display:block}
-#sheetbox{position:absolute;left:150px;top:50%;transform:translateY(-50%);width:500px;max-height:420px;border-radius:18px;background:var(--bg);color:var(--fg);padding:18px 22px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
-#sheetbox h3{margin:0 0 8px;font-size:20px}
+#sheet,#dksheet{position:absolute;left:0;top:0;width:800px;height:480px;z-index:9;display:none;background:rgba(0,0,0,.55)}
+#sheet.open,#dksheet.open{display:block}
+#sheetbox,#dksheetbox{position:absolute;left:150px;top:50%;transform:translateY(-50%);width:500px;max-height:420px;border-radius:18px;background:var(--bg);color:var(--fg);padding:18px 22px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#sheetbox h3,#dksheetbox h3{margin:0 0 8px;font-size:20px}
 #devlist,#devlist *{touch-action:pan-y}
 #devlist{max-height:288px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #devlist::-webkit-scrollbar{display:none}
@@ -285,7 +285,10 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 #dkgrid{position:absolute;left:30px;top:88px;width:740px;height:340px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:20px 16px}
 .dkb{width:173px;height:160px;border-radius:22px;border:0;background:var(--tile);color:var(--fg);display:flex;flex-direction:column;align-items:center;justify-content:center;
   font:500 19px Roboto,"Helvetica Neue",Arial,sans-serif;padding:0;transition:opacity .25s,background-color .25s}
-.dkb svg{width:54px;height:54px;margin-bottom:12px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.dkb svg{width:54px;height:54px;margin-bottom:8px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.dkb svg.logo{fill:currentColor;stroke:none}
+html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand colours by day; at night the logos follow the (dimmed or amber) text colour */
+.dkb small{display:block;height:16px;margin-top:2px;font-size:13px;font-weight:400;opacity:.6;white-space:nowrap}
 .dkb:active{background:var(--tile2)}
 .dkb.off{opacity:.25}
 .dkb.on{background:var(--fg);color:var(--bg)}
@@ -392,6 +395,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
  <div id="voice" data-noswipe><div class="dot"></div><div class="vs" id="vstate"></div><div class="vt" id="vtext"></div><div class="vbar"><i></i></div><div class="vh" id="vhint">tap anywhere to cancel</div></div>
  <pre id="logview" data-noswipe></pre><button id="logclose" data-noswipe>close</button><button id="logupd" data-noswipe>check update</button><button id="logmic" data-noswipe>mic test</button><button id="logloop" data-noswipe>record+play</button>
  <div id="dots"></div>
+ <div id="dksheet" data-noswipe><div id="dksheetbox"><h3>Open Terminal on</h3><div id="dkslist"></div></div></div>
  <div id="sheet" data-noswipe><div id="sheetbox"><h3>Play on</h3><div id="devlist"></div></div></div>
  <div id="qsheet" data-noswipe><div id="qsheetbox"><div id="qhead"><b>Up next</b><span id="qcount"></span></div><div id="qlist"></div></div></div>
 </div>
@@ -1190,11 +1194,11 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   var DK_STALE_MS = 35 * 60 * 1000;            // a Mac that has not reported for 35 minutes (3 heartbeats of 10) counts as offline
   var DK = {macs: {}, known: [], pick: null, pending: {}, sig: ''};
   var DK_BUTTONS = [
-    {a: 'open_spotify', l: 'Spotify', i: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM7 9.5c3.5-1 7.5-.8 10.5 1M7.6 12.8c2.8-.7 6-.5 8.4.9M8.2 15.8c2.2-.5 4.4-.3 6.2.7'},
-    {a: 'open_pocketcasts', l: 'Pocket Casts', i: 'M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H4zM17 14h3v6h-3z'},
+    {a: 'open_spotify', l: 'Spotify', logo: {d: 'M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z', c: '#1ED760'}},
+    {a: 'open_pocketcasts', l: 'Pocket Casts', logo: {d: 'M12,0C5.372,0,0,5.372,0,12c0,6.628,5.372,12,12,12c6.628,0,12-5.372,12-12 C24,5.372,18.628,0,12,0z M15.564,12c0-1.968-1.596-3.564-3.564-3.564c-1.968,0-3.564,1.595-3.564,3.564 c0,1.968,1.595,3.564,3.564,3.564V17.6c-3.093,0-5.6-2.507-5.6-5.6c0-3.093,2.507-5.6,5.6-5.6c3.093,0,5.6,2.507,5.6,5.6H15.564z M19,12c0-3.866-3.134-7-7-7c-3.866,0-7,3.134-7,7c0,3.866,3.134,7,7,7v2.333c-5.155,0-9.333-4.179-9.333-9.333 c0-5.155,4.179-9.333,9.333-9.333c5.155,0,9.333,4.179,9.333,9.333H19z', c: '#F43E37'}},
     {a: 'open_website', l: 'Website', i: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'},
-    {a: 'open_claude_new', l: 'Claude', i: 'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9'},
-    {a: 'open_chatgpt_new', l: 'ChatGPT', i: 'M4 5h16v11H10l-6 4zM8 9.5h8M8 12.5h5'},
+    {a: 'open_claude_new', l: 'Claude', logo: {d: 'm4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z', c: '#D97757'}},
+    {a: 'open_chatgpt_new', l: 'ChatGPT', logo: {d: 'M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z', c: '#10A37F', fr: 'evenodd'}},
     {a: 'open_terminal', l: 'Terminal', i: 'M3 5h18v14H3zM7 10l3 2.5L7 15M12 15h5'},
     {a: 'mic_toggle', l: 'Mic', i: 'M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM6 11a6 6 0 0 0 12 0M12 17v4'},
     {a: 'open_alfred', l: 'Alfred', i: 'M12 4l7 16M12 4L5 20M8.5 14h7'}];
@@ -1214,7 +1218,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     buildDots(); showPage(page, false);
   }
   function renderDeck() {
-    var t = dkTarget(), tg = dkTargets(), m = t && DK.macs[t], acts = m && m.actions || [];
+    var t = dkTarget(), tg = dkTargets(), m = t && DK.macs[t], acts = m && m.actions || [], ssh = m && m.ssh || [];
     var names = DK.known.length ? DK.known : Object.keys(DK.macs);
     var sub;
     if (t) sub = 'Docked ' + (m.dockedSince ? ago(Date.now() - m.dockedSince * 1000) : '');
@@ -1223,7 +1227,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
       for (var i = 0; i < names.length; i++) { var x = DK.macs[names[i]]; parts.push(dkCap(names[i]) + ': ' + (!x ? 'no news yet' : !dkFresh(x) ? 'offline' : 'not docked')); }
       sub = parts.join('   ') || 'Waiting for a Mac';
     }
-    var sig = [t, sub, tg.join(','), m && m.micMuted, acts.join(','), DK.pick, Object.keys(DK.pending).length].join('|');
+    var sig = [t, sub, tg.join(','), m && m.micMuted, acts.join(','), ssh.join(','), DK.pick, Object.keys(DK.pending).length].join('|');
     if (sig === DK.sig) return;
     DK.sig = sig;
     $('dkname').textContent = t ? dkCap(t) + ' Mac' : 'No Mac docked';
@@ -1235,7 +1239,10 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     for (var b = 0; b < DK_BUTTONS.length; b++) {
       var d = DK_BUTTONS[b], ok = !!t && acts.indexOf(d.a) >= 0, muted = d.a === 'mic_toggle' && ok && m.micMuted, busy = false;
       for (var id in DK.pending) if (DK.pending[id].a === d.a) busy = true;
-      h += '<button class="dkb' + (ok ? '' : ' off') + (muted ? ' on' : '') + (busy ? ' busy' : '') + '" data-a="' + d.a + '"><svg viewBox="0 0 24 24"><path d="' + d.i + (muted ? 'M4 4l16 16' : '') + '"/></svg>' + (muted ? 'Mic muted' : d.l) + '</button>';
+      var cap = d.a === 'open_terminal' && ok && acts.indexOf('ssh_connect') >= 0 && ssh.length ? 'hold: ' + (ssh.length === 1 ? ssh[0] : 'SSH') : '';
+      var ic = d.logo ? '<svg class="logo" viewBox="0 0 24 24" style="--bc:' + d.logo.c + '"><path' + (d.logo.fr ? ' fill-rule="' + d.logo.fr + '"' : '') + ' d="' + d.logo.d + '"/></svg>'
+                      : '<svg viewBox="0 0 24 24"><path d="' + d.i + (muted ? 'M4 4l16 16' : '') + '"/></svg>';
+      h += '<button class="dkb' + (ok ? '' : ' off') + (muted ? ' on' : '') + (busy ? ' busy' : '') + '" data-a="' + d.a + '">' + ic + (muted ? 'Mic muted' : d.l) + '<small>' + cap + '</small></button>';
     }
     $('dkgrid').innerHTML = h;
   }
@@ -1251,15 +1258,45 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   };
   $('dkgrid').addEventListener('click', function (e) {
     if (Date.now() - dragEndAt < 300) return;                  // the end of a swipe is not a press
+    if (dkLong) { dkLong = false; return; }                    // nor is the release after a long press
     var el = e.target; while (el && el !== this && !(el.getAttribute && el.getAttribute('data-a'))) el = el.parentNode;
     if (!el || el === this || /(^| )off( |$)/.test(el.className)) return;
-    var a = el.getAttribute('data-a'), t = dkTarget(); if (!t) return;
-    if (!NATIVE) { wtoast('Preview: ' + a + ' on ' + t); return; }
-    var id = ''; try { id = Android.deckSend(t, a, a === 'open_website' ? 'site1' : ''); } catch (x) {}
-    if (!id) { wtoast('Not sent'); return; }
-    DK.pending[id] = {a: a, mac: t, at: Date.now()}; DK.sig = ''; renderDeck();
-    setTimeout(function () { if (DK.pending[id]) { delete DK.pending[id]; DK.sig = ''; wtoast('No answer from ' + dkCap(t)); renderDeck(); } }, 6000);
+    var a = el.getAttribute('data-a');
+    dkSend(a, a === 'open_website' ? 'site1' : '', a);
   });
+  // send one named action (arg: a site name or an SSH target name) to the target Mac; `shown` is the button that waits for the answer
+  function dkSend(a, arg, shown) {
+    var t = dkTarget(); if (!t) return;
+    if (!NATIVE) { wtoast('Preview: ' + a + (arg ? ' ' + arg : '') + ' on ' + t); return; }
+    var id = ''; try { id = Android.deckSend(t, a, arg || ''); } catch (x) {}
+    if (!id) { wtoast('Not sent'); return; }
+    DK.pending[id] = {a: shown || a, mac: t, at: Date.now()}; DK.sig = ''; renderDeck();
+    setTimeout(function () { if (DK.pending[id]) { delete DK.pending[id]; DK.sig = ''; wtoast('No answer from ' + dkCap(t)); renderDeck(); } }, 6000);
+  }
+  // long-press Terminal (0.6 s): open Terminal and ssh to the Mac's configured host; with several hosts, ask which
+  var dkLP = null, dkLong = false;
+  $('dkgrid').addEventListener('pointerdown', function (e) {
+    dkLong = false; clearTimeout(dkLP); dkLP = null;
+    var el = e.target; while (el && el !== this && !(el.getAttribute && el.getAttribute('data-a'))) el = el.parentNode;
+    if (!el || el === this || el.getAttribute('data-a') !== 'open_terminal' || /(^| )off( |$)/.test(el.className)) return;
+    dkLP = setTimeout(function () { dkLP = null; if (dragging) return; dkLong = true; dkSshHold(); }, 600);
+  });
+  window.addEventListener('pointermove', function () { if (dkLP && dragging) { clearTimeout(dkLP); dkLP = null; } });
+  window.addEventListener('pointerup', function () { clearTimeout(dkLP); dkLP = null; });
+  window.addEventListener('pointercancel', function () { clearTimeout(dkLP); dkLP = null; });
+  function dkSshHold() {
+    var t = dkTarget(), m = t && DK.macs[t], list = m && m.ssh || [];
+    if (!t || !m || (m.actions || []).indexOf('ssh_connect') < 0 || !list.length) { wtoast('No SSH hosts set up'); return; }
+    if (list.length === 1) { dkSend('ssh_connect', list[0], 'open_terminal'); return; }
+    var h = ''; for (var i = 0; i < list.length; i++) h += '<div class="dev" data-ssh="' + list[i] + '"><div class="nm">' + list[i] + '</div></div>';
+    $('dkslist').innerHTML = h; $('dksheet').className = 'open';
+  }
+  $('dkslist').addEventListener('click', function (e) {
+    var el = e.target; while (el && el !== this && !(el.getAttribute && el.getAttribute('data-ssh'))) el = el.parentNode;
+    $('dksheet').className = '';
+    if (el && el !== this) dkSend('ssh_connect', el.getAttribute('data-ssh'), 'open_terminal');
+  });
+  $('dksheet').addEventListener('click', function (e) { if (e.target === this) this.className = ''; });
   $('dkpick').addEventListener('click', function (e) { var n = e.target.getAttribute && e.target.getAttribute('data-pick'); if (n) { DK.pick = n; DK.sig = ''; renderDeck(); } });
   if (NATIVE && Android.deckConfigured) {
     try { if (Android.deckConfigured()) { DK.known = JSON.parse(Android.deckMacs()); JSON.parse(Android.deckSnapshot()).forEach(window.__deck); } } catch (e) {}
@@ -1267,8 +1304,8 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   if (!NATIVE && (Q.get('page') === 'deck' || Q.get('page') === '5')) {     // desktop preview: ?page=deck, add &dock=none or &dock=both
     var nowS = Math.floor(Date.now() / 1000), dk = Q.get('dock') || 'personal', all = ['open_spotify', 'open_pocketcasts', 'open_website', 'open_claude_new', 'open_chatgpt_new', 'open_terminal', 'mic_toggle', 'open_alfred'];
     DK.known = ['personal', 'work'];
-    DK.macs.personal = {type: 'state', mac: 'personal', docked: dk === 'personal' || dk === 'both', dockedSince: nowS - 7200, actions: all, micMuted: !!Q.get('muted'), online: true, ts: nowS};
-    DK.macs.work = {type: 'state', mac: 'work', docked: dk === 'work' || dk === 'both', dockedSince: nowS - 600, actions: all.slice(0, 7), micMuted: false, online: dk !== 'offline', ts: nowS};
+    DK.macs.personal = {type: 'state', mac: 'personal', docked: dk === 'personal' || dk === 'both', dockedSince: nowS - 7200, actions: all.concat(['ssh_connect']), ssh: Q.get('ssh') === '2' ? ['alfred', 'pi'] : ['alfred'], micMuted: !!Q.get('muted'), online: true, ts: nowS};
+    DK.macs.work = {type: 'state', mac: 'work', docked: dk === 'work' || dk === 'both', dockedSince: nowS - 600, actions: all.slice(0, 7), ssh: [], micMuted: false, online: dk !== 'offline', ts: nowS};
   }
   updateDeckShown();
   buildDots(); renderNow(); renderClock(false); renderWeather(); renderFocus(); renderDeck(); showPage(page, false);

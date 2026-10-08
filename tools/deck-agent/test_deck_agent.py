@@ -141,6 +141,33 @@ scripts.clear()
 check("no keystroke unless configured", da.run_action("open_chatgpt_new", None, dict(kc, chatgpt_new_keystroke=False), runner=lambda a: 0, osa=scripts.append) == (True, None) and not scripts)
 check("no keystroke if opening the app failed", da.run_action("open_chatgpt_new", None, kc, runner=lambda a: 1, osa=scripts.append)[0] is False and not scripts)
 
+# ---- ssh targets ----
+sc = dict(cfg, actions=cfg["actions"] + ["ssh_connect"], ssh_targets={"alfred": {"user": "chris", "host": "alfred"}, "pi": {"user": "pi", "host": "192.168.0.9", "port": 2222},
+          "bad1": {"user": "chris", "host": "-oProxyCommand=evil"}, "bad2": {"user": "ch ris", "host": "h"}, "Bad3": {"user": "a", "host": "b"}, "bad4": {"user": "a", "host": "b;rm"}, "bad5": {"user": "a", "host": "b", "port": 99999}})
+check("only valid ssh targets are accepted", sorted(da.ssh_targets(sc)) == ["alfred", "pi"])
+check("ssh_connect is available only with a valid target", "ssh_connect" in da.available_actions(sc) and "ssh_connect" not in da.available_actions(dict(sc, ssh_targets={"bad": {"user": "a", "host": "-x"}})))
+check("ssh_connect is not available when not enabled in the config", "ssh_connect" not in da.available_actions(dict(sc, actions=["open_spotify"])))
+check("the script is a plain ssh to one target", da.ssh_script("chris", "alfred", 22) == "#!/bin/zsh\nclear\necho 'ssh chris@alfred'\nexec ssh chris@alfred\n")
+check("a non-default port is passed", "exec ssh -p 2222 pi@192.168.0.9" in da.ssh_script("pi", "192.168.0.9", 2222))
+sd = tempfile.mkdtemp()
+pth = da.write_ssh_command(sc, "alfred", directory=sd)
+check("the .command file is written, executable by the owner only", pth == os.path.join(sd, "alfred.command") and stat.S_IMODE(os.stat(pth).st_mode) == 0o700 and "ssh chris@alfred" in open(pth).read())
+check("an unknown or invalid target writes nothing", da.write_ssh_command(sc, "bad1", directory=sd) is None and da.write_ssh_command(sc, "../x", directory=sd) is None and da.write_ssh_command(sc, None, directory=sd) is None)
+home = tempfile.mkdtemp(); os.makedirs(home + "/.config/deck-agent"); os.environ["HOME"] = home
+seen = []
+check("ssh_connect opens Terminal on the generated file", da.run_action("ssh_connect", "alfred", sc, runner=lambda a: seen.append(a) or 0) == (True, None)
+      and seen[0][:3] == ["open", "-a", "Terminal"] and seen[0][3].endswith("/ssh/alfred.command"))
+check("ssh_connect with an unknown host is refused", da.run_action("ssh_connect", "nope", sc, runner=lambda a: 0) == (False, "unknown host"))
+check("the state message lists the ssh target names", da.state_message(sc, dock.DockState(), now)["ssh"] == ["alfred", "pi"])
+ap = os.path.join(home, ".config/deck-agent/addssh.json")
+da.init_config("personal", path=ap)
+da.add_ssh(ap, "alfred", "chris@alfred")
+ac = da.load_config(ap)
+check("add-ssh stores the target, enables ssh_connect and keeps mode 600", ac["ssh_targets"]["alfred"] == {"user": "chris", "host": "alfred", "port": 22}
+      and "ssh_connect" in ac["actions"] and stat.S_IMODE(os.stat(ap).st_mode) == 0o600)
+try: da.add_ssh(ap, "x", "chris@-bad"); check("add-ssh refuses a bad destination", False)
+except SystemExit: check("add-ssh refuses a bad destination", True)
+
 # ---- mic toggle with a fake osascript ----
 home = tempfile.mkdtemp(); os.makedirs(home + "/.config/deck-agent"); os.environ["HOME"] = home
 vol = ["60"]; calls = []
