@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.net.wifi.WifiConfiguration;
+import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.content.BroadcastReceiver;
 import android.content.Intent;
@@ -65,6 +66,7 @@ public class MainActivity extends Activity {
     private int wifiAttempts;
     private int ourNetId = -1;
     private double nightBrightness = 0.12;
+    private volatile float brightnessOverride = -1f;       // the control panel's manual brightness, -1 = none
     private volatile long lastBeat = System.currentTimeMillis();   // page heartbeat (JS calls Android.beat() every 5 s)
     private long webCreatedAt = System.currentTimeMillis();
     private long offlineSince = -1;
@@ -555,9 +557,36 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setNight(final boolean night) {
             runOnUiThread(new Runnable() { @Override public void run() {
                 WindowManager.LayoutParams lp = getWindow().getAttributes();
-                lp.screenBrightness = (night && nightBrightness > 0) ? (float) nightBrightness : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+                lp.screenBrightness = brightnessOverride >= 0 ? brightnessOverride
+                        : (night && nightBrightness > 0) ? (float) nightBrightness : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
                 getWindow().setAttributes(lp);
             } });
+        }
+
+        /** Control panel: a manual window brightness (0.02 - 1) that wins over day auto and the night level; a negative value hands control back. The page ends it at sunrise/sunset or after an hour untouched. */
+        @JavascriptInterface public void setBrightness(double f) {
+            brightnessOverride = f < 0 ? -1f : (float) Math.max(0.02, Math.min(1.0, f));
+            runOnUiThread(new Runnable() { @Override public void run() {
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                lp.screenBrightness = brightnessOverride >= 0 ? brightnessOverride : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+                getWindow().setAttributes(lp);
+            } });
+        }
+        /** Control panel: the Wi-Fi we are on, as JSON {up, ssid, level 0-4, rssi}. The name is the configured one when Android hides it (no location permission). */
+        @JavascriptInterface public String wifi() {
+            try {
+                WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                WifiInfo wi = wm.getConnectionInfo();
+                boolean up = wi != null && wi.getNetworkId() != -1 && wi.getSupplicantState() == SupplicantState.COMPLETED;
+                String ssid = wi == null || wi.getSSID() == null ? "" : wi.getSSID().replace("\"", "");
+                if (ssid.length() == 0 || ssid.startsWith("<unknown")) { JSONObject w = config.optJSONObject("wifi"); ssid = w == null ? "" : w.optString("ssid", ""); }
+                int rssi = wi == null ? -100 : wi.getRssi();
+                return new JSONObject().put("up", up).put("ssid", up ? ssid : "").put("rssi", rssi).put("level", up ? WifiManager.calculateSignalLevel(rssi, 5) : 0).toString();
+            } catch (Exception e) { return "{}"; }
+        }
+        /** Control panel: the night colour ("white" or "amber"), kept with the clock face settings. */
+        @JavascriptInterface public void setNightTint(String t) {
+            if ("white".equals(t) || "amber".equals(t)) getSharedPreferences("face", MODE_PRIVATE).edit().putString("night", t).apply();
         }
 
         @JavascriptInterface public void speakerTest() { runSpeakerTest(); }

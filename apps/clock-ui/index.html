@@ -301,6 +301,36 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
 .dkb.on{background:var(--fg);color:var(--bg)}
 .dkb.busy{animation:dkpulse .9s ease-in-out infinite}
 @keyframes dkpulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+/* ----- control panel: pull down from the top edge ----- */
+#cp{position:absolute;left:0;top:0;width:800px;height:480px;z-index:20;display:none}
+#cp.show{display:block}
+#cpbk{position:absolute;left:0;top:0;width:800px;height:480px;background:rgba(0,0,0,.5);opacity:0}
+#cpbox{position:absolute;left:0;top:0;width:800px;height:368px;background:var(--bg);border-radius:0 0 26px 26px;border-bottom:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.5);transform:translateY(-100%);will-change:transform;color:var(--fg)}
+#cpwifi{position:absolute;left:30px;top:14px;height:24px;display:flex;align-items:center;font-size:16px;color:var(--muted);white-space:nowrap}
+#cpwifi svg{width:22px;height:16px;margin-right:9px}
+.cplab{position:absolute;left:30px;width:130px;height:44px;line-height:44px;font-size:18px;font-weight:500}
+.cps{position:absolute;left:160px;width:420px;height:44px}
+.cps .bar{position:absolute;left:0;right:0;top:19px;height:6px}
+.cps .knob{position:absolute;top:8px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:var(--fg);box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.cps.auto .knob{opacity:.4}
+.cps.auto .fill{opacity:.18}
+.cps.off{opacity:.3}
+.cpv{position:absolute;left:588px;width:78px;height:44px;line-height:44px;text-align:right;font-size:17px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cpa{position:absolute;left:676px;top:2px;width:94px;height:40px;border-radius:20px;border:2px solid var(--fg);background:none;color:var(--fg);font:500 17px Roboto,"Helvetica Neue",Arial,sans-serif;padding:0}
+.cpa.on{background:var(--fg);color:var(--bg)}
+.cpn{position:absolute;left:160px;right:30px;height:16px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cptiles{position:absolute;left:39px;top:204px;width:722px;height:96px;display:flex}
+.cpt{width:112px;height:96px;margin-right:10px;border-radius:20px;border:0;background:var(--tile);color:var(--fg);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:500 15px Roboto,"Helvetica Neue",Arial,sans-serif;transition:opacity .25s}
+.cpt:last-child{margin-right:0}
+.cpt svg{width:34px;height:34px;margin-bottom:5px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.cpt small{display:block;height:15px;font-size:12px;font-weight:400;opacity:.6;white-space:nowrap}
+.cpt:active{background:var(--tile2)}
+.cpt.on{background:var(--fg);color:var(--bg)}
+.cpt.off{opacity:.28}
+#cpnote{position:absolute;left:30px;right:30px;top:310px;height:20px;font-size:14px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cphandle{position:absolute;left:300px;top:336px;width:200px;height:30px}
+#cphandle i{position:absolute;left:70px;top:12px;width:60px;height:5px;border-radius:3px;background:var(--line)}
 </style>
 </head>
 <body>
@@ -403,6 +433,24 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
  <div id="voice" data-noswipe><div class="dot"></div><div class="vs" id="vstate"></div><div class="vt" id="vtext"></div><div class="vbar"><i></i></div><div class="vh" id="vhint">tap anywhere to cancel</div></div>
  <pre id="logview" data-noswipe></pre><button id="logclose" data-noswipe>close</button><button id="logupd" data-noswipe>check update</button><button id="logmic" data-noswipe>mic test</button><button id="logloop" data-noswipe>record+play</button>
  <div id="dots"></div>
+ <div id="cp" data-noswipe>
+  <div id="cpbk"></div>
+  <div id="cpbox">
+    <div id="cpwifi"></div>
+    <div class="cplab" style="top:50px">Brightness</div>
+    <div class="cps cpi" id="cpbs" style="top:50px"><div class="bar"><div class="fill" id="cpbf"></div></div><div class="knob" id="cpbknob"></div></div>
+    <div class="cpv" id="cpbv" style="top:50px"></div>
+    <button class="cpa cpi" id="cpauto" style="top:52px">Auto</button>
+    <div class="cpn" id="cpbn" style="top:95px"></div>
+    <div class="cplab" style="top:124px">Volume</div>
+    <div class="cps cpi" id="cpvs" style="top:124px"><div class="bar"><div class="fill" id="cpvf"></div></div><div class="knob" id="cpvknob"></div></div>
+    <div class="cpv" id="cpvv" style="top:124px"></div>
+    <div class="cpn" id="cpvn" style="top:169px"></div>
+    <div id="cptiles" class="cpi"></div>
+    <div id="cpnote"></div>
+    <div id="cphandle"><i></i></div>
+  </div>
+ </div>
  <div id="dksheet" data-noswipe><div id="dksheetbox"><h3>Open Terminal on</h3><div id="dkslist"></div></div></div>
  <div id="sheet" data-noswipe><div id="sheetbox"><h3>Play on</h3><div id="devlist"></div></div></div>
  <div id="qsheet" data-noswipe><div id="qsheetbox"><div id="qhead"><b>Up next</b><span id="qcount"></span></div><div id="qlist"></div></div></div>
@@ -529,9 +577,11 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
     if (sm) return m >= sm[1] || m < sm[0];
     var h = d.getHours(); return h >= NIGHT_FROM || h < NIGHT_TO;
   }
+  var THEME_FORCE = '', touchAt = Date.now();      // THEME_FORCE: '' (follow sunrise/sunset), 'day' or 'night' (from the control panel)
+  window.addEventListener('pointerdown', function () { touchAt = Date.now(); }, true);
   function applyTheme(d) {
     var want = Q.get('theme');
-    var t = (want === 'day' || want === 'night') ? want : (isNight(d) ? 'night' : 'day');
+    var t = (want === 'day' || want === 'night') ? want : (THEME_FORCE || (isNight(d) ? 'night' : 'day'));
     if (document.documentElement.getAttribute('data-theme') !== t) { document.documentElement.setAttribute('data-theme', t); if (typeof paintTheme === 'function' && $('p1').style.length) paintTheme(); }
     if (window.Android && Android.setNight) { try { Android.setNight(t === 'night' && !focusBright); } catch (e) {} }
   }
@@ -896,8 +946,10 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
       else { $('sheet').className = ''; closeQueue(); showPage(homeSlot(), true); }
     } else showPage(was, false);
   }
+  var CP = {open: false, drag: null, cdrag: null, last: 0, wake: false, wifiAt: 0};      // the control panel's state
   var sx = null, sy = 0, st = 0, dragging = false, dragEndAt = 0, vp = $('viewport');
   vp.addEventListener('pointerdown', function (e) {
+    if (CP.drag || CP.open) return;                          // a pull from the top edge, or the panel is open: no page swipe
     var el = e.target; while (el && el !== vp) { if (el.hasAttribute && el.hasAttribute('data-noswipe')) return; el = el.parentNode; }
     sx = e.clientX; sy = e.clientY; st = Date.now(); dragging = false;
   });
@@ -1349,6 +1401,164 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
   }
   if (!want && NATIVE && Android.lastPage) { try { if (Android.lastPage() === 'deck') page = 5; } catch (e) {} }
   updateDeckShown();
+
+  // ----- control panel: pull down from the top edge; brightness override, volume, wake word, Wi-Fi, day/night, Mac mic, log, updates -----
+  var CPH = 368, EDGE = 36, CP_IDLE_MS = 25000, OVR_IDLE_MS = 3600000;
+  var BR = {ovr: null, phase: false};          // brightness override: a window brightness (0.02 - 1) or null = the clock's own auto brightness
+  var THEME_PHASE = false, CPW = null, CPSIG = '';
+  var cpBox = $('cpbox'), cpBk = $('cpbk');
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function brFromFrac(f) { return 0.02 + 0.98 * f * f; }                        // finer steps at the dim end
+  function fracFromBr(b) { return Math.sqrt(clamp01((b - 0.02) / 0.98)); }
+  function nativeBr(v) { if (NATIVE && Android.setBrightness) { try { Android.setBrightness(v); } catch (e) {} } }
+  function cpShow(p, anim) {                   // p: 0 closed ... 1 open
+    p = clamp01(p);
+    if (p > 0) $('cp').className = 'show';
+    cpBox.style.transition = anim ? 'transform .28s cubic-bezier(.2,.8,.2,1)' : 'none';
+    cpBk.style.transition = anim ? 'opacity .28s' : 'none';
+    cpBox.style.transform = 'translateY(' + ((p - 1) * CPH) + 'px)';
+    cpBk.style.opacity = p;
+  }
+  function openCP() {
+    CP.open = true; CP.last = Date.now(); CP.wifiAt = 0;
+    if (NATIVE && Android.wakeOn) { try { CP.wake = !!Android.wakeOn(); } catch (e) {} }
+    CPSIG = ''; cpPollWifi(); cpRender(); cpShow(1, true);
+  }
+  function closeCP() {
+    CP.open = false; cpShow(0, true);
+    setTimeout(function () { if (!CP.open && !CP.drag) $('cp').className = ''; }, 330);
+  }
+  function overlayOpen() { return !!document.querySelector('#voice.open, #logview.open, #sheet.open, #qsheet.open, #dksheet.open'); }
+  vp.addEventListener('pointerdown', function (e) {
+    if (CP.open || overlayOpen() || e.clientY >= EDGE) return;
+    CP.drag = {x: e.clientX, y: e.clientY, t: Date.now(), on: false, dy: 0};
+  }, true);
+  window.addEventListener('pointermove', function (e) {
+    var d = CP.drag;
+    if (d) {
+      var dy = e.clientY - d.y, dx = e.clientX - d.x;
+      if (!d.on && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) { CP.drag = null; return; }       // a sideways swipe along the edge: not ours
+      if (!d.on && dy > 8) d.on = true;
+      if (d.on) { d.dy = dy; cpShow(dy / CPH, false); }
+    }
+    var c = CP.cdrag;
+    if (c) { var up = c.y - e.clientY; if (up > 0) { c.up = up; cpShow(1 - up / CPH, false); } }
+  });
+  window.addEventListener('pointerup', function () {
+    var d = CP.drag; CP.drag = null;
+    if (d && d.on) { dragEndAt = Date.now(); if (d.dy > 90 || (Date.now() - d.t < 300 && d.dy > 40)) openCP(); else closeCP(); }
+    var c = CP.cdrag; CP.cdrag = null;
+    if (c) { if (c.up > 70 || (Date.now() - c.t < 300 && c.up > 30)) closeCP(); else if (CP.open) cpShow(1, true); }
+  });
+  window.addEventListener('pointercancel', function () { CP.drag = null; CP.cdrag = null; if (CP.open) cpShow(1, true); else closeCP(); });
+  $('cpbox').addEventListener('pointerdown', function (e) {                // swipe up from the panel's background to close it
+    CP.last = Date.now();
+    var el = e.target; while (el && el !== this) { if (el.className && /(^| )cpi( |$)/.test(el.className)) return; el = el.parentNode; }
+    CP.cdrag = {y: e.clientY, t: Date.now(), up: 0};
+  });
+  $('cpbk').addEventListener('click', function () { closeCP(); });
+  $('cphandle').addEventListener('click', function () { closeCP(); });
+
+  function cpSlider(id, onMove) {
+    var el = $(id), down = false;
+    function frac(x) { var r = el.getBoundingClientRect(); return clamp01((x - r.left) / r.width); }
+    el.addEventListener('pointerdown', function (e) { if (/(^| )off( |$)/.test(el.className)) return; down = true; CP.last = Date.now(); onMove(frac(e.clientX), false); });
+    window.addEventListener('pointermove', function (e) { if (down) { CP.last = Date.now(); onMove(frac(e.clientX), false); } });
+    window.addEventListener('pointerup', function (e) { if (down) { down = false; onMove(frac(e.clientX), true); } });
+  }
+  cpSlider('cpbs', function (f, fin) {
+    if (BR.ovr === null) BR.phase = isNight(now());
+    BR.ovr = brFromFrac(f); nativeBr(BR.ovr); cpRender();
+  });
+  cpSlider('cpvs', function (f, fin) {
+    if (!S.supportsVolume) return;
+    S.volume = Math.round(f * 100); volHold = Date.now(); renderNow(); sendVol(fin); cpRender();
+  });
+  $('cpauto').addEventListener('click', function () { BR.ovr = null; nativeBr(-1); renderClock(false); cpRender(); });
+
+  var ICON = {
+    mic: 'M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM6 11a6 6 0 0 0 12 0M12 17v4',
+    sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3L7 7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7',
+    moon: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z',
+    drop: 'M12 3c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-6 6-10z',
+    log: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7',
+    down: 'M12 4v11m0 0l-4-4m4 4l4-4M5 20h14',
+    laptop: 'M5 6h14v9H5zM2.5 19h19'
+  };
+  function cpTile(k, label, cap, icon, cls) {
+    return '<button class="cpt' + (cls ? ' ' + cls : '') + '" data-t="' + k + '"><svg viewBox="0 0 24 24"><path d="' + icon + '"/></svg>' + label + '<small>' + cap + '</small></button>';
+  }
+  function cpWifiHtml() {
+    var up = CPW && CPW.up, lit = up ? Math.max(1, Math.min(4, CPW.level | 0)) : 0, h = '<svg viewBox="0 0 22 16">';
+    for (var i = 0; i < 4; i++) h += '<rect x="' + (i * 6) + '" y="' + (16 - (4 + i * 4)) + '" width="4" height="' + (4 + i * 4) + '" rx="1" fill="currentColor" opacity="' + (i < lit ? 1 : 0.22) + '"/>';
+    return h + '</svg>' + (CPW ? (up ? esc(CPW.ssid || 'Wi-Fi') : 'Wi-Fi offline') : 'Wi-Fi');
+  }
+  function cpPollWifi() {
+    if (Date.now() - CP.wifiAt < 3000) return; CP.wifiAt = Date.now();
+    if (NATIVE && Android.wifi) { try { CPW = JSON.parse(Android.wifi()); } catch (e) {} }
+    else if (!NATIVE) CPW = {up: true, ssid: 'Home Wi-Fi', level: 3};
+  }
+  function cpRender() {
+    // sliders
+    var bf = BR.ovr === null ? 0.5 : fracFromBr(BR.ovr);
+    $('cpbs').className = 'cps cpi' + (BR.ovr === null ? ' auto' : '');
+    $('cpbf').style.width = (bf * 100) + '%'; $('cpbknob').style.left = (bf * 100) + '%';
+    $('cpbv').textContent = BR.ovr === null ? '' : Math.round(BR.ovr * 100) + '%';
+    $('cpauto').className = 'cpa cpi' + (BR.ovr === null ? ' on' : '');
+    $('cpbn').textContent = BR.ovr === null ? '' : 'Back to auto at ' + (BR.phase ? 'sunrise' : 'sunset') + ', or after an hour untouched';
+    var sv = !!S.supportsVolume;
+    $('cpvs').className = 'cps cpi' + (sv ? '' : ' off');
+    $('cpvf').style.width = (sv ? S.volume : 0) + '%'; $('cpvknob').style.left = (sv ? S.volume : 0) + '%';
+    $('cpvv').textContent = sv ? Math.round(S.volume) + '%' : '';
+    $('cpvn').textContent = sv ? '' : 'No volume control for what is playing';
+    $('cpwifi').innerHTML = cpWifiHtml();
+    // tiles: rebuilt only when something they show changed, never under a finger
+    var t = dkTarget(), m = t && DK.macs[t], micOk = !!m && (m.actions || []).indexOf('mic_toggle') >= 0, muted = micOk && !!m.micMuted;
+    var look = document.documentElement.getAttribute('data-theme');
+    var sig = [CP.wake, look, THEME_FORCE, TINT, t, micOk, muted].join('|');
+    if (sig === CPSIG) return; CPSIG = sig;
+    $('cptiles').innerHTML =
+      cpTile('wake', 'Wake word', CP.wake ? 'on' : 'off', ICON.mic, CP.wake ? 'on' : '') +
+      cpTile('theme', look === 'night' ? 'Night' : 'Day', THEME_FORCE ? 'tap: auto' : 'auto', look === 'night' ? ICON.moon : ICON.sun, THEME_FORCE ? 'on' : '') +
+      cpTile('tint', 'Night colour', TINT === 'amber' ? 'amber' : 'white', ICON.drop, TINT === 'amber' ? 'on' : '') +
+      cpTile('mic', muted ? 'Mac mic muted' : 'Mac mic', micOk ? dkCap(t) : 'no Mac docked', ICON.laptop, (muted ? 'on' : '') + (micOk ? '' : ' off')) +
+      cpTile('log', 'Log', 'open', ICON.log, '') +
+      cpTile('upd', 'Updates', 'check now', ICON.down, '');
+  }
+  $('cptiles').addEventListener('click', function (e) {
+    var el = e.target; while (el && el !== this && !(el.getAttribute && el.getAttribute('data-t'))) el = el.parentNode;
+    if (!el || el === this || /(^| )off( |$)/.test(el.className)) return;
+    CP.last = Date.now();
+    var k = el.getAttribute('data-t');
+    if (k === 'wake') {
+      if (NATIVE && Android.wakeToggle) { try { CP.wake = !!Android.wakeToggle(); if (!CP.wake) window.__wake(false); } catch (x) {} } else CP.wake = !CP.wake;
+    } else if (k === 'theme') {
+      if (THEME_FORCE) THEME_FORCE = ''; else { THEME_PHASE = isNight(now()); THEME_FORCE = document.documentElement.getAttribute('data-theme') === 'night' ? 'day' : 'night'; }
+      renderClock(false);
+    } else if (k === 'tint') {
+      TINT = TINT === 'amber' ? 'white' : 'amber'; setFaceAttrs();
+      if (NATIVE && Android.setNightTint) { try { Android.setNightTint(TINT); } catch (x) {} }
+    } else if (k === 'mic') {
+      var tg = dkTarget(); if (tg) dkSend('mic_toggle', '', 'mic_toggle');
+    } else if (k === 'log') {
+      closeCP(); openLog(); return;
+    } else if (k === 'upd') {
+      $('cpnote').textContent = 'Checking for updates...';
+      if (NATIVE && Android.checkUpdate) {
+        try { Android.checkUpdate(); } catch (x) {}
+        setTimeout(function () { try { $('cpnote').textContent = String(Android.speakerLog()).split('\n')[0]; } catch (x) {} }, 2500);
+      } else setTimeout(function () { $('cpnote').textContent = 'Preview: up to date'; }, 800);
+    }
+    CPSIG = ''; cpRender();
+  });
+  // once a second: end overrides at the next sunrise/sunset or after an hour without any touch; keep an open panel fresh; close it when idle
+  function cpTick() {
+    var t = Date.now();
+    if (BR.ovr !== null && (t - touchAt > OVR_IDLE_MS || isNight(now()) !== BR.phase)) { BR.ovr = null; nativeBr(-1); }
+    if (THEME_FORCE && (t - touchAt > OVR_IDLE_MS || isNight(now()) !== THEME_PHASE)) { THEME_FORCE = ''; renderClock(false); }
+    if (CP.open) { if (t - CP.last > CP_IDLE_MS) closeCP(); else { cpPollWifi(); cpRender(); } }
+  }
+  if (Q.get('panel') === '1') setTimeout(openCP, 300);                          // desktop preview / screenshots
   buildDots(); renderNow(); renderClock(false); renderWeather(); renderFocus(); renderDeck(); showPage(page, false);
   if (Q.get('sheet') === '1') { renderSheet(); $('sheet').className = 'open'; }
   if (Q.get('sheet') === 'queue') { renderQueue(); $('qsheet').className = 'open'; }
@@ -1358,6 +1568,7 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
       renderClock(true);
       updatePages();
       renderDeck();
+      cpTick();
       focusTick();
     }, 1000);
   }
