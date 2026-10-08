@@ -31,6 +31,9 @@ Replace `open_spotify` with each action in turn.
 ## Claude / ChatGPT "new chat" deep links
 By default those two buttons just open the app. To see whether an app registers a URL scheme: `python3 deck_agent.py urlschemes /Applications/Claude.app` (read-only; same for ChatGPT). If a scheme looks right, test it by hand (`open "<scheme>://..."`); if it opens a new chat, put it in `claude_new_url` / `chatgpt_new_url`. Simulating the ⌘N shortcut needs Accessibility permission and is not part of phase 1.
 
+## ChatGPT new chat (keyboard route)
+The newer ChatGPT.app registers no new-chat link, so set `"chatgpt_new_keystroke": true` in the config. The button then opens the app, waits until it is frontmost, and presses ⌘N. macOS will ask for Accessibility permission for the process running the agent (Terminal while testing; `/usr/bin/python3` under launchd): System Settings → Privacy & Security → Accessibility. Personal Mac only.
+
 ## Work Mac
 Do not install until IT policy is checked. Use a separate `mac:"work"` config with a different `topic_prefix` and `secret`, and a short `actions` list (no `open_alfred`).
 

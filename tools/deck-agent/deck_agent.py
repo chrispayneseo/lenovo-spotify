@@ -114,7 +114,22 @@ def mic_toggle(cfg, run=_osa):
         run("set volume input volume %d" % max(1, min(100, prev)))
 
 
-def run_action(action, arg, cfg, runner=None):
+def new_chat_script(app):
+    """AppleScript: wait for `app` to be frontmost, then press Command-N (a new chat)."""
+    return ('tell application "%s" to activate\n'
+            'tell application "System Events"\n'
+            '  repeat 40 times\n'
+            '    if (name of first process whose frontmost is true) is "%s" then exit repeat\n'
+            '    delay 0.25\n'
+            '  end repeat\n'
+            '  if (name of first process whose frontmost is true) is "%s" then\n'
+            '    delay 1\n'
+            '    keystroke "n" using command down\n'
+            '  end if\n'
+            'end tell' % (app, app, app))
+
+
+def run_action(action, arg, cfg, runner=None, osa=None):
     if action not in available_actions(cfg):
         return False, "not available"
     if action == "mic_toggle":
@@ -123,6 +138,9 @@ def run_action(action, arg, cfg, runner=None):
     argv = build_argv(action, arg, cfg)
     try:
         r = (runner or (lambda a: subprocess.run(a, capture_output=True, timeout=10).returncode))(argv)
+        if r == 0 and action == "open_chatgpt_new" and cfg.get("chatgpt_new_keystroke"):
+            # needs Accessibility permission for the process running the agent
+            (osa or _osa)(new_chat_script("ChatGPT"))
         return r == 0, None if r == 0 else "exit %s" % r
     except (OSError, subprocess.SubprocessError) as e:
         return False, str(e)[:80]

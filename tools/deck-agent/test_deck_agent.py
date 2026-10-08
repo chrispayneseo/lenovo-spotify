@@ -132,6 +132,15 @@ seen = []
 check("allowed action runs argv through the runner", da.run_action("open_spotify", None, cfg, runner=lambda a: seen.append(a) or 0) == (True, None) and seen == [["open", "-a", "Spotify"]])
 check("non-zero exit is reported", da.run_action("open_spotify", None, cfg, runner=lambda a: 1) == (False, "exit 1"))
 
+scripts = []
+kc = dict(cfg, actions=cfg["actions"] + ["open_chatgpt_new"], chatgpt_new_keystroke=True)
+check("keystroke option opens the app, then presses the new-chat shortcut",
+      da.run_action("open_chatgpt_new", None, kc, runner=lambda a: 0, osa=scripts.append) == (True, None)
+      and len(scripts) == 1 and 'keystroke "n" using command down' in scripts[0] and '"ChatGPT"' in scripts[0])
+scripts.clear()
+check("no keystroke unless configured", da.run_action("open_chatgpt_new", None, dict(kc, chatgpt_new_keystroke=False), runner=lambda a: 0, osa=scripts.append) == (True, None) and not scripts)
+check("no keystroke if opening the app failed", da.run_action("open_chatgpt_new", None, kc, runner=lambda a: 1, osa=scripts.append)[0] is False and not scripts)
+
 # ---- mic toggle with a fake osascript ----
 home = tempfile.mkdtemp(); os.makedirs(home + "/.config/deck-agent"); os.environ["HOME"] = home
 vol = ["60"]; calls = []
