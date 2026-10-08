@@ -1,0 +1,130 @@
+/* Shared glass mechanics for the design options (a, b, c). Everything is driven by variables that each option sets per look
+   (day / night / night + amber). Nothing here changes behaviour: only colours, surfaces, type and spacing of what is already there.
+   Written for Chromium 87 (the clock's WebView): backdrop-filter is available there, but see the performance notes in the review. */
+
+:root{
+  --font:"Inter","Roboto",Arial,sans-serif; --font-num:"Inter Tight","Inter",Arial,sans-serif;
+  --wall:#000; --ink:#fff; --ink2:rgba(255,255,255,.6); --muted:var(--ink2); --fg:var(--ink);
+  --glass:rgba(255,255,255,.1); --glass-strong:rgba(255,255,255,.18); --glass-brd:rgba(255,255,255,.2); --glass-hi:rgba(255,255,255,.3);
+  --shadow:0 10px 36px rgba(0,0,0,.35); --blur:22px; --sat:170%; --r:24px; --r-sm:16px;
+  --accent:#fff; --accent2:#fff; --accent-grad:linear-gradient(135deg,var(--accent),var(--accent2)); --on-accent:#000;
+  --track:rgba(255,255,255,.2); --knob:#fff; --scrim:rgba(0,0,0,.42); --sheet:rgba(40,40,60,.55);
+  --digit-top:rgba(255,255,255,.2); --digit-bot:rgba(255,255,255,.08); --seam-c:rgba(0,0,0,.35); --digit:#fff;
+}
+
+html,body{font-family:var(--font);background:var(--wall);color:var(--ink);transition:none}
+.page{color:var(--ink)}
+button{font-family:var(--font)}
+*{letter-spacing:0}
+
+/* ---- glass surface: every tile, pill and round button ---- */
+.fp,.dkb,.cpt,#devbtn,#qbtn,.btn,#fchip span,#wtoast,.fb,#dkpick button,#micbtn,#wweek,#whours,.cpa{
+  background:var(--glass);border:1px solid var(--glass-brd);color:var(--ink);
+  box-shadow:inset 0 1px 0 var(--glass-hi),var(--shadow);
+  -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));backdrop-filter:blur(var(--blur)) saturate(var(--sat))}
+.fp,.dkb{border-radius:var(--r)}
+.cpt{border-radius:20px}
+.fp:active,.dkb:active,.cpt:active,.btn:active,.fb:active{background:var(--glass-strong)}
+/* the "on" / primary state: the accent */
+.fp.last,.dkb.on,.cpt.on,.fb.on,.btn.big,.cpa.on,#dkpick button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border-color:transparent;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 28px rgba(0,0,0,.28)}
+.fp.last span{color:var(--on-accent);opacity:.8}
+.dkb.off,.cpt.off{opacity:.34}
+.cpa,.fb,#dkpick button{border-width:1px}
+
+/* ---- type ---- */
+#date,#ftitle,#wplace,#whl,#lyhead,#dksub,#dkwx,#cpwifi,.cpv,.cpn,#cpnote,.times,#vpct,#album,#artist,#fof,#fdsub,#wmore,.wk .n,#vnote{color:var(--ink2)}
+.flip,#rgt,.fp b,#ftime,#fdtitle,#wtemp,#dktime,#lt{font-family:var(--font-num)}
+.dkb,.cpa,.fb,#dkpick button,.cpt,#fchip span,#devbtn{font-family:var(--font)}
+#dkname{font-weight:700;letter-spacing:-.4px}
+.dkb{font-size:20px;font-weight:600}
+.dkb small,.cpt small{font-size:14px;opacity:.7}
+.cpt{font-size:16px;font-weight:600}
+.cplab{font-size:19px;font-weight:600}
+.times,#vpct,.cpv{font-size:15px}
+.qr .qa,.dev .tag{font-size:14px}
+#dksub,#cpwifi{font-size:16px}
+#vnote{font-size:14px}
+
+/* ---- page dots: a pill for the current page ---- */
+#dots i{width:7px;height:7px;background:var(--ink);opacity:.28;transition:width .3s,opacity .3s,border-radius .3s}
+#dots i.on{width:22px;border-radius:4px;opacity:.9}
+
+/* ---- flip digits: glass slabs instead of grey cards ---- */
+.flip{color:var(--digit)}
+.upper{background:linear-gradient(var(--digit-top),var(--digit-bot));box-shadow:inset 0 1px 0 var(--glass-hi)}
+.lower{background:linear-gradient(var(--digit-bot),var(--digit-top))}
+.upper,.lower{border:1px solid var(--glass-brd)}
+.flip:after{background:var(--seam-c);height:3px;margin-top:-1.5px}
+.colon i{background:var(--accent);box-shadow:0 0 18px var(--accent)}
+#date{font-weight:500}
+
+/* ---- big numerals on the light and ring faces ---- */
+html[data-face=light] #lt{font-weight:200}
+#rgtrk,#ftrk{stroke:var(--track)}
+#rgarc,#farc{stroke:var(--accent)}
+#rgsvg circle,#fring circle{filter:none}
+#rgt{font-weight:600}
+
+/* ---- sliders and bars ---- */
+.bar,.cps .bar{background:var(--track);height:8px;border-radius:4px}
+.bar .fill{background:linear-gradient(135deg,var(--accent),var(--accent2))}
+#vslider .bar,.cps .bar{top:18px}
+.cps .bar{top:18px}
+#vknob,.cps .knob{background:var(--knob);width:30px;height:30px;margin-left:-15px;top:7px;box-shadow:0 3px 12px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.6)}
+
+/* ---- sheets: big glass panels over a soft scrim ---- */
+#sheet,#qsheet,#dksheet{background:var(--scrim);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#sheetbox,#qsheetbox,#dksheetbox{background:var(--sheet);border:1px solid var(--glass-brd);border-radius:30px;color:var(--ink);
+  box-shadow:inset 0 1px 0 var(--glass-hi),0 24px 70px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(34px) saturate(180%);backdrop-filter:blur(34px) saturate(180%)}
+.dev,.qr{border-bottom:1px solid var(--glass-brd)}
+.dev svg{fill:var(--ink2)}
+.dev.sel:after{background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.qr .qt{border-radius:10px}
+
+/* ---- control panel ---- */
+#cpbox{background:var(--sheet);border:0;border-bottom:1px solid var(--glass-brd);border-radius:0 0 34px 34px;
+  box-shadow:inset 0 -1px 0 var(--glass-hi),0 24px 70px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(40px) saturate(190%);backdrop-filter:blur(40px) saturate(190%)}
+#cpbk{background:var(--scrim)}
+#cphandle i{background:var(--ink);opacity:.3;height:5px}
+.cpa{font-weight:600}
+
+/* ---- now playing ---- */
+#art{border-radius:26px;box-shadow:0 26px 60px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.14)}
+.btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 20px rgba(0,0,0,.25)}
+#title{letter-spacing:-.4px}
+#upnext{background:rgba(20,20,30,.38);border:1px solid rgba(255,255,255,.2);border-radius:18px;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+#unfill{background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.ln{font-weight:700;letter-spacing:-.3px}
+.ln.cur{text-shadow:0 0 40px rgba(255,255,255,.4)}
+
+/* ---- weather ---- */
+#wtemp{font-weight:700;letter-spacing:-3px}
+#wweek{border:1px solid var(--glass-brd);border-radius:26px;left:30px;right:30px;top:314px;padding:12px 6px 10px}
+#whours{left:392px;top:24px;width:380px;border-radius:26px;padding:16px 18px 14px}
+#wxt{font-weight:700}
+#wxl.alert div:first-child{color:var(--ink)}
+
+/* ---- focus ---- */
+.fp b{font-weight:600}
+.fp span{color:var(--ink2)}
+.fp.last span{color:var(--on-accent)}
+#fdone .fcheck{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);box-shadow:0 14px 40px rgba(0,0,0,.35)}
+#fchip span{border-radius:22px;height:42px}
+
+/* ---- voice: a glowing orb over a blurred scrim ---- */
+#voice{background:var(--vscrim);-webkit-backdrop-filter:blur(30px) saturate(150%);backdrop-filter:blur(30px) saturate(150%)}
+#voice .dot{width:72px;height:72px;left:364px;top:60px;background:radial-gradient(circle at 32% 30%,#fff 0%,var(--accent2) 45%,var(--accent) 100%);box-shadow:0 0 70px var(--accent),0 0 22px var(--accent2);opacity:1}
+#voice .vt{font-family:var(--font);font-weight:600;letter-spacing:-.6px}
+#voice .vbar i{background:linear-gradient(135deg,var(--accent),var(--accent2))}
+
+/* ---- maintenance log view: kept as a terminal, only the buttons soften ---- */
+#logclose,#logupd,#logmic,#logloop{border-radius:17px;border-color:rgba(140,255,140,.5);background:rgba(20,40,20,.8)}
+
+/* ---- status / mic button ---- */
+#micbtn{border-radius:50%}
+#wakedot{background:var(--accent)}
+
+/* the page tints the Play on / Up next sheets with the album colour through inline styles: the design replaces that with dark glass over the art */
+#sheetbox,#qsheetbox{--ink:#fff;--ink2:rgba(255,255,255,.72);--glass-brd:rgba(255,255,255,.22);color:#fff;background:rgba(22,20,38,.55)!important;border-color:rgba(255,255,255,.24)}
+#sheetbox .dev svg,#qsheetbox .dev svg{fill:rgba(255,255,255,.7)}

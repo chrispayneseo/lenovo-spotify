@@ -1,0 +1,71 @@
+/* OPTION B: PRISM. Bold and colourful. Every page has its own saturated colour field; white glass; big rounded white-ink type (Sora).
+   Day is a vivid blue-violet-magenta, night is deep ink with neon glows. Apps on the Stream Deck keep a tint of their brand colour. */
+:root{--font:"Sora","Inter",Arial,sans-serif;--font-num:"Sora","Inter",Arial,sans-serif;--r:28px;--blur:28px;--sat:190%}
+
+html[data-theme=day]{
+  --ink:#fff;--ink2:rgba(255,255,255,.93);
+  --wall:radial-gradient(60% 70% at 12% 8%,rgba(110,225,255,.7),transparent 60%),radial-gradient(52% 62% at 98% 100%,rgba(255,110,180,.62),transparent 62%),linear-gradient(155deg,#1f5bff 0%,#6a3dff 50%,#c63bd8 100%);
+  --glass:rgba(255,255,255,.2);--glass-strong:rgba(255,255,255,.34);--glass-brd:rgba(255,255,255,.42);--glass-hi:rgba(255,255,255,.62);
+  --shadow:0 14px 38px rgba(20,8,90,.3);--sheet:rgba(70,50,200,.48);--scrim:rgba(20,10,80,.42);--vscrim:rgba(20,10,80,.66);
+  --accent:#fff;--accent2:#d9f3ff;--on-accent:#3b2bd0;--track:rgba(255,255,255,.28);
+  --digit-top:rgba(255,255,255,.34);--digit-bot:rgba(255,255,255,.12);--seam-c:rgba(40,10,120,.32);--digit:#fff;
+}
+html[data-theme=night]{
+  --ink:#fff;--ink2:rgba(255,255,255,.66);
+  --wall:radial-gradient(56% 66% at 6% 100%,rgba(0,190,230,.3),transparent 62%),radial-gradient(52% 62% at 98% 0%,rgba(255,60,170,.3),transparent 62%),linear-gradient(160deg,#050a2e 0%,#1a0b4a 55%,#36093f 100%);
+  --glass:rgba(255,255,255,.1);--glass-strong:rgba(255,255,255,.2);--glass-brd:rgba(255,255,255,.2);--glass-hi:rgba(255,255,255,.34);
+  --shadow:0 14px 44px rgba(0,0,0,.5);--sheet:rgba(30,20,90,.6);--scrim:rgba(2,2,20,.55);--vscrim:rgba(6,4,30,.7);
+  --accent:#fff;--accent2:#b8f0ff;--on-accent:#2a1ba8;--track:rgba(255,255,255,.22);
+  --digit-top:rgba(255,255,255,.22);--digit-bot:rgba(255,255,255,.07);--seam-c:rgba(0,0,0,.45);--digit:#fff;
+}
+html[data-theme=night][data-tint=amber]{
+  --ink:#ffd9a8;--ink2:rgba(255,217,168,.62);
+  --wall:radial-gradient(50% 60% at 8% 100%,rgba(255,120,20,.28),transparent 62%),radial-gradient(48% 56% at 98% 0%,rgba(200,40,10,.26),transparent 62%),linear-gradient(160deg,#140700 0%,#2c0f00 60%,#1a0500 100%);
+  --glass:rgba(255,160,70,.1);--glass-strong:rgba(255,160,70,.2);--glass-brd:rgba(255,160,70,.24);--glass-hi:rgba(255,190,110,.36);
+  --sheet:rgba(70,28,4,.66);--scrim:rgba(12,4,0,.58);--vscrim:rgba(14,5,0,.72);--accent:#ffb454;--accent2:#ff7a2e;--on-accent:#2a1002;--track:rgba(255,160,70,.24);
+  --digit-top:rgba(255,160,70,.24);--digit-bot:rgba(255,160,70,.08);--digit:#ffd9a8;
+}
+html{--bg:#3b2bd0;--tile:var(--glass);--tile2:var(--glass-strong);--panel:var(--glass);--line:var(--track);--seam:transparent;--muted:var(--ink2);--fg:var(--ink)}
+
+/* each page has its own colour field (the clock page uses the wall) */
+html[data-theme=day] #pf{--on-accent:#d1305a;background:radial-gradient(60% 60% at 90% 0%,rgba(255,220,120,.6),transparent 60%),linear-gradient(155deg,#ff7a3d 0%,#ff3d7f 55%,#a83dff 100%)}
+html[data-theme=night] #pf{--on-accent:#6a1030;background:radial-gradient(60% 60% at 90% 0%,rgba(255,120,60,.25),transparent 60%),linear-gradient(160deg,#2a0a1a,#4a0f2a 55%,#240f4a)}
+html[data-theme=day] #p3{--on-accent:#0a62c9;background:radial-gradient(60% 60% at 10% 0%,rgba(255,240,150,.55),transparent 60%),linear-gradient(160deg,#1c7bff 0%,#13b7d6 60%,#36e0a8 100%)}
+html[data-theme=night] #p3{background:radial-gradient(60% 60% at 10% 0%,rgba(80,200,255,.2),transparent 60%),linear-gradient(160deg,#04132e,#06304a 60%,#062e3a)}
+html[data-theme=day] #pd{--on-accent:#5a2bd6;background:radial-gradient(60% 70% at 100% 0%,rgba(255,120,220,.5),transparent 60%),linear-gradient(155deg,#0c9aa4 0%,#3560ff 50%,#9a3dff 100%)}
+html[data-theme=night] #pd{background:radial-gradient(60% 70% at 100% 0%,rgba(190,60,255,.22),transparent 60%),linear-gradient(160deg,#03202a,#0b1e55 55%,#26094f)}
+html[data-theme=night][data-tint=amber] #pf,html[data-theme=night][data-tint=amber] #p3,html[data-theme=night][data-tint=amber] #pd{background:none}
+
+#p1,#p2{--fg:#fff;--muted:rgba(255,255,255,.76);--panel:rgba(255,255,255,.2);--tile:rgba(255,255,255,.2);--line:rgba(255,255,255,.32);--ink:#fff;--ink2:rgba(255,255,255,.76);
+  --glass:rgba(255,255,255,.2);--glass-strong:rgba(255,255,255,.34);--glass-brd:rgba(255,255,255,.42);--glass-hi:rgba(255,255,255,.62);--on-accent:#2b1a66;--accent2:#fff;--track:rgba(255,255,255,.3)}
+
+/* type: bold, slightly tighter */
+.flip{font-weight:700;font-size:200px;letter-spacing:-6px}
+html[data-face=light] #lt{font-weight:300;font-size:290px;letter-spacing:-12px;
+  background:linear-gradient(180deg,#fff,rgba(255,255,255,.62));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 8px 30px rgba(20,10,90,.35))}
+#rgt{font-weight:700;letter-spacing:-3px}
+#rgsvg circle,#fring circle{stroke-width:13}
+#date{font-weight:600;letter-spacing:.2px}
+#dkname{font-weight:800}
+#wtemp{font-weight:700;letter-spacing:-5px}
+.fp b{font-weight:700}
+#ftime{font-weight:700;letter-spacing:-3px}
+#title,#fdtitle{font-weight:800;letter-spacing:-1px}
+.dkb{font-weight:600;font-size:19px}
+.colon i{box-shadow:0 0 26px rgba(255,255,255,.8)}
+#wxt,#wxt svg{color:#fff}
+svg.wic{stroke-width:2}
+
+/* Stream Deck: a tint of each app's brand colour in its tile */
+.dkb[data-a=open_spotify]{background:linear-gradient(180deg,rgba(30,215,96,.42),rgba(30,215,96,.14))}
+.dkb[data-a=open_pocketcasts]{background:linear-gradient(180deg,rgba(244,62,55,.42),rgba(244,62,55,.14))}
+.dkb[data-a=open_website]{background:linear-gradient(180deg,rgba(66,133,244,.46),rgba(66,133,244,.14))}
+.dkb[data-a=open_claude_new]{background:linear-gradient(180deg,rgba(217,119,87,.46),rgba(217,119,87,.14))}
+.dkb[data-a=open_chatgpt_new]{background:linear-gradient(180deg,rgba(16,163,127,.46),rgba(16,163,127,.14))}
+.dkb[data-a=open_terminal]{background:linear-gradient(180deg,rgba(40,44,70,.55),rgba(40,44,70,.2))}
+.dkb[data-a=mic_toggle]{background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.12))}
+.dkb[data-a=open_alfred]{background:linear-gradient(180deg,rgba(255,190,60,.44),rgba(255,190,60,.14))}
+.dkb.on{background:#fff!important;color:var(--on-accent)}
+.dkb svg.logo{filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
+html[data-theme=day] .dkb svg.logo{color:#fff}
+html[data-theme=night][data-tint=amber] .dkb[data-a]{background:var(--glass)}
