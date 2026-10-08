@@ -1,0 +1,49 @@
+/* ART DECO: black lacquer and champagne gold, stepped double-line borders, strict symmetry, geometric display capitals (Poiret One) over a
+   clean geometric sans (Josefin Sans). Day is ivory with black and gold; night is black and gold; amber is bronze. */
+:root{--font:"Josefin Sans","Trebuchet MS",sans-serif;--font-num:"Poiret One","Josefin Sans",sans-serif;--r:2px;--r-sm:2px;--r-btn:50%;--knob-r:0;--bw:2px;--bar-h:6px;--dot-r:0;--r-art:2px}
+html[data-theme=day]{--ink:#14110b;--ink2:#4a4030;--wall:repeating-linear-gradient(90deg,rgba(176,138,40,.07) 0 2px,transparent 2px 40px),#f1e9d4;
+  --surf:#f8f2e2;--edge:#a8801e;--edge2:rgba(168,128,30,.4);--sh:inset 0 0 0 4px #f8f2e2,inset 0 0 0 5px #a8801e;--paper:#f8f2e2;--scrim:rgba(20,17,11,.5);--vscrim:rgba(14,11,6,.88);
+  --acc:#14110b;--acc2:#14110b;--on-accent:#e8c76a;--track:rgba(20,17,11,.2);--digit-bg:#14110b;--digit:#e8c76a;--seam-c:#a8801e;--knob-c:#a8801e;--bg:#f1e9d4;--fg:#14110b;--muted:#4a4030}
+html[data-theme=night]{--ink:#f0dca0;--ink2:#cdb77a;--wall:repeating-linear-gradient(90deg,rgba(212,175,55,.06) 0 2px,transparent 2px 40px),#0a0a0d;
+  --surf:#121217;--edge:#d4af37;--edge2:rgba(212,175,55,.35);--sh:inset 0 0 0 4px #121217,inset 0 0 0 5px #d4af37;--paper:#121217;--scrim:rgba(0,0,0,.65);--vscrim:rgba(0,0,0,.9);
+  --acc:#d4af37;--acc2:#d4af37;--on-accent:#0a0a0d;--track:rgba(240,220,160,.22);--digit-bg:#15151b;--digit:#e8c76a;--seam-c:#d4af37;--knob-c:#d4af37;--bg:#0a0a0d;--fg:#f0dca0;--muted:#cdb77a}
+html[data-theme=night][data-tint=amber]{--ink:#e0a050;--ink2:#c28a40;--wall:#0c0602;
+  --surf:#180e05;--edge:#b0701c;--edge2:rgba(224,160,80,.3);--sh:inset 0 0 0 4px #180e05,inset 0 0 0 5px #b0701c;--paper:#180e05;--scrim:rgba(6,2,0,.68);--vscrim:rgba(6,2,0,.9);
+  --acc:#e0a050;--acc2:#e0a050;--on-accent:#1a0d02;--track:rgba(224,160,80,.25);--digit-bg:#1e1106;--digit:#e0a050;--seam-c:#b0701c;--knob-c:#e0a050;--bg:#0c0602;--fg:#e0a050;--muted:#c28a40}
+body{background:var(--wall)}
+.flip{font-family:var(--font-num);font-weight:400;font-size:236px;letter-spacing:0}
+.upper,.lower{border-radius:2px;box-shadow:inset 0 0 0 5px var(--digit-bg),inset 0 0 0 6px var(--edge)}
+.flip:after{height:3px;margin-top:-1.5px}
+.colon i{border-radius:0;transform:rotate(45deg);width:14px;height:14px}
+#title,#dkname,#ftime,#rgt,#dktime,#wtemp,.fp b,#sheetbox h3,#qsheetbox h3,#dksheetbox h3,.ln{font-family:var(--font-num);font-weight:400}
+#title{font-size:46px;text-transform:uppercase;letter-spacing:2px;line-height:1.05}
+#dkname{font-size:42px;text-transform:uppercase;letter-spacing:2px}
+#wtemp{font-size:130px;font-weight:400}
+#rgt{font-size:112px}
+#ftime{font-size:84px}
+html[data-face=light] #lt{font-family:var(--font-num);font-weight:400;letter-spacing:-4px}
+html[data-face=light] #ltc{color:var(--edge)}
+#rgsvg circle,#fring circle{stroke-width:6}
+#rgarc,#farc{stroke:var(--edge)!important}
+.dkb,.cpt,.fp,.fb,.cpa,#dkpick button,#fchip span,#devbtn{font-weight:600;font-size:18px;text-transform:uppercase;letter-spacing:1.5px}
+.ln{font-size:36px;text-transform:uppercase;letter-spacing:2px;color:var(--ink2)}
+.ln.cur{color:var(--edge);}
+#date,#ftitle,#wplace,#whl{letter-spacing:3px;text-transform:uppercase;font-size:16px;font-weight:600}
+.fp.last,.dkb.on,.cpt.on,.fb.on,.btn.big,.cpa.on,#dkpick button.on{box-shadow:inset 0 0 0 3px var(--acc),inset 0 0 0 4px var(--on-accent)}
+.btn,.fp,.dkb,.cpt,.cpa{box-shadow:var(--sh)}
+.btn{box-shadow:none}
+.btn svg{color:var(--ink)}.btn.big svg{color:var(--on-accent)}
+.dev.sel:after{background:var(--edge);border-radius:0;transform:rotate(45deg)}
+#cpbox{border-bottom:3px double var(--edge)}
+#wweek,#whours{box-shadow:var(--sh)}
+#art{box-shadow:0 0 0 6px var(--surf),0 0 0 8px var(--edge)}
+#voice .dot{border-radius:0;transform:rotate(45deg);width:64px;height:64px;left:368px}
+#wxrain i{background:var(--edge)}
+#cphandle i{border-radius:0;opacity:.8}
+.bar .fill{background:var(--edge)}
+#vknob,.cps .knob{transform:rotate(45deg);width:20px;height:20px;margin-left:-10px;top:4px}
+#title{font-size:36px;letter-spacing:1px;white-space:nowrap}
+.ln{font-family:var(--font);font-weight:600;font-size:30px;letter-spacing:1.5px;--ln-o:.88}
+.ln.cur{color:var(--ink);box-shadow:inset 0 -3px 0 var(--edge)}
+.flip{-webkit-text-stroke:2px var(--digit)}
+#rgt,#ftime,#wtemp,html[data-face=light] #lt{-webkit-text-stroke:1.5px currentColor}

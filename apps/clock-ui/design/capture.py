@@ -75,16 +75,20 @@ def fonts_css():
     out = []
     for f in sorted(glob.glob(os.path.join(HERE, "fonts", "*.woff2"))):
         fam, w = os.path.basename(f)[:-6].rsplit("-", 1)
-        name = {"inter-tight": "Inter Tight"}.get(fam, fam.title())
+        name = " ".join(x.title() for x in fam.split("-"))
         out.append('@font-face{font-family:"%s";font-weight:%s;font-style:normal;src:url("file://%s") format("woff2")}' % (name, w, f))
     return "\n".join(out)
+
+
+MOVEMENTS = ("brutal", "nouveau", "deco", "bauhaus", "memphis")
 
 
 def theme_files(name):
     css = fonts_css()
     js = ""
     if name != "none":
-        for part in ("base", name):
+        parts = ("base", "flat", name) if name in MOVEMENTS else ("base", name)
+        for part in parts:
             p = os.path.join(HERE, "themes", part + ".css")
             if os.path.exists(p):
                 css += "\n" + open(p).read()
