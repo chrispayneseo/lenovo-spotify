@@ -203,6 +203,14 @@ with sync_playwright() as p:
     check(T.closed(), "left alone for 25 seconds the panel closes itself")
     pg.close()
 
+    # ---- regression: the device list rows carry their icon (v43 showed "[object Object]" because two things were both called ICON) ----
+    pg = load("page=now&theme=day&time=12:00&frozen=1&sheet=1"); pg.wait_for_timeout(300)
+    pg.evaluate("window.__devices([{id: 'd1', n: 'Kitchen', t: 'Speaker', v: true, sel: true}, {id: 'd2', n: 'Living room TV', t: 'TV', v: true}, {id: 'd3', n: 'Phone', t: 'Smartphone', v: false}])")
+    pg.wait_for_timeout(200)
+    rows = pg.evaluate("document.getElementById('devlist').innerHTML")
+    check("[object" not in rows and rows.count("<svg") >= 3, "the Play on list rows have their device icon and no stray '[object Object]'")
+    pg.close()
+
     # ---- the panel does not open over an overlay ----
     pg = load("time=12:00&page=clock"); T = tools(pg)
     pg.mouse.move(400, 100); pg.mouse.down(); pg.wait_for_timeout(1700); pg.mouse.up()     # (no overlay here) just proves nothing odd happens on a long press

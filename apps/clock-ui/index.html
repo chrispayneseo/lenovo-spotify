@@ -1468,7 +1468,7 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
   });
   $('cpauto').addEventListener('click', function () { BR.ovr = null; nativeBr(-1); renderClock(false); cpRender(); });
 
-  var ICON = {
+  var CP_ICON = {
     mic: 'M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM6 11a6 6 0 0 0 12 0M12 17v4',
     sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3L7 7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7',
     moon: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z',
@@ -1510,12 +1510,12 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
     var sig = [CP.wake, look, THEME_FORCE, TINT, t, micOk, muted].join('|');
     if (sig === CPSIG) return; CPSIG = sig;
     $('cptiles').innerHTML =
-      cpTile('wake', 'Wake word', CP.wake ? 'on' : 'off', ICON.mic, CP.wake ? 'on' : '') +
-      cpTile('theme', look === 'night' ? 'Night' : 'Day', THEME_FORCE ? 'tap: auto' : 'auto', look === 'night' ? ICON.moon : ICON.sun, THEME_FORCE ? 'on' : '') +
-      cpTile('tint', 'Night colour', TINT === 'amber' ? 'amber' : 'white', ICON.drop, TINT === 'amber' ? 'on' : '') +
-      cpTile('mic', muted ? 'Mac mic muted' : 'Mac mic', micOk ? dkCap(t) : 'no Mac docked', ICON.laptop, (muted ? 'on' : '') + (micOk ? '' : ' off')) +
-      cpTile('log', 'Log', 'open', ICON.log, '') +
-      cpTile('upd', 'Updates', 'check now', ICON.down, '');
+      cpTile('wake', 'Wake word', CP.wake ? 'on' : 'off', CP_ICON.mic, CP.wake ? 'on' : '') +
+      cpTile('theme', look === 'night' ? 'Night' : 'Day', THEME_FORCE ? 'tap: auto' : 'auto', look === 'night' ? CP_ICON.moon : CP_ICON.sun, THEME_FORCE ? 'on' : '') +
+      cpTile('tint', 'Night colour', TINT === 'amber' ? 'amber' : 'white', CP_ICON.drop, TINT === 'amber' ? 'on' : '') +
+      cpTile('mic', muted ? 'Mac mic muted' : 'Mac mic', micOk ? dkCap(t) : 'no Mac docked', CP_ICON.laptop, (muted ? 'on' : '') + (micOk ? '' : ' off')) +
+      cpTile('log', 'Log', 'open', CP_ICON.log, '') +
+      cpTile('upd', 'Updates', 'check now', CP_ICON.down, '');
   }
   $('cptiles').addEventListener('click', function (e) {
     var el = e.target; while (el && el !== this && !(el.getAttribute && el.getAttribute('data-t'))) el = el.parentNode;

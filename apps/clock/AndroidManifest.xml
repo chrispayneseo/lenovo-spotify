@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.chris.hello"
     android:versionCode="44"
-    android:versionName="10.4-no-podcast-hold">
+    android:versionName="10.4-no-podcast-hold-device-list-fix">
 
     <uses-sdk android:minSdkVersion="27" android:targetSdkVersion="27" />
 
