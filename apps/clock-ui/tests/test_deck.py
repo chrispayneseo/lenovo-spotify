@@ -16,6 +16,7 @@ window.__t = 1790000000000; Date.now = () => window.__t;
 window.__sent = []; window.__cfg = %s;
 window.Android = {isNative: true, tz: () => '', setNight(){}, focusSave(){}, focusLoad: () => '', beat(){}, weather: () => '',
   deckConfigured: () => window.__cfg.length > 0, deckMacs: () => JSON.stringify(window.__cfg), deckSnapshot: () => '[]',
+  lastPage: () => window.__last || '', setLastPage(p){ (window.__lastSet = window.__lastSet || []).push(p); },
   deckSend(m, a, arg){ window.__sent.push([m, a, arg]); return 'id' + window.__sent.length; }};
 """
 ALL = ['open_spotify', 'open_pocketcasts', 'open_website', 'open_claude_new', 'open_chatgpt_new', 'open_terminal', 'mic_toggle', 'open_alfred']
@@ -118,17 +119,71 @@ with sync_playwright() as p:
     check('Personal: offline' in txt('dksub'), "agent shut down: offline")
     pg.close()
 
-    # ---- swiping to the deck from the weather page; dots; the deck is last ----
-    pg = load(['personal'], "theme=day&page=weather")
+    # ---- order: the deck is second, right after the clock ----
+    pg = load(['personal'], "theme=day&page=clock")
     pg.evaluate("o => window.__deck(o)", state('personal')); pg.wait_for_timeout(100)
-    pg.mouse.move(600, 200); pg.mouse.down(); pg.mouse.move(250, 205, steps=8); pg.mouse.up(); pg.wait_for_timeout(600)
-    check(pg.evaluate("Math.round(document.getElementById('pd').getBoundingClientRect().left)") == 0, "swiping left from the weather page lands on the deck")
+    left = lambda i: pg.evaluate("Math.round(document.getElementById('%s').getBoundingClientRect().left)" % i)
+    swipe = lambda x0, x1: (pg.mouse.move(x0, 200), pg.mouse.down(), pg.mouse.move(x1, 205, steps=8), pg.mouse.up(), pg.evaluate('window.__t += 1000'), pg.wait_for_timeout(600))
+    check(left('p0') == 0, "starts on the clock")
+    swipe(600, 250)
+    check(left('pd') == 0, "one swipe left from the clock lands on the deck")
     n = len(pg.evaluate("window.__sent"))
-    pg.mouse.move(400, 200); pg.mouse.down(); pg.mouse.move(100, 205, steps=8); pg.mouse.up(); pg.wait_for_timeout(600)
-    check(pg.evaluate("Math.round(document.getElementById('pd').getBoundingClientRect().left)") == 0 and len(pg.evaluate("window.__sent")) == n,
-          "swiping further stays on the deck, and a swipe that starts or ends on a button does not press it")
-    pg.mouse.move(250, 200); pg.mouse.down(); pg.mouse.move(650, 205, steps=8); pg.mouse.up(); pg.wait_for_timeout(600)
-    check(pg.evaluate("Math.round(document.getElementById('p3').getBoundingClientRect().left)") == 0, "swiping right goes back to the weather page")
+    swipe(300, 650)
+    check(left('p0') == 0 and len(pg.evaluate("window.__sent")) == n, "a swipe that starts on a button goes back to the clock and presses nothing")
+    swipe(600, 250); swipe(600, 250)
+    check(left('pf') == 0, "the next page after the deck is the focus timer (clock, deck, focus, weather)")
+    swipe(600, 250)
+    check(left('p3') == 0, "then weather, the last page")
+    swipe(600, 250)
+    check(left('p3') == 0 and pg.evaluate("document.getElementById('dots').children.length") == 4, "nothing after weather: 4 dots")
+    pg.close()
+
+    # ---- the deck stays put; other pages still drift back to the clock ----
+    pg = load(['personal'], "theme=day&page=deck")
+    pg.evaluate("o => window.__deck(o)", state('personal')); pg.wait_for_timeout(100)
+    pg.evaluate("window.__t += 10 * 60 * 1000"); pg.wait_for_timeout(6500)
+    check(left('pd') == 0, "left alone for 10 minutes: still on the deck")
+    pg.close()
+    pg = load(['personal'], "theme=day&page=weather")
+    pg.evaluate("window.__t += 10 * 60 * 1000"); pg.wait_for_timeout(6500)
+    check(left('p0') == 0, "control: the weather page does drift back to the clock")
+    pg.close()
+
+    # ---- remembered across a restart ----
+    pg = b.new_page(viewport={"width": 800, "height": 480}); pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.add_init_script((INIT % json.dumps(['personal'])) + "window.__last = 'deck';")
+    pg.goto("file://" + UI + "/index.html?theme=day"); pg.wait_for_timeout(500)
+    check(left('pd') == 0, "after a restart with the deck remembered, it opens on the deck")
+    swipe(300, 650)
+    check(pg.evaluate("window.__lastSet").count('deck') >= 1 and pg.evaluate("window.__lastSet")[-1] == '', "leaving the deck clears the remembered page")
+    swipe(600, 250)
+    check(pg.evaluate("window.__lastSet")[-1] == 'deck', "arriving on the deck remembers it")
+    pg.close()
+    pg = b.new_page(viewport={"width": 800, "height": 480}); pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.add_init_script((INIT % json.dumps([])) + "window.__last = 'deck';")
+    pg.goto("file://" + UI + "/index.html?theme=day"); pg.wait_for_timeout(500)
+    check(left('p0') == 0, "deck remembered but no Mac set up any more: opens on the clock")
+    pg.close()
+
+    # ---- header: time and weather above the tiles ----
+    pg = load(['personal'], "theme=day&page=deck&time=10:42")
+    pg.evaluate("o => window.__deck(o)", state('personal', ssh=['alfred'])); pg.wait_for_timeout(100)
+    check(txt('dktime') == '10:42', "the header shows the time")
+    check(txt('dkwx') == '', "no weather yet: nothing is shown instead of a guess")
+    pg.evaluate("w => window.__weather(w)", {'at': NOW * 1000, 'place': 'Home', 't': 14, 'feels': 12, 'code': 2, 'day': True, 'wind': 5, 'dir': 'N',
+        'days': [{'date': '2026-10-01', 'code': 2, 'hi': 17, 'lo': 9, 'pop': 20}], 'hours': [], 'rain': {'state': 'none'}, 'sun': {'rise': '06:58', 'set': '18:10'}})
+    pg.wait_for_timeout(150)
+    check(txt('dkwx') == '14° · Partly cloudy' and pg.evaluate("document.querySelectorAll('#dkwx svg').length") == 1, "weather appears with icon, temperature and the conditions")
+    if SHOTS: pg.screenshot(path=os.path.join(PREVIEW, "deck-header-day.png"))
+    pg.evaluate("window.__tick('10:43:05')"); pg.wait_for_timeout(1300)
+    check(txt('dktime') == '10:43', "the time moves on with the clock")
+    pg.evaluate("window.__t += 4 * 3600 * 1000"); pg.wait_for_timeout(1300)
+    check(txt('dkwx') == '', "weather older than 3 hours is dropped, like on the clock page")
+    pg.close()
+    pg = load(['personal', 'work'], "theme=day&page=deck&time=09:05")
+    pg.evaluate("o => window.__deck(o)", state('personal', ssh=['alfred'])); pg.evaluate("o => window.__deck(o)", state('work', since=NOW - 600, ts=NOW + 1)); pg.wait_for_timeout(150)
+    check(pg.evaluate("(a => { var p = document.getElementById('dkpick').getBoundingClientRect(), r = document.getElementById('dkright').getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(document.getElementById('dkname')); var n = rg.getBoundingClientRect(); return p.left > n.right + 10 && p.right < r.left - 10; })()"), "with two docked Macs the picker fits between the name and the time")
+    if SHOTS: pg.screenshot(path=os.path.join(PREVIEW, "deck-header-two-day.png"))
     pg.close()
 
     # ---- Terminal: short press opens it, long press ssh's to the Mac's host ----
@@ -150,7 +205,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(100)
     check('busy' not in pg.evaluate("document.querySelector('[data-a=open_terminal]').className"), "the ack clears it")
     sx, sy = btn('open_terminal')
-    pg.mouse.move(sx, sy); pg.mouse.down(); pg.mouse.move(sx - 160, sy + 4, steps=6); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(200)
+    pg.mouse.move(sx, sy); pg.mouse.down(); pg.mouse.move(sx - 100, sy + 4, steps=6); pg.wait_for_timeout(900); pg.evaluate('window.__t += 900'); pg.mouse.up(); pg.wait_for_timeout(200)
     check(len(sent()) == 2, "a swipe that starts on Terminal is neither a press nor a long press")
     pg.evaluate('window.__t += 1000'); pg.wait_for_timeout(600)      # the fake clock stands still: move it on, and let the page settle back after the swipe
     x, y = btn('open_spotify'); pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(150)

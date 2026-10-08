@@ -84,3 +84,4 @@ Mac agents --publish heartbeat/state--> relay --subscribe--> clock app
 - Phase 2 (clock page): built in clock app v40 (page, bridge, ntfy link, signing); tests pass on the desktop; not yet installed on the clock. Install: `bash tools/update/make_update.sh "..."` on the Dell, upload to the update repo, then run the `clock-command` output once.
 - Next: phase 3 (layout JSON over the update channel, long-press sub-menus incl. SSH targets), phase 4 (voice mapping), phase 5 (work Mac, only if policy allows).
 - Clock v41 (2026-10-08): real logos on four buttons, Terminal long-press = ssh to a named host (agent action `ssh_connect`, `add-ssh` helper, `ssh` list in the state message), picker for several hosts. Tests: apps/clock-ui/tests/test_deck.py, tools/deck-agent/test_deck_agent.py.
+- Clock v42 (2026-10-08): deck page second after the clock, stays put (no idle return) and is restored after a restart, header with time and weather.

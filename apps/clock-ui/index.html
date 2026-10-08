@@ -277,8 +277,12 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 /* ----- Stream Deck page (page 5): 8 big buttons that act on the docked Mac, see apps/clock/DECK-PLAN.md ----- */
 #dkhead{position:absolute;left:30px;right:30px;top:16px;height:64px}
 #dkname{font-size:30px;font-weight:600;line-height:34px;white-space:nowrap}
-#dksub{font-size:15px;color:var(--muted);margin-top:3px;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#dkpick{display:none;position:absolute;right:0;top:4px}
+#dksub{font-size:15px;color:var(--muted);margin-top:3px;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:470px}
+#dkright{position:absolute;right:0;top:-3px;text-align:right}
+#dktime{font-size:40px;font-weight:600;line-height:42px;letter-spacing:1px;white-space:nowrap}
+#dkwx{display:flex;align-items:center;justify-content:flex-end;margin-top:1px;font-size:15px;color:var(--muted);white-space:nowrap}
+#dkwx svg.wic{width:21px;height:21px;margin-right:6px}
+#dkpick{display:none;position:absolute;left:255px;top:6px}
 #dkpick.show{display:block}
 #dkpick button{height:40px;padding:0 20px;border-radius:20px;border:2px solid var(--fg);background:none;color:var(--fg);font:500 17px Roboto,"Helvetica Neue",Arial,sans-serif;margin-left:8px}
 #dkpick button.on{background:var(--fg);color:var(--bg)}
@@ -325,6 +329,12 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
     <div id="date"></div>
     <div id="fchip" data-noswipe><span><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M9.5 3h5M12 9.5v4.2l2.8 1.6"/></svg><b id="fchipt" style="font-weight:500"></b></span></div>
     <div id="wx"><div id="wxl"></div><div id="wxt"><span id="wxic"><span id="wxicon"></span><div id="wxrain"></div></span><span id="wxdeg"></span></div></div>
+  </div>
+  <!-- Stream Deck (logical page 5, shown second: after the clock) -->
+  <div class="page" id="pd" style="display:none">
+    <div id="dkhead"><div id="dkname"></div><div id="dksub"></div><div id="dkpick" data-noswipe></div>
+      <div id="dkright"><div id="dktime"></div><div id="dkwx"></div></div></div>
+    <div id="dkgrid"></div>
   </div>
   <!-- page 1: now playing -->
   <div class="page" id="p1" style="display:none">
@@ -382,11 +392,6 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
     <div id="whours"><div id="whl">Next 12 hours</div><div id="wchart"></div><div id="wsun"></div></div>
     <div id="wweek"></div>
     <div id="wnone"></div>
-  </div>
-  <!-- page 6: Stream Deck -->
-  <div class="page" id="pd" style="display:none">
-    <div id="dkhead"><div id="dkname"></div><div id="dksub"></div><div id="dkpick" data-noswipe></div></div>
-    <div id="dkgrid"></div>
   </div>
  </div>
  <div id="status" data-noswipe></div>
@@ -853,9 +858,11 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
   if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'focus' || want === '3') page = 3; else if (want === 'weather' || want === '4') page = 4; else if (want === 'deck' || want === '5') page = 5;
   var deckShown = false;       // page 5, the Stream Deck: only once a Mac is set up (or in the desktop preview with ?page=deck)
   function pageVisible(p) { return p === 1 ? nowShown : p === 2 ? lyricsShown : p === 5 ? deckShown : true; }
-  function slotOf(p) { var n = 0; for (var i = 0; i < p; i++) if (pageVisible(i)) n++; return n; }
+  // swipe order (also the order of the pages in the track): clock, Stream Deck, now playing, lyrics, focus, weather
+  var ORDER = [0, 5, 1, 2, 3, 4];
+  function slotOf(p) { var n = 0; for (var i = 0; i < ORDER.length && ORDER[i] !== p; i++) if (pageVisible(ORDER[i])) n++; return n; }
   function pageCount() { return 3 + (nowShown ? 1 : 0) + (lyricsShown ? 1 : 0) + (deckShown ? 1 : 0); }
-  function stepPage(p, dir) { var q = p + dir; while (q >= 0 && q <= 5 && !pageVisible(q)) q += dir; return (q < 0 || q > 5) ? p : q; }
+  function stepPage(p, dir) { var i = ORDER.indexOf(p) + dir; while (i >= 0 && i < ORDER.length && !pageVisible(ORDER[i])) i += dir; return (i < 0 || i >= ORDER.length) ? p : ORDER[i]; }
   function buildDots() { var h = ''; for (var i = 0; i < pageCount(); i++) h += '<i></i>'; dotsEl.innerHTML = h; }
   function showPage(p, animate) {
     p = Math.max(0, Math.min(5, p));
@@ -867,6 +874,7 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
     var dots = dotsEl.children;
     for (var i = 0; i < dots.length; i++) dots[i].className = i === slot ? 'on' : '';
     document.documentElement.style.setProperty('--dotc', (page === 1 || page === 2) ? '#fff' : '');
+    if (NATIVE && Android.setLastPage) { try { Android.setLastPage(page === 5 ? 'deck' : ''); } catch (e) {} }     // left on the deck: come back to it after a restart
   }
   // The player page exists while something plays and for 1 minute after a pause; nothing loaded: it goes at once. The lyrics page only for songs.
   function updatePages() {
@@ -989,7 +997,7 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
     }
     $('wweek').innerHTML = html;
   }
-  window.__weather = function (o) { WX = o; renderWeather(); renderClock(false); };      // new sun times: the day or night look may change at once
+  window.__weather = function (o) { WX = o; renderWeather(); renderClock(false); if (typeof renderDeckHeader === 'function') renderDeckHeader(); };      // new sun times: the day or night look may change at once
   (function () {      // initial data: the shell's cached copy, or sample data in a browser preview (?wx=none for the empty state)
     if (NATIVE) { try { var j = Android.weather(); if (j) WX = JSON.parse(j); } catch (e) {} return; }
     if (Q.get('wx') === 'none') return;
@@ -1090,7 +1098,7 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
   var lastTouch = Date.now(), IDLE_BACK_MS = 60000;
   window.addEventListener('pointerdown', function () { lastTouch = Date.now(); }, true);
   setInterval(function () {      // nothing playing and no touch for a minute: back to the clock
-    if (NATIVE && !S.playing && page > 0 && Date.now() - lastTouch > IDLE_BACK_MS && $('sheet').className !== 'open' && $('qsheet').className !== 'open' && FOCUS.state !== 'done') showPage(0);
+    if (NATIVE && !S.playing && page > 0 && page !== 5 && Date.now() - lastTouch > IDLE_BACK_MS && $('sheet').className !== 'open' && $('qsheet').className !== 'open' && FOCUS.state !== 'done') showPage(0);
   }, 5000);
 
   // ----- focus timer: presets, a ring, silent. Kept by the shell (Android.focusSave/focusLoad) so a restart or an update does not lose it -----
@@ -1217,7 +1225,15 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
     deckShown = on; $('pd').style.display = on ? '' : 'none';
     buildDots(); showPage(page, false);
   }
+  function wxFreshNow() { return !!(WX && Date.now() - WX.at < WX_STALE_MS && WX.days && WX.days.length); }
+  function renderDeckHeader() {          // separate from the buttons so a minute change never rebuilds them under a finger
+    var d = now(), tm = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    var wx = wxFreshNow() ? wic(WX.code, WX.day) + deg(WX.t) + ' · ' + esc(wxLabel(WX.code, WX.day)) : '';
+    if (tm !== DK.tm) { DK.tm = tm; $('dktime').textContent = tm; }
+    if (wx !== DK.wx) { DK.wx = wx; $('dkwx').innerHTML = wx; }
+  }
   function renderDeck() {
+    renderDeckHeader();
     var t = dkTarget(), tg = dkTargets(), m = t && DK.macs[t], acts = m && m.actions || [], ssh = m && m.ssh || [];
     var names = DK.known.length ? DK.known : Object.keys(DK.macs);
     var sub;
@@ -1307,6 +1323,7 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
     DK.macs.personal = {type: 'state', mac: 'personal', docked: dk === 'personal' || dk === 'both', dockedSince: nowS - 7200, actions: all.concat(['ssh_connect']), ssh: Q.get('ssh') === '2' ? ['alfred', 'pi'] : ['alfred'], micMuted: !!Q.get('muted'), online: true, ts: nowS};
     DK.macs.work = {type: 'state', mac: 'work', docked: dk === 'work' || dk === 'both', dockedSince: nowS - 600, actions: all.slice(0, 7), ssh: [], micMuted: false, online: dk !== 'offline', ts: nowS};
   }
+  if (!want && NATIVE && Android.lastPage) { try { if (Android.lastPage() === 'deck') page = 5; } catch (e) {} }
   updateDeckShown();
   buildDots(); renderNow(); renderClock(false); renderWeather(); renderFocus(); renderDeck(); showPage(page, false);
   if (Q.get('sheet') === '1') { renderSheet(); $('sheet').className = 'open'; }

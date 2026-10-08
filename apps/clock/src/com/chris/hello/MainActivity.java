@@ -568,6 +568,10 @@ public class MainActivity extends Activity {
             if (json != null && json.length() < 2000) getSharedPreferences("focus", MODE_PRIVATE).edit().putString("state", json).apply();
         }
 
+        /** The page left showing, only "deck" or "": the Stream Deck is where the clock returns to after a restart (it never drifts back to the time by itself). */
+        @JavascriptInterface public String lastPage() { return getSharedPreferences("deck", MODE_PRIVATE).getString("page", ""); }
+        @JavascriptInterface public void setLastPage(String p) { getSharedPreferences("deck", MODE_PRIVATE).edit().putString("page", "deck".equals(p) ? "deck" : "").apply(); }
+
         /** Clock face ("flip", "light" or "ring") and night colour ("white" or "amber"), kept across restarts. */
         @JavascriptInterface public String face() { return getSharedPreferences("face", MODE_PRIVATE).getString("face", "flip"); }
         @JavascriptInterface public String nightTint() { return getSharedPreferences("face", MODE_PRIVATE).getString("night", "white"); }
