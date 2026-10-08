@@ -87,3 +87,11 @@ Mac agents --publish heartbeat/state--> relay --subscribe--> clock app
 - Clock v42 (2026-10-08): deck page second after the clock, stays put (no idle return) and is restored after a restart, header with time and weather.
 - Clock v43 (2026-10-08): the Website button is now Chrome (new tab); agent `set-site` helper; ChatGPT new chat confirmed working with the keystroke option.
 - Clock v43 (in progress, NOT published): also the Pocket Casts long-press podcast list and jump-to-Now-Playing from the deck, returning to the deck afterwards.
+
+## Hardware buttons (+ / -): findings, 2026-10-08 (parked; nothing changed on the clock)
+- They are not Android input keys: `getevent` shows nothing when they are pressed. The only input devices are `mtk-pmic-keys` (reports KEY_POWER and KEY_VOLUMEDOWN, not connected to these buttons as far as we can tell) and `mtk-tpd` (touchscreen).
+- The buttons are GPIO pins owned by the stock OEM app `com.google.android.things.sparrow.oem` (v2.1, /oem/app, pid-owner of `VolumeObserver` / `DebounceGpio` log lines). Both buttons log the same lines (`Volume listener notified with value: DOWN` on press, `UP` on release), so + and - cannot be told apart from the log.
+- They currently do nothing visible: `settings get system volume_music_speaker` / `volume_music` do not change when either is pressed.
+- The stock app is the clock's hardware layer (permissions: peripheral I/O, audio device drivers, sensor drivers, screen settings, Bluetooth, audio effects). Do NOT disable it: it very likely provides the mic, speaker path and auto-brightness. Its APK is not readable from the adb shell.
+- Options if revisited: (A) one logical button by reading the stock app's log lines from our app (needs `pm grant com.chris.hello android.permission.READ_LOGS` once; gives press/release timing only, so tap / double-tap / hold gestures but no + vs -); (B) separate + and - would need the stock app patched to announce direction (oem partition flash, explicit yes needed) or another way to share the pins; first step would be read-only inspection of the APK from the oem_a dump (strings for volume/gpio/broadcast names).
+- Vol+ at power-up is the boot-mode button (fastboot/BootROM); holding it while connecting power changes the boot mode.
