@@ -16,6 +16,11 @@ public class DeckCryptoTest {
     check(DeckCrypto.sign(secret, state).equals("b0bcab87346c01948cd411440ec3435bf1329619e4ec0c2b7cba238eb2c44157"), "state signature equals Python's");
     JSONObject cmd = new JSONObject().put("type", "cmd").put("v", 1).put("id", "abc").put("action", "open_website").put("arg", JSONObject.NULL).put("ts", 1790000100L);
     check(DeckCrypto.sign(secret, cmd).equals("b1a7d7692ca98e463fd44bd80811dcceee317bb228cdb2b226c2420c06b483dd"), "command signature (null arg) equals Python's");
+    JSONObject nested = new JSONObject().put("type", "state").put("v", 1).put("mac", "personal").put("docked", true).put("ts", 1790000100L).put("online", true)
+        .put("podcasts", new JSONArray().put(new JSONObject().put("t", "The News Agents").put("n", "the_news_agents")).put(new JSONObject().put("t", "Caf\u00e9 \"Q\" & Co").put("n", "caf")))
+        .put("ssh", new JSONArray().put("alfred"));
+    check(DeckCrypto.canon(nested).equals("{\"docked\":true,\"mac\":\"personal\",\"online\":true,\"podcasts\":[{\"n\":\"the_news_agents\",\"t\":\"The News Agents\"},{\"n\":\"caf\",\"t\":\"Caf\\u00e9 \\\"Q\\\" & Co\"}],\"ssh\":[\"alfred\"],\"ts\":1790000100,\"type\":\"state\",\"v\":1}"), "nested objects in arrays: canonical JSON equals Python's");
+    check(DeckCrypto.sign(secret, nested).equals("90a9183f7c04c43751687abb838156f27baa6217e8295f2ed4ff0648f07f1027"), "nested podcast list: signature equals Python's");
     state.put("sig", DeckCrypto.sign(secret, state));
     check(DeckCrypto.verify(secret, state), "a correctly signed message verifies");
     check(!DeckCrypto.verify("t" + secret.substring(1), state), "wrong secret fails");

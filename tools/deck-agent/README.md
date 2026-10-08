@@ -40,6 +40,28 @@ The newer ChatGPT.app registers no new-chat link, so set `"chatgpt_new_keystroke
 ## Chrome (new tab) and websites
 The clock's third button sends `open_website` with the site name `site1`. By default `sites.site1` is `newtab`, which runs `open -a "Google Chrome" chrome://newtab/`, so Chrome comes forward on a fresh tab (set `"browser": "Brave Browser"` etc. in the config for another Chromium browser). To make it open one address instead: `python3 ~/deck-agent/deck_agent.py set-site site1 https://example.com`, and back with `set-site site1 newtab`; then restart the agent. Only `https://` addresses or `newtab` are accepted.
 
+## Pocket Casts: long-press list of chosen podcasts
+Short press on the clock's Pocket Casts button just opens the app. A long press shows the podcasts *you* chose; tapping one opens it in Pocket Casts on the docked Mac.
+1. On the Dell (it holds the Pocket Casts login), list your subscriptions (read-only):
+   ```
+   cd ~/lenovo-spotify && set -a; . ~/work/clock-voice/env; set +a
+   python3 tools/voice/list_subscriptions.py            # or: ... list_subscriptions.py news
+   ```
+2. For each show you want, on the Mac (the show id is the long code at the end of the line):
+   ```
+   python3 ~/deck-agent/deck_agent.py add-podcast <show id> "The News Agents"
+   launchctl kickstart -k gui/$(id -u)/com.chris.deck-agent
+   ```
+   `remove-podcast <name>` takes one away (names are in `~/.config/deck-agent/config.json` under `podcasts`). The clock's list order is alphabetical by title.
+3. **How a show is opened** is the one thing I could not verify without your Mac's Pocket Casts app. The agent builds `https://pca.st/podcast/<show id>` (Pocket Casts' share link) and by default hands it to the app: `open -a "Pocket Casts" <link>`. Try by hand which of these actually opens that show, using one of your show ids:
+   ```
+   open -a "Pocket Casts" "https://pca.st/podcast/<show id>"      # default ("app")
+   open "https://pca.st/podcast/<show id>"                         # "default": the system handler (browser/universal link)
+   python3 ~/deck-agent/deck_agent.py urlschemes "/Applications/Pocket Casts.app"   # which app schemes exist, e.g. pktc
+   ```
+   If the second works better: `deck_agent.py set-option podcast_open default`. If the app has its own scheme for a show, give `add-podcast` the full link instead of the id (any `https://...` or `scheme://...` link works), e.g. `add-podcast pktc://... "Title"`.
+`set-option` also sets `browser`, `chatgpt_new_keystroke` and `podcast_url` (a template with `{uuid}`) without editing the file by hand.
+
 ## Terminal and SSH (long-press on the clock)
 Short press on the clock's Terminal button = `open -a Terminal`. Long press (0.6 s) = open Terminal and `ssh` to a host you name here. Add one (user@host or user@host:port), then restart the agent:
 ```

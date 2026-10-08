@@ -28,8 +28,9 @@ def check(ok, msg):
     if not ok:
         fails.append(msg)
 
-def state(mac, docked=True, since=NOW - 7200, actions=ALL, muted=False, online=True, ts=NOW, ssh=()):
-    return {'type': 'state', 'mac': mac, 'docked': docked, 'dockedSince': since if docked else None, 'actions': list(actions) + (['ssh_connect'] if ssh else []), 'ssh': list(ssh), 'micMuted': muted, 'online': online, 'ts': ts}
+def state(mac, docked=True, since=NOW - 7200, actions=ALL, muted=False, online=True, ts=NOW, ssh=(), pods=()):
+    return {'type': 'state', 'mac': mac, 'docked': docked, 'dockedSince': since if docked else None, 'actions': list(actions) + (['ssh_connect'] if ssh else []) + (['open_podcast'] if pods else []),
+            'ssh': list(ssh), 'podcasts': [{'n': n, 't': t} for n, t in pods], 'micMuted': muted, 'online': online, 'ts': ts}
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
@@ -217,13 +218,88 @@ with sync_playwright() as p:
     x, y = btn('open_terminal'); pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(200)
     check(pg.evaluate("document.getElementById('dksheet').className") == 'open' and pg.evaluate("document.querySelectorAll('#dkslist .dev').length") == 2, "long press with two hosts opens a picker")
     if SHOTS: pg.screenshot(path=os.path.join(PREVIEW, "deck-ssh-picker-day.png"))
-    n = len(sent()); pg.click("#dkslist [data-ssh=pi]"); pg.wait_for_timeout(150)
+    n = len(sent()); pg.click("#dkslist [data-n=pi]"); pg.wait_for_timeout(150)
     check(sent()[n:] == [['personal', 'ssh_connect', 'pi']] and pg.evaluate("document.getElementById('dksheet').className") == '', "choosing a host sends it and closes the picker")
     # no ssh set up on this Mac
     pg.evaluate("o => window.__deck(o)", state('personal', ssh=[], ts=NOW + 9)); pg.wait_for_timeout(100)
     check(caption('open_terminal') == '', "no hosts: no caption")
     n = len(sent()); x, y = btn('open_terminal'); pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(150)
     check(len(sent()) == n and 'No SSH hosts' in pg.evaluate("document.getElementById('wtoast').textContent"), "no hosts: long press says so and sends nothing")
+    pg.close()
+
+    # ---- Pocket Casts: short press opens the app, long press lists the podcasts you chose ----
+    pg = load(['personal'])
+    btn = lambda a: pg.evaluate("(a => { var r = document.querySelector('[data-a=' + a + ']').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })('%s')" % a)
+    sent = lambda: pg.evaluate("window.__sent")
+    caption = lambda a: pg.evaluate("document.querySelector('[data-a=%s] small').textContent" % a)
+    PODS = [('newsagents', 'The News Agents'), ('footballdaily', 'Football Daily'), ('rest', 'The Rest Is Politics')]
+    pg.evaluate("o => window.__deck(o)", state('personal', pods=PODS)); pg.wait_for_timeout(100)
+    check(caption('open_pocketcasts') == 'hold: podcasts', "Pocket Casts says what holding it does")
+    x, y = btn('open_pocketcasts'); pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.up(); pg.wait_for_timeout(150)
+    check(sent() == [['personal', 'open_pocketcasts', '']], "short press: just opens Pocket Casts")
+    pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(200)
+    check(len(sent()) == 1 and pg.evaluate("document.getElementById('dksheet').className") == 'open', "long press opens a list, and the release does not also press the button")
+    check(pg.evaluate("document.querySelector('#dksheetbox h3').textContent") == 'Open in Pocket Casts' and pg.evaluate("Array.from(document.querySelectorAll('#dkslist .nm')).map(e => e.textContent)") == [t for n, t in PODS],
+          "the list shows the podcasts you chose, in the order the Mac gave")
+    if SHOTS: pg.screenshot(path=os.path.join(PREVIEW, "deck-podcast-picker-day.png"))
+    pg.click("#dkslist [data-n=footballdaily]"); pg.wait_for_timeout(150)
+    check(sent()[-1] == ['personal', 'open_podcast', 'footballdaily'] and pg.evaluate("document.getElementById('dksheet').className") == '', "choosing one sends its name and closes the list")
+    pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(200)
+    pg.mouse.click(400, 40); pg.wait_for_timeout(150)
+    check(pg.evaluate("document.getElementById('dksheet').className") == '' and sent()[-1][1] == 'open_podcast' and len(sent()) == 2, "tapping outside the list closes it without sending")
+    # the Terminal picker still works through the shared list
+    pg.evaluate("o => window.__deck(o)", state('personal', ssh=['alfred', 'pi'], pods=PODS, ts=NOW + 3)); pg.wait_for_timeout(100)
+    tx, ty = btn('open_terminal'); pg.mouse.move(tx, ty); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(200)
+    check(pg.evaluate("document.querySelector('#dksheetbox h3').textContent") == 'Open Terminal on' and pg.evaluate("document.querySelectorAll('#dkslist .dev').length") == 2, "the Terminal long press uses the same list with its own heading")
+    pg.click("#dkslist [data-n=pi]"); pg.wait_for_timeout(150)
+    check(sent()[-1] == ['personal', 'ssh_connect', 'pi'], "and sends the host")
+    # one podcast: straight through; none: say so
+    pg.evaluate("o => window.__deck(o)", state('personal', pods=PODS[:1], ts=NOW + 4)); pg.wait_for_timeout(100)
+    pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(200)
+    check(sent()[-1] == ['personal', 'open_podcast', 'newsagents'] and pg.evaluate("document.getElementById('dksheet').className") == '', "a single chosen podcast opens straight away")
+    pg.evaluate("o => window.__deck(o)", state('personal', pods=[], ts=NOW + 5)); pg.wait_for_timeout(100)
+    n = len(sent()); pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(200)
+    check(caption('open_pocketcasts') == '' and len(sent()) == n and 'No podcasts chosen' in pg.evaluate("document.getElementById('wtoast').textContent"), "none chosen: no caption, and the long press says so")
+    # a long list scrolls inside the box
+    many = [('p%d' % i, 'Podcast number %d' % i) for i in range(14)]
+    pg.evaluate("o => window.__deck(o)", state('personal', pods=many, ts=NOW + 6)); pg.wait_for_timeout(100)
+    pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(200)
+    check(pg.evaluate("(l => l.scrollHeight > l.clientHeight && l.clientHeight <= 290 && document.getElementById('dksheetbox').getBoundingClientRect().height <= 420)(document.getElementById('dkslist'))"), "14 podcasts: the list scrolls inside a box that fits the screen")
+    if SHOTS: pg.screenshot(path=os.path.join(PREVIEW, "deck-podcast-picker-long-day.png"))
+    pg.close()
+
+    # ---- music starts while you are on the deck: jump to Now Playing; when it ends come back to the deck, not the clock ----
+    def music(pg, **kw):
+        d = dict(id='a', title='Golden Hour', artist='Sunday Drive', album='Long Light', duration=200, progress=50, playing=True, device='kitchen', supportsVolume=True, volume=30)
+        d.update(kw); pg.evaluate("o => window.__state(o)", d); pg.wait_for_timeout(120)
+    def settle(pg, secs):
+        pg.evaluate("s => { window.__t += s * 1000; }", secs); pg.wait_for_timeout(1500)
+    for label, query, home in (("deck", "theme=day&page=deck", 'pd'), ("clock", "theme=day&page=clock", 'p0')):
+        pg = load(['personal'], query)
+        pg.evaluate("o => window.__deck(o)", state('personal')); pg.wait_for_timeout(100)
+        lf = lambda i: pg.evaluate("Math.round(document.getElementById('%s').getBoundingClientRect().left)" % i)
+        check(lf(home) == 0, "%s: start on it" % label)
+        music(pg, playing=False)
+        check(lf(home) == 0, "%s: nothing playing, nothing moves" % label)
+        music(pg)
+        pg.wait_for_timeout(500)
+        check(lf('p1') == 0, "%s: music starts and the clock jumps to Now Playing" % label)
+        music(pg, playing=False); settle(pg, 90)
+        check(lf(home) == 0 and pg.evaluate("document.getElementById('dots').children.length") == (4 if label == 'deck' else 4), "%s: the music stopped for over a minute: back to the %s, not to the other one" % (label, label))
+        pg.close()
+    # already playing when you swipe to the deck: no jump
+    pg = load(['personal'], "theme=day&page=clock"); music(pg)
+    pg.evaluate("o => window.__deck(o)", state('personal')); pg.wait_for_timeout(100)
+    swp = lambda x0, x1: (pg.mouse.move(x0, 200), pg.mouse.down(), pg.mouse.move(x1, 205, steps=8), pg.mouse.up(), pg.evaluate('window.__t += 1000'), pg.wait_for_timeout(600))
+    swp(250, 600)   # it jumped to Now Playing when the music started; one page back is the deck
+    check(pg.evaluate("Math.round(document.getElementById('pd').getBoundingClientRect().left)") == 0, "music already playing: swiping to the deck stays on the deck")
+    settle(pg, 5)
+    check(pg.evaluate("Math.round(document.getElementById('pd').getBoundingClientRect().left)") == 0, "and the playing music does not pull it away again")
+    pg.close()
+    # Pocket Casts playing in another app (kind remote) also jumps
+    pg = load(['personal'], "theme=day&page=deck"); pg.evaluate("o => window.__deck(o)", state('personal')); pg.wait_for_timeout(100)
+    music(pg, kind='remote', id='pr:e1', title='An episode', artist='The News Agents', device='Pocket Casts', supportsVolume=False); pg.wait_for_timeout(400)
+    check(pg.evaluate("Math.round(document.getElementById('p1').getBoundingClientRect().left)") == 0, "a podcast playing in another Pocket Casts app also jumps from the deck")
     pg.close()
 
     # ---- logos: real brand logos, in colour by day and in the text colour at night ----

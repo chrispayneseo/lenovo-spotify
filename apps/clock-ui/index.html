@@ -286,6 +286,9 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 #dkpick.show{display:block}
 #dkpick button{height:40px;padding:0 20px;border-radius:20px;border:2px solid var(--fg);background:none;color:var(--fg);font:500 17px Roboto,"Helvetica Neue",Arial,sans-serif;margin-left:8px}
 #dkpick button.on{background:var(--fg);color:var(--bg)}
+#dkslist,#dkslist *{touch-action:pan-y}
+#dkslist{max-height:288px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#dkslist::-webkit-scrollbar{display:none}
 #dkgrid{position:absolute;left:30px;top:88px;width:740px;height:340px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:20px 16px}
 .dkb{width:173px;height:160px;border-radius:22px;border:0;background:var(--tile);color:var(--fg);display:flex;flex-direction:column;align-items:center;justify-content:center;
   font:500 19px Roboto,"Helvetica Neue",Arial,sans-serif;padding:0;transition:opacity .25s,background-color .25s}
@@ -856,6 +859,8 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
   var nowShown = false, lyricsShown = false, lastPlayingAt = Q.get('playing') === '0' ? 0 : Date.now(), LYRICS_GRACE_MS = 60000;
   var want = Q.get('page');
   if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'focus' || want === '3') page = 3; else if (want === 'weather' || want === '4') page = 4; else if (want === 'deck' || want === '5') page = 5;
+  var homePage = 0;            // where the clock settles: the clock face, or the Stream Deck once you rest on it
+  function homeSlot() { return (homePage === 5 && deckShown) ? 5 : 0; }
   var deckShown = false;       // page 5, the Stream Deck: only once a Mac is set up (or in the desktop preview with ?page=deck)
   function pageVisible(p) { return p === 1 ? nowShown : p === 2 ? lyricsShown : p === 5 ? deckShown : true; }
   // swipe order (also the order of the pages in the track): clock, Stream Deck, now playing, lyrics, focus, weather
@@ -868,13 +873,14 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
     p = Math.max(0, Math.min(5, p));
     if (!pageVisible(p)) p = (p === 2 && nowShown) ? 1 : 0;
     page = p;
+    if (p === 5) homePage = 5; else if (p === 0) homePage = 0;
     var slot = slotOf(page);
     track.style.transition = animate === false ? 'none' : '';
     track.style.transform = 'translateX(' + (-slot * 800) + 'px)';
     var dots = dotsEl.children;
     for (var i = 0; i < dots.length; i++) dots[i].className = i === slot ? 'on' : '';
     document.documentElement.style.setProperty('--dotc', (page === 1 || page === 2) ? '#fff' : '');
-    if (NATIVE && Android.setLastPage) { try { Android.setLastPage(page === 5 ? 'deck' : ''); } catch (e) {} }     // left on the deck: come back to it after a restart
+    if (NATIVE && Android.setLastPage) { try { Android.setLastPage(homePage === 5 ? 'deck' : ''); } catch (e) {} }     // left on the deck: come back to it after a restart
   }
   // The player page exists while something plays and for 1 minute after a pause; nothing loaded: it goes at once. The lyrics page only for songs.
   function updatePages() {
@@ -887,7 +893,7 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
     buildDots();
     if (!pageVisible(was)) {
       if (was === 2 && n) showPage(1, true);
-      else { $('sheet').className = ''; closeQueue(); showPage(0, true); }
+      else { $('sheet').className = ''; closeQueue(); showPage(homeSlot(), true); }
     } else showPage(was, false);
   }
   var sx = null, sy = 0, st = 0, dragging = false, dragEndAt = 0, vp = $('viewport');
@@ -1034,7 +1040,7 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
     if (o.device !== undefined) { S.device = o.device || 'No device'; S.supportsVolume = !!o.supportsVolume; }
     if (o.volume !== undefined && o.volume !== null && !vdrag && Date.now() - volHold > 2500) S.volume = o.volume;
     updatePages();
-    if (S.playing) { lastActive = Date.now(); if (!wasPlaying && page === 0) showPage(1); }
+    if (S.playing) { lastActive = Date.now(); if (!wasPlaying && (page === 0 || page === 5)) showPage(1); }     // music starts: jump to Now Playing from the clock or the deck
     if (!S.playing && wasPlaying) lastTouch = Date.now();     // paused/stopped: a fresh minute before drifting back
     wasPlaying = S.playing;
     renderNow();
@@ -1098,7 +1104,7 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
   var lastTouch = Date.now(), IDLE_BACK_MS = 60000;
   window.addEventListener('pointerdown', function () { lastTouch = Date.now(); }, true);
   setInterval(function () {      // nothing playing and no touch for a minute: back to the clock
-    if (NATIVE && !S.playing && page > 0 && page !== 5 && Date.now() - lastTouch > IDLE_BACK_MS && $('sheet').className !== 'open' && $('qsheet').className !== 'open' && FOCUS.state !== 'done') showPage(0);
+    if (NATIVE && !S.playing && page !== homeSlot() && Date.now() - lastTouch > IDLE_BACK_MS && $('sheet').className !== 'open' && $('qsheet').className !== 'open' && FOCUS.state !== 'done') showPage(homeSlot());
   }, 5000);
 
   // ----- focus timer: presets, a ring, silent. Kept by the shell (Android.focusSave/focusLoad) so a restart or an update does not lose it -----
@@ -1234,7 +1240,7 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
   }
   function renderDeck() {
     renderDeckHeader();
-    var t = dkTarget(), tg = dkTargets(), m = t && DK.macs[t], acts = m && m.actions || [], ssh = m && m.ssh || [];
+    var t = dkTarget(), tg = dkTargets(), m = t && DK.macs[t], acts = m && m.actions || [], ssh = m && m.ssh || [], pods = m && m.podcasts || [];
     var names = DK.known.length ? DK.known : Object.keys(DK.macs);
     var sub;
     if (t) sub = 'Docked ' + (m.dockedSince ? ago(Date.now() - m.dockedSince * 1000) : '');
@@ -1243,7 +1249,7 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
       for (var i = 0; i < names.length; i++) { var x = DK.macs[names[i]]; parts.push(dkCap(names[i]) + ': ' + (!x ? 'no news yet' : !dkFresh(x) ? 'offline' : 'not docked')); }
       sub = parts.join('   ') || 'Waiting for a Mac';
     }
-    var sig = [t, sub, tg.join(','), m && m.micMuted, acts.join(','), ssh.join(','), DK.pick, Object.keys(DK.pending).length].join('|');
+    var sig = [t, sub, tg.join(','), m && m.micMuted, acts.join(','), ssh.join(','), pods.map(function (x) { return x.n + x.t; }).join(','), DK.pick, Object.keys(DK.pending).length].join('|');
     if (sig === DK.sig) return;
     DK.sig = sig;
     $('dkname').textContent = t ? dkCap(t) + ' Mac' : 'No Mac docked';
@@ -1255,7 +1261,8 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
     for (var b = 0; b < DK_BUTTONS.length; b++) {
       var d = DK_BUTTONS[b], ok = !!t && acts.indexOf(d.a) >= 0, muted = d.a === 'mic_toggle' && ok && m.micMuted, busy = false;
       for (var id in DK.pending) if (DK.pending[id].a === d.a) busy = true;
-      var cap = d.a === 'open_terminal' && ok && acts.indexOf('ssh_connect') >= 0 && ssh.length ? 'hold: ' + (ssh.length === 1 ? ssh[0] : 'SSH') : '';
+      var cap = d.a === 'open_terminal' && ok && acts.indexOf('ssh_connect') >= 0 && ssh.length ? 'hold: ' + (ssh.length === 1 ? ssh[0] : 'SSH')
+        : d.a === 'open_pocketcasts' && ok && acts.indexOf('open_podcast') >= 0 && pods.length ? 'hold: podcasts' : '';
       var ic = d.logo ? '<svg class="logo" viewBox="0 0 24 24" style="--bc:' + d.logo.c + '"><path' + (d.logo.fr ? ' fill-rule="' + d.logo.fr + '"' : '') + ' d="' + d.logo.d + '"/></svg>'
                       : '<svg viewBox="0 0 24 24"><path d="' + d.i + (muted ? 'M4 4l16 16' : '') + '"/></svg>';
       h += '<button class="dkb' + (ok ? '' : ' off') + (muted ? ' on' : '') + (busy ? ' busy' : '') + '" data-a="' + d.a + '">' + ic + (muted ? 'Mic muted' : d.l) + '<small>' + cap + '</small></button>';
@@ -1294,23 +1301,40 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
   $('dkgrid').addEventListener('pointerdown', function (e) {
     dkLong = false; clearTimeout(dkLP); dkLP = null;
     var el = e.target; while (el && el !== this && !(el.getAttribute && el.getAttribute('data-a'))) el = el.parentNode;
-    if (!el || el === this || el.getAttribute('data-a') !== 'open_terminal' || /(^| )off( |$)/.test(el.className)) return;
-    dkLP = setTimeout(function () { dkLP = null; if (dragging) return; dkLong = true; dkSshHold(); }, 600);
+    var ha = el && el.getAttribute && el.getAttribute('data-a');
+    if (!el || el === this || (ha !== 'open_terminal' && ha !== 'open_pocketcasts') || /(^| )off( |$)/.test(el.className)) return;
+    dkLP = setTimeout(function () { dkLP = null; if (dragging) return; dkLong = true; dkHold(ha); }, 600);
   });
   window.addEventListener('pointermove', function () { if (dkLP && dragging) { clearTimeout(dkLP); dkLP = null; } });
   window.addEventListener('pointerup', function () { clearTimeout(dkLP); dkLP = null; });
   window.addEventListener('pointercancel', function () { clearTimeout(dkLP); dkLP = null; });
-  function dkSshHold() {
-    var t = dkTarget(), m = t && DK.macs[t], list = m && m.ssh || [];
-    if (!t || !m || (m.actions || []).indexOf('ssh_connect') < 0 || !list.length) { wtoast('No SSH hosts set up'); return; }
-    if (list.length === 1) { dkSend('ssh_connect', list[0], 'open_terminal'); return; }
-    var h = ''; for (var i = 0; i < list.length; i++) h += '<div class="dev" data-ssh="' + list[i] + '"><div class="nm">' + list[i] + '</div></div>';
-    $('dkslist').innerHTML = h; $('dksheet').className = 'open';
+  function dkHold(a) {
+    var t = dkTarget(), m = t && DK.macs[t], acts = m && m.actions || [];
+    if (!t || !m) return;
+    if (a === 'open_terminal') {
+      var list = m.ssh || [];
+      if (acts.indexOf('ssh_connect') < 0 || !list.length) { wtoast('No SSH hosts set up'); return; }
+      if (list.length === 1) { dkSend('ssh_connect', list[0], 'open_terminal'); return; }
+      dkMenu('Open Terminal on', list.map(function (n) { return {n: n, l: n}; }), 'ssh_connect', 'open_terminal');
+    } else {
+      var pods = m.podcasts || [];
+      if (acts.indexOf('open_podcast') < 0 || !pods.length) { wtoast('No podcasts chosen'); return; }
+      if (pods.length === 1) { dkSend('open_podcast', pods[0].n, 'open_pocketcasts'); return; }
+      dkMenu('Open in Pocket Casts', pods.map(function (x) { return {n: x.n, l: x.t}; }), 'open_podcast', 'open_pocketcasts');
+    }
+  }
+  // the picker: a short list of named choices; the clock sends only the name
+  function dkMenu(head, rows, action, shown) {
+    DK.menu = {action: action, shown: shown};
+    $('dksheetbox').getElementsByTagName('h3')[0].textContent = head;
+    var h = ''; for (var i = 0; i < rows.length; i++) h += '<div class="dev" data-n="' + rows[i].n + '"><div class="nm">' + esc(rows[i].l) + '</div></div>';
+    $('dkslist').innerHTML = h; $('dkslist').scrollTop = 0; $('dksheet').className = 'open';
   }
   $('dkslist').addEventListener('click', function (e) {
-    var el = e.target; while (el && el !== this && !(el.getAttribute && el.getAttribute('data-ssh'))) el = el.parentNode;
+    var el = e.target; while (el && el !== this && !(el.getAttribute && el.getAttribute('data-n'))) el = el.parentNode;
+    if (Date.now() - dragEndAt < 300) return;
     $('dksheet').className = '';
-    if (el && el !== this) dkSend('ssh_connect', el.getAttribute('data-ssh'), 'open_terminal');
+    if (el && el !== this && DK.menu) dkSend(DK.menu.action, el.getAttribute('data-n'), DK.menu.shown);
   });
   $('dksheet').addEventListener('click', function (e) { if (e.target === this) this.className = ''; });
   $('dkpick').addEventListener('click', function (e) { var n = e.target.getAttribute && e.target.getAttribute('data-pick'); if (n) { DK.pick = n; DK.sig = ''; renderDeck(); } });
@@ -1320,7 +1344,7 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
   if (!NATIVE && (Q.get('page') === 'deck' || Q.get('page') === '5')) {     // desktop preview: ?page=deck, add &dock=none or &dock=both
     var nowS = Math.floor(Date.now() / 1000), dk = Q.get('dock') || 'personal', all = ['open_spotify', 'open_pocketcasts', 'open_website', 'open_claude_new', 'open_chatgpt_new', 'open_terminal', 'mic_toggle', 'open_alfred'];
     DK.known = ['personal', 'work'];
-    DK.macs.personal = {type: 'state', mac: 'personal', docked: dk === 'personal' || dk === 'both', dockedSince: nowS - 7200, actions: all.concat(['ssh_connect']), ssh: Q.get('ssh') === '2' ? ['alfred', 'pi'] : ['alfred'], micMuted: !!Q.get('muted'), online: true, ts: nowS};
+    DK.macs.personal = {type: 'state', mac: 'personal', docked: dk === 'personal' || dk === 'both', dockedSince: nowS - 7200, actions: all.concat(['ssh_connect', 'open_podcast']), ssh: Q.get('ssh') === '2' ? ['alfred', 'pi'] : ['alfred'], podcasts: [{n: 'newsagents', t: 'The News Agents'}, {n: 'footballdaily', t: 'Football Daily'}, {n: 'rest', t: 'The Rest Is Politics'}], micMuted: !!Q.get('muted'), online: true, ts: nowS};
     DK.macs.work = {type: 'state', mac: 'work', docked: dk === 'work' || dk === 'both', dockedSince: nowS - 600, actions: all.slice(0, 7), ssh: [], micMuted: false, online: dk !== 'offline', ts: nowS};
   }
   if (!want && NATIVE && Android.lastPage) { try { if (Android.lastPage() === 'deck') page = 5; } catch (e) {} }

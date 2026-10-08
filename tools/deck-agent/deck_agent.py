@@ -13,7 +13,9 @@ CONFIG_PATH = os.path.expanduser("~/.config/deck-agent/config.json")
 MAX_AGE = 30          # seconds a command stays valid
 FUTURE_SLACK = 5
 ALL_ACTIONS = ["open_spotify", "open_pocketcasts", "open_website", "open_claude_new",
-               "open_chatgpt_new", "open_terminal", "mic_toggle", "open_alfred", "ssh_connect"]
+               "open_chatgpt_new", "open_terminal", "mic_toggle", "open_alfred", "ssh_connect", "open_podcast"]
+_UUID = re.compile(r"[0-9a-fA-F-]{8,40}\Z")
+_LINK = re.compile(r"[a-z][a-z0-9+.-]{1,20}://[^\s]{1,280}\Z")
 _APP = re.compile(r"[A-Za-z0-9][A-Za-z0-9 .-]{0,39}\Z")
 _NAME = re.compile(r"[a-z0-9_]{1,24}\Z")
 _USER = re.compile(r"[A-Za-z_][A-Za-z0-9._-]{0,31}\Z")
@@ -91,6 +93,24 @@ def build_argv(action, arg, cfg):
     return None
 
 
+def podcasts(cfg):
+    """{name: (title, url)} for the valid entries of cfg["podcasts"]. The url is a Pocket Casts link (https:// or an app scheme)."""
+    out = {}
+    for name, e in (cfg.get("podcasts") or {}).items():
+        try: title, url = str(e["title"])[:60], str(e["url"])
+        except (KeyError, TypeError, AttributeError): continue
+        if _NAME.match(name) and _LINK.match(url) and title: out[name] = (title, url)
+    return out
+
+
+def podcast_argv(cfg, name):
+    """argv for opening one saved podcast: handed to the Pocket Casts app ("app", default) or to the system default handler ("default")."""
+    e = podcasts(cfg).get(name or "")
+    if not e: return None
+    if cfg.get("podcast_open", "app") == "default": return ["open", e[1]]
+    return ["open", "-a", "Pocket Casts", e[1]]
+
+
 def ssh_targets(cfg):
     """{name: (user, host, port)} for the valid entries of cfg["ssh_targets"]; anything odd is ignored (it ends up on a command line)."""
     out = {}
@@ -126,7 +146,8 @@ def write_ssh_command(cfg, name, directory=None):
 def available_actions(cfg):
     out = []
     for a in cfg["actions"]:
-        if a == "mic_toggle" or (a == "ssh_connect" and ssh_targets(cfg)) or (a in ALL_ACTIONS and a != "ssh_connect" and build_argv(a, None, cfg)):
+        if a == "mic_toggle" or (a == "ssh_connect" and ssh_targets(cfg)) or (a == "open_podcast" and podcasts(cfg)) \
+                or (a in ALL_ACTIONS and a not in ("ssh_connect", "open_podcast") and build_argv(a, None, cfg)):
             out.append(a)
     return out
 
@@ -178,6 +199,9 @@ def run_action(action, arg, cfg, runner=None, osa=None):
         path = write_ssh_command(cfg, arg)
         if not path: return False, "unknown host"
         argv = ["open", "-a", "Terminal", path]
+    elif action == "open_podcast":
+        argv = podcast_argv(cfg, arg)
+        if not argv: return False, "unknown podcast"
     else:
         argv = build_argv(action, arg, cfg)
     try:
@@ -247,6 +271,7 @@ def subscribe(cfg, topic, since, on_msg, stop):
 def state_message(cfg, ds, now):
     return signed(cfg["secret"], {"type": "state", "v": 1, "mac": cfg["mac"], "docked": ds.docked,
                                   "dockedSince": ds.since, "actions": available_actions(cfg), "ssh": sorted(ssh_targets(cfg)),
+                                  "podcasts": [{"n": n, "t": podcasts(cfg)[n][0]} for n in sorted(podcasts(cfg), key=lambda k: podcasts(cfg)[k][0].lower())],
                                   "micMuted": mic_muted(), "online": True, "ts": int(now)})
 
 
@@ -276,7 +301,7 @@ def run(cfg):
     def bye(*_):
         stop.set()
         try: publish(cfg, state_topic, signed(cfg["secret"], {"type": "state", "v": 1, "mac": cfg["mac"], "docked": False,
-                                                              "dockedSince": None, "actions": [], "ssh": [], "micMuted": False,
+                                                              "dockedSince": None, "actions": [], "ssh": [], "podcasts": [], "micMuted": False,
                                                               "online": False, "ts": int(time.time())}), timeout=3)
         except OSError: pass
         sys.exit(0)
@@ -328,6 +353,51 @@ def add_ssh(path, name, dest):
     os.replace(tmp, path)
 
 
+def _write_config(path, cfg):
+    tmp = path + ".new"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f: json.dump(cfg, f, indent=2); f.write("\n")
+    os.replace(tmp, path)
+
+
+def add_podcast(path, ref, title):
+    """Saves one podcast for the Pocket Casts long-press list. ref = a Pocket Casts show uuid (turned into a share link) or a link."""
+    title = title.strip()
+    if not title or len(title) > 60: raise SystemExit("give a title of 1-60 characters")
+    cfg = load_config(path)
+    if _UUID.match(ref): url = cfg.get("podcast_url", "https://pca.st/podcast/{uuid}").replace("{uuid}", ref)
+    else: url = ref
+    if not _LINK.match(url): raise SystemExit("not a link I can open: use a show uuid or something like https://... or pktc://...")
+    base = re.sub(r"[^a-z0-9]+", "_", title.lower()).strip("_")[:22] or "podcast"
+    name, n = base, 2
+    existing = cfg.setdefault("podcasts", {})
+    while name in existing and existing[name].get("url") != url:
+        name = "%s_%d" % (base[:20], n); n += 1
+    existing[name] = {"title": title, "url": url}
+    if "open_podcast" not in cfg["actions"]: cfg["actions"].append("open_podcast")
+    _write_config(path, cfg)
+    return name
+
+
+def remove_podcast(path, name):
+    cfg = load_config(path)
+    if name not in (cfg.get("podcasts") or {}): raise SystemExit("no podcast called %r" % name)
+    del cfg["podcasts"][name]; _write_config(path, cfg)
+
+
+_OPTIONS = {"podcast_open": lambda v: v in ("app", "default"), "browser": lambda v: bool(_APP.match(v)),
+            "chatgpt_new_keystroke": lambda v: v in ("true", "false"), "podcast_url": lambda v: v.startswith("https://") and "{uuid}" in v and " " not in v}
+
+
+def set_option(path, key, value):
+    """Sets one of a few known options in the config file."""
+    if key not in _OPTIONS: raise SystemExit("unknown option; allowed: " + ", ".join(sorted(_OPTIONS)))
+    if not _OPTIONS[key](value): raise SystemExit("not an allowed value for %s" % key)
+    cfg = load_config(path)
+    cfg[key] = (value == "true") if key == "chatgpt_new_keystroke" else value
+    _write_config(path, cfg)
+
+
 def set_site(path, name, url):
     """Sets one named site in the config file (keeps its 600 mode). url = an https:// address, or "newtab" for a new Chrome tab."""
     if not _NAME.match(name): raise SystemExit("name must be [a-z0-9_]{1,24}")
@@ -368,6 +438,17 @@ def main(argv):
         if len(argv) < 4: raise SystemExit("usage: deck_agent.py add-ssh <name> <user@host[:port]>")
         add_ssh(CONFIG_PATH, argv[2], argv[3])
         print("added ssh target %r; restart the agent: launchctl kickstart -k gui/$(id -u)/com.chris.deck-agent" % argv[2])
+    elif cmd == "add-podcast":
+        # deck_agent.py add-podcast <uuid | https://... | scheme://...> <title...>   (then restart the agent)
+        if len(argv) < 4: raise SystemExit("usage: deck_agent.py add-podcast <uuid-or-link> <title>")
+        name = add_podcast(CONFIG_PATH, argv[2], " ".join(argv[3:]))
+        print("added podcast %r as %r; restart the agent: launchctl kickstart -k gui/$(id -u)/com.chris.deck-agent" % (" ".join(argv[3:]), name))
+    elif cmd == "remove-podcast":
+        if len(argv) < 3: raise SystemExit("usage: deck_agent.py remove-podcast <name>")
+        remove_podcast(CONFIG_PATH, argv[2]); print("removed; restart the agent")
+    elif cmd == "set-option":
+        if len(argv) < 4: raise SystemExit("usage: deck_agent.py set-option <podcast_open|browser|chatgpt_new_keystroke|podcast_url> <value>")
+        set_option(CONFIG_PATH, argv[2], argv[3]); print("set %s; restart the agent: launchctl kickstart -k gui/$(id -u)/com.chris.deck-agent" % argv[2])
     elif cmd == "set-site":
         # deck_agent.py set-site <name> <https://url | newtab>   (then restart the agent)
         if len(argv) < 4: raise SystemExit("usage: deck_agent.py set-site <name> <https://url|newtab>")
@@ -380,7 +461,7 @@ def main(argv):
     elif cmd == "run":
         run(load_config(argv[2] if len(argv) > 2 else CONFIG_PATH))
     else:
-        raise SystemExit("usage: deck_agent.py [init <personal|work> [alfred-bundle-id]|add-ssh <name> <user@host>|set-site <name> <https://url|newtab>|clock-command|run [config]|status|gen-secret|urlschemes <App.app>]")
+        raise SystemExit("usage: deck_agent.py [init <personal|work> [alfred-bundle-id]|add-ssh <name> <user@host>|add-podcast <uuid|link> <title>|remove-podcast <name>|set-option <key> <value>|set-site <name> <https://url|newtab>|clock-command|run [config]|status|gen-secret|urlschemes <App.app>]")
 
 
 if __name__ == "__main__":

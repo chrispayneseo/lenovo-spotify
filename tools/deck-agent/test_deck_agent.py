@@ -181,6 +181,36 @@ check("add-ssh stores the target, enables ssh_connect and keeps mode 600", ac["s
 try: da.add_ssh(ap, "x", "chris@-bad"); check("add-ssh refuses a bad destination", False)
 except SystemExit: check("add-ssh refuses a bad destination", True)
 
+# ---- podcasts (Pocket Casts long-press list) ----
+pp = os.path.join(tempfile.mkdtemp(), "pod.json"); da.init_config("personal", path=pp)
+n1 = da.add_podcast(pp, "0123abcd-4567-89ab-cdef-0123456789ab", "The News Agents")
+n2 = da.add_podcast(pp, "https://pca.st/podcast/fedcba98-7654-3210-fedc-ba9876543210", "Football Daily")
+n3 = da.add_podcast(pp, "pktc://show/abc123", "Odd One")
+pc = da.load_config(pp)
+check("a podcast is saved under a slug of its title, with a share link built from the uuid", n1 == "the_news_agents" and pc["podcasts"][n1] == {"title": "The News Agents", "url": "https://pca.st/podcast/0123abcd-4567-89ab-cdef-0123456789ab"})
+check("a full link or an app-scheme link is kept as given", pc["podcasts"][n2]["url"].startswith("https://pca.st/podcast/fedcba") and pc["podcasts"][n3]["url"] == "pktc://show/abc123")
+check("saving enables open_podcast, mode 600", "open_podcast" in pc["actions"] and stat.S_IMODE(os.stat(pp).st_mode) == 0o600)
+check("the same title twice gets its own name", da.add_podcast(pp, "11111111-2222-3333-4444-555555555555", "The News Agents") == "the_news_agents_2")
+for bad in ("not a link", "javascript:alert(1)", "https://a b", "-oProxy"):
+    try: da.add_podcast(pp, bad, "X"); check("add-podcast refuses " + bad, False)
+    except SystemExit: check("add-podcast refuses " + bad, True)
+pc = da.load_config(pp)
+check("open_podcast is available once podcasts exist, not without them", "open_podcast" in da.available_actions(pc) and "open_podcast" not in da.available_actions(dict(pc, podcasts={})))
+check("open_podcast opens the link in the Pocket Casts app by default", da.podcast_argv(pc, "the_news_agents") == ["open", "-a", "Pocket Casts", "https://pca.st/podcast/0123abcd-4567-89ab-cdef-0123456789ab"])
+check("or with the system default handler when set", da.podcast_argv(dict(pc, podcast_open="default"), "the_news_agents")[:1] == ["open"] and "-a" not in da.podcast_argv(dict(pc, podcast_open="default"), "the_news_agents"))
+check("an unknown podcast name is refused", da.podcast_argv(pc, "nope") is None and da.run_action("open_podcast", "nope", pc, runner=lambda a: 0) == (False, "unknown podcast"))
+seen = []
+check("run_action opens the chosen podcast", da.run_action("open_podcast", n2, pc, runner=lambda a: seen.append(a) or 0) == (True, None) and seen[0][-1].startswith("https://pca.st/podcast/fedcba"))
+check("a hand-edited bad entry is ignored", sorted(da.podcasts(dict(pc, podcasts={"ok": {"title": "A", "url": "https://x.y/z"}, "bad": {"title": "B", "url": "rm -rf /"}, "Bad2": {"title": "C", "url": "https://x"}}))) == ["ok"])
+st = da.state_message(pc, dock.DockState(), now)
+check("the state lists podcasts by title, with their names", [x["t"] for x in st["podcasts"]] == ["Football Daily", "Odd One", "The News Agents", "The News Agents"] and st["podcasts"][2]["n"] == "the_news_agents" and da.verify(pc["secret"], st))
+da.remove_podcast(pp, n3); check("remove-podcast removes one", n3 not in da.load_config(pp)["podcasts"])
+da.set_option(pp, "podcast_open", "default"); da.set_option(pp, "chatgpt_new_keystroke", "true")
+check("set-option sets known options", da.load_config(pp)["podcast_open"] == "default" and da.load_config(pp)["chatgpt_new_keystroke"] is True)
+for k, v in (("podcast_open", "weird"), ("nope", "x"), ("browser", "a;b")):
+    try: da.set_option(pp, k, v); check("set-option refuses %s=%s" % (k, v), False)
+    except SystemExit: check("set-option refuses %s=%s" % (k, v), True)
+
 # ---- mic toggle with a fake osascript ----
 home = tempfile.mkdtemp(); os.makedirs(home + "/.config/deck-agent"); os.environ["HOME"] = home
 vol = ["60"]; calls = []
