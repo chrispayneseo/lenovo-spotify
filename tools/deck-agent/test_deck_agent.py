@@ -27,13 +27,13 @@ Hardware Port: iPhone USB
 Device: en9
 Ethernet Address: aa:bb:cc:00:00:04
 """
-UP = "en7: flags=8863<UP>\n\tether aa:bb:cc:00:00:03\n\tinet 192.168.0.40 netmask 0xffffff00 broadcast 192.168.0.255\n\tstatus: active\n"
+UP = "en7: flags=8863<UP>\n\tether aa:bb:cc:00:00:03\n\tmedia: autoselect (1000baseT <full-duplex>)\n\tinet 192.168.0.40 netmask 0xffffff00 broadcast 192.168.0.255\n\tstatus: active\n"
 DOWN = "en7: flags=8822<BROADCAST>\n\tether aa:bb:cc:00:00:03\n\tstatus: inactive\n"
-NOIP = "en7: flags=8863<UP>\n\tether aa:bb:cc:00:00:03\n\tstatus: active\n"
-LINKLOCAL = "en7: flags=8863<UP>\n\tinet 169.254.12.3 netmask 0xffff0000\n\tstatus: active\n"
+NOIP = "en7: flags=8863<UP>\n\tether aa:bb:cc:00:00:03\n\tmedia: autoselect (1000baseT <full-duplex>)\n\tstatus: active\n"
+LINKLOCAL = "en7: flags=8863<UP>\n\tmedia: autoselect (1000baseT <full-duplex>)\n\tinet 169.254.12.3 netmask 0xffff0000\n\tstatus: active\n"
 
 # ---- dock detection ----
-check("only Ethernet/LAN ports count", dock.wired_devices(PORTS) == ["en4", "en7"])
+check("Wi-Fi, bridge and iPhone ports are excluded by name", dock.wired_devices(PORTS) == ["en4", "en7"])
 check("Wi-Fi, bridge, iPhone USB ignored", "en0" not in dock.wired_devices(PORTS) and "bridge0" not in dock.wired_devices(PORTS) and "en9" not in dock.wired_devices(PORTS))
 check("active link with an IP is up", dock.link_up(UP))
 check("inactive link is down", not dock.link_up(DOWN))
@@ -58,6 +58,41 @@ check("3 s of docked: committed, since set", ds.update(True, 113) and ds.docked 
 ds.update(False, 200); check("unplug is also debounced", ds.docked)
 check("unplug commits after 3 s", ds.update(False, 203) and not ds.docked and ds.since is None)
 d2 = dock.DockState(); d2.start(True, 50); check("start() takes the first reading directly", d2.docked and d2.since == 50)
+
+# real output from Chris's MacBook Air (adapter named after its chip, Wi-Fi also active)
+REAL_PORTS = """Hardware Port: Ethernet Adapter (en2)
+Device: en2
+Ethernet Address: 8e:58:06:2c:e3:cc
+
+Hardware Port: AX88179A
+Device: en5
+Ethernet Address: a0:ce:c8:ad:ea:51
+
+Hardware Port: Thunderbolt Bridge
+Device: bridge0
+Ethernet Address: 36:5d:b9:66:ad:80
+
+Hardware Port: Wi-Fi
+Device: en0
+Ethernet Address: fc:b2:14:7b:71:e1
+
+Hardware Port: Thunderbolt 1
+Device: en1
+Ethernet Address: 36:5d:b9:66:ad:80
+"""
+IF = {"en2": "en2: flags=8863<UP>\n\tmedia: none\n\tstatus: inactive\n",
+      "en1": "en1: flags=8963<UP>\n\tmedia: autoselect <full-duplex>\n\tstatus: inactive\n",
+      "en0": "en0: flags=8863<UP>\n\tmedia: autoselect\n\tinet 192.168.0.119 netmask 0xffffff00\n\tstatus: active\n",
+      "en5": "en5: flags=8863<UP>\n\tmedia: autoselect (1000baseT <full-duplex>)\n\tinet 192.168.0.161 netmask 0xffffff00\n\tstatus: active\n"}
+def real(unplugged=False):
+    def run(argv):
+        if argv[0] == "networksetup": return REAL_PORTS
+        if argv[1] == "en5" and unplugged: return "en5: flags=8822\n\tmedia: autoselect (none)\n\tstatus: inactive\n"
+        return IF[argv[1]]
+    return run
+check("chip-named USB adapter (AX88179A) with cable in counts as docked", dock.raw_docked(real()))
+check("same Mac with the cable out is not docked (Wi-Fi alone does not count)", not dock.raw_docked(real(unplugged=True)))
+check("Wi-Fi with an IP is never mistaken for Ethernet", not dock.link_up(IF["en0"]))
 
 # ---- signing and command checks ----
 SECRET = "s" * 40

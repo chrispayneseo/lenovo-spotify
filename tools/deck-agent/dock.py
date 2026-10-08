@@ -7,22 +7,22 @@ tested with canned output on any OS.
 import re, subprocess
 
 _PORT_RE = re.compile(r"Hardware Port:\s*(.+?)\s*\nDevice:\s*(\S+)", re.M)
-_ETHERNET = re.compile(r"ethernet|\blan\b", re.I)
-_NOT_WIRED = re.compile(r"wi-?fi|airport|bridge|bluetooth|iphone|ipad|vpn|tunnel", re.I)
+# Ports that are never the desk cable. Adapters are often named after their chip
+# (e.g. "AX88179A"), so wired ports are not recognised by name but by the link
+# itself (see link_up).
+_NOT_WIRED = re.compile(r"wi-?fi|airport|bridge|bluetooth|iphone|ipad|vpn|tunnel|thunderbolt \d", re.I)
 
 
 def wired_devices(hardware_ports_text):
-    """Device names (en5, ...) of Ethernet-type hardware ports."""
-    out = []
-    for name, dev in _PORT_RE.findall(hardware_ports_text):
-        if _ETHERNET.search(name) and not _NOT_WIRED.search(name):
-            out.append(dev)
-    return out
+    """Device names (en5, ...) of hardware ports that could be a wired adapter."""
+    return [dev for name, dev in _PORT_RE.findall(hardware_ports_text) if not _NOT_WIRED.search(name)]
 
 
 def link_up(ifconfig_text):
-    """True when the link is active and has a real (non link-local) IPv4 address."""
+    """True for an active Ethernet link (media like 1000baseT) with a real IPv4 address."""
     if not re.search(r"^\s*status:\s*active\s*$", ifconfig_text, re.M):
+        return False
+    if not re.search(r"^\s*media:.*\d+base", ifconfig_text, re.M | re.I):
         return False
     for ip in re.findall(r"^\s*inet\s+(\d+\.\d+\.\d+\.\d+)", ifconfig_text, re.M):
         if not ip.startswith("169.254.") and not ip.startswith("127."):
