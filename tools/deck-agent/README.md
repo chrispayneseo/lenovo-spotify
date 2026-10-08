@@ -1,0 +1,38 @@
+# Deck agent (Mac side of the clock's Stream Deck page)
+
+Plan: `apps/clock/DECK-PLAN.md`. This is phase 1: the agent only. The clock page comes next.
+
+The agent runs on a MacBook, makes outbound connections only (ntfy), runs a fixed whitelist of named actions when the clock asks, and reports whether the Mac is **docked** (connected by Ethernet). Standard library only; Python 3 from Xcode tools (`/usr/bin/python3`) is enough.
+
+## What it does
+- **Dock detection** (`dock.py`): read-only. Finds Ethernet-type hardware ports (`networksetup -listallhardwareports`, ignoring Wi-Fi, Thunderbolt Bridge, iPhone USB, VPN), and checks `ifconfig <dev>` for `status: active` plus a real IPv4 address (link-local 169.254 does not count). A change must hold for 3 s before it is reported. Wi-Fi is left alone.
+- **State message** on `<prefix>-<mac>-state`: `docked`, `dockedSince`, `actions` it supports, `micMuted`, `online`. Sent at start, on any change, after waking from sleep, after each command, and every `heartbeat_interval` seconds (default 600; keep it high to stay inside ntfy.sh free limits, check their current numbers). A clean shutdown sends `online:false`. The clock should treat a state older than about 3 intervals as "unknown".
+- **Commands** on `<prefix>-<mac>-cmd`: JSON `{type:"cmd", v:1, id, action, arg, ts, sig}`. `sig` is HMAC-SHA256 over the canonical JSON (sorted keys, no spaces, without `sig`) with the shared secret. Rejected if the signature is wrong, `ts` is older than 30 s, the id was seen before, or the action is not in the whitelist or not enabled in this Mac's config. Each command gets a signed `ack`.
+- **Whitelist** (the only things it can ever do): `open_spotify`, `open_pocketcasts`, `open_website` (arg = a name in `sites`, https only), `open_claude_new`, `open_chatgpt_new`, `open_terminal`, `mic_toggle` (input volume 0 and back), `open_alfred` (by Chrome-app bundle id). No shell, no free-form arguments. The work Mac's config simply omits actions it should not have.
+
+## Set up on the personal Mac
+1. Copy this folder to `~/deck-agent`. Make the secret: `python3 ~/deck-agent/deck_agent.py gen-secret` (run it twice: one for `secret`, one for `topic_prefix`).
+2. `mkdir -p ~/.config/deck-agent && cp config.example.json ~/.config/deck-agent/config.json && chmod 600 ~/.config/deck-agent/config.json`, then edit: `mac`, `topic_prefix`, `secret`, `sites`, `alfred_bundle_id`. Never commit this file; the secret and topic are what protect the Mac.
+3. Check dock detection (read-only): `python3 ~/deck-agent/deck_agent.py status` with the cable in, then out.
+4. Run in the foreground first: `python3 ~/deck-agent/deck_agent.py run`. It logs docked changes and every command it accepts or rejects.
+5. When happy: copy `com.chris.deck-agent.plist` to `~/Library/LaunchAgents/` (fix the paths/username), then `launchctl load ~/Library/LaunchAgents/com.chris.deck-agent.plist`.
+
+## Test the actions by hand (before the clock exists)
+```
+python3 - <<'PY'
+import sys, time, uuid, json, urllib.request
+sys.path.insert(0, "/Users/chris/deck-agent"); import deck_agent as da
+cfg = da.load_config(); cmd_topic, _ = da.topics(cfg)
+da.publish(cfg, cmd_topic, da.signed(cfg["secret"], {"type": "cmd", "v": 1, "id": uuid.uuid4().hex, "action": "open_spotify", "arg": None, "ts": int(time.time())}))
+PY
+```
+Replace `open_spotify` with each action in turn.
+
+## Claude / ChatGPT "new chat" deep links
+By default those two buttons just open the app. To see whether an app registers a URL scheme: `python3 deck_agent.py urlschemes /Applications/Claude.app` (read-only; same for ChatGPT). If a scheme looks right, test it by hand (`open "<scheme>://..."`); if it opens a new chat, put it in `claude_new_url` / `chatgpt_new_url`. Simulating the ⌘N shortcut needs Accessibility permission and is not part of phase 1.
+
+## Work Mac
+Do not install until IT policy is checked. Use a separate `mac:"work"` config with a different `topic_prefix` and `secret`, and a short `actions` list (no `open_alfred`).
+
+## Tests
+`python3 tools/deck-agent/test_deck_agent.py` (canned `networksetup`/`ifconfig` output, fake ntfy server; runs on any OS).

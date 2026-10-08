@@ -1,0 +1,12 @@
+{
+  "mac": "personal",
+  "topic_prefix": "REPLACE-with-random-hex-from-gen-secret",
+  "secret": "REPLACE-with-output-of-deck_agent.py-gen-secret",
+  "ntfy_base": "https://ntfy.sh",
+  "actions": ["open_spotify", "open_pocketcasts", "open_website", "open_claude_new", "open_chatgpt_new", "open_terminal", "mic_toggle", "open_alfred"],
+  "sites": {"site1": "https://example.com"},
+  "alfred_bundle_id": "com.google.Chrome.app.bpidpiliogmdlgjlmhajbbkoenjkfdlh",
+  "claude_new_url": null,
+  "chatgpt_new_url": null,
+  "heartbeat_interval": 600
+}

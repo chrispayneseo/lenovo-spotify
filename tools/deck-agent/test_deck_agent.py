@@ -1,0 +1,148 @@
+import http.server, json, os, stat, sys, tempfile, threading, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dock, deck_agent as da
+
+ok = 0
+def check(name, cond):
+    global ok
+    assert cond, name; ok += 1
+
+PORTS = """Hardware Port: Ethernet Adapter (en4)
+Device: en4
+Ethernet Address: aa:bb:cc:00:00:01
+
+Hardware Port: Wi-Fi
+Device: en0
+Ethernet Address: aa:bb:cc:00:00:02
+
+Hardware Port: Thunderbolt Bridge
+Device: bridge0
+Ethernet Address: N/A
+
+Hardware Port: USB 10/100/1G/2.5G LAN
+Device: en7
+Ethernet Address: aa:bb:cc:00:00:03
+
+Hardware Port: iPhone USB
+Device: en9
+Ethernet Address: aa:bb:cc:00:00:04
+"""
+UP = "en7: flags=8863<UP>\n\tether aa:bb:cc:00:00:03\n\tinet 192.168.0.40 netmask 0xffffff00 broadcast 192.168.0.255\n\tstatus: active\n"
+DOWN = "en7: flags=8822<BROADCAST>\n\tether aa:bb:cc:00:00:03\n\tstatus: inactive\n"
+NOIP = "en7: flags=8863<UP>\n\tether aa:bb:cc:00:00:03\n\tstatus: active\n"
+LINKLOCAL = "en7: flags=8863<UP>\n\tinet 169.254.12.3 netmask 0xffff0000\n\tstatus: active\n"
+
+# ---- dock detection ----
+check("only Ethernet/LAN ports count", dock.wired_devices(PORTS) == ["en4", "en7"])
+check("Wi-Fi, bridge, iPhone USB ignored", "en0" not in dock.wired_devices(PORTS) and "bridge0" not in dock.wired_devices(PORTS) and "en9" not in dock.wired_devices(PORTS))
+check("active link with an IP is up", dock.link_up(UP))
+check("inactive link is down", not dock.link_up(DOWN))
+check("active but no address is down", not dock.link_up(NOIP))
+check("link-local address is down", not dock.link_up(LINKLOCAL))
+def fake(up_dev):
+    def run(argv):
+        if argv[0] == "networksetup": return PORTS
+        return UP if argv[1] == up_dev else DOWN
+    return run
+check("docked when a wired port is up", dock.raw_docked(fake("en7")))
+check("not docked when all wired ports are down", not dock.raw_docked(fake("none")))
+def boom(argv): raise OSError("no tool")
+check("tool failure means not docked", not dock.raw_docked(boom))
+
+ds = dock.DockState(hold=3)
+check("starts undocked", not ds.docked and ds.since is None)
+check("a first docked reading does not commit yet", not ds.update(True, 100) and not ds.docked)
+check("a wiggle (back to undocked) cancels it", not ds.update(False, 101) and not ds.docked)
+ds.update(True, 110); check("2 s of docked: still not committed", not ds.update(True, 112) and not ds.docked)
+check("3 s of docked: committed, since set", ds.update(True, 113) and ds.docked and ds.since == 113)
+ds.update(False, 200); check("unplug is also debounced", ds.docked)
+check("unplug commits after 3 s", ds.update(False, 203) and not ds.docked and ds.since is None)
+d2 = dock.DockState(); d2.start(True, 50); check("start() takes the first reading directly", d2.docked and d2.since == 50)
+
+# ---- signing and command checks ----
+SECRET = "s" * 40
+cfg = {"mac": "personal", "topic_prefix": "pfx", "secret": SECRET, "ntfy_base": "http://x",
+       "actions": ["open_spotify", "open_website", "mic_toggle", "open_alfred", "open_claude_new"],
+       "sites": {"site1": "https://example.com/a", "bad": "http://nope"}, "alfred_bundle_id": "com.google.Chrome.app.abc"}
+def cmd(action="open_spotify", ts=None, mid="m1", arg=None, secret=SECRET):
+    return da.signed(secret, {"type": "cmd", "v": 1, "id": mid, "action": action, "arg": arg, "ts": int(ts if ts is not None else time.time())})
+now = time.time()
+check("good command accepted", da.check_command(cfg, cmd(), now, da.Replay()) == (True, None))
+check("wrong secret rejected", da.check_command(cfg, cmd(secret="t" * 40), now, da.Replay())[1] == "bad signature")
+m = cmd(); m["action"] = "open_terminal"
+check("tampered action rejected", da.check_command(cfg, m, now, da.Replay())[1] == "bad signature")
+check("old command rejected", da.check_command(cfg, cmd(ts=now - 60), now, da.Replay())[1] == "stale")
+check("far-future command rejected", da.check_command(cfg, cmd(ts=now + 60), now, da.Replay())[1] == "stale")
+r = da.Replay(); da.check_command(cfg, cmd(mid="x"), now, r)
+check("same id twice rejected", da.check_command(cfg, cmd(mid="x"), now, r)[1] == "replay")
+check("unknown action rejected", da.check_command(cfg, cmd(action="rm_rf"), now, da.Replay())[1] == "unknown action")
+check("non-dict rejected", da.check_command(cfg, "hello", now, da.Replay())[0] is False)
+check("state messages are not commands", da.check_command(cfg, da.signed(SECRET, {"type": "state", "ts": int(now)}), now, da.Replay())[1] == "not a command")
+
+# ---- actions ----
+check("spotify argv", da.build_argv("open_spotify", None, cfg) == ["open", "-a", "Spotify"])
+check("website uses the named https url", da.build_argv("open_website", None, cfg) == ["open", "https://example.com/a"])
+check("website refuses http and unknown names", da.build_argv("open_website", "bad", cfg) is None and da.build_argv("open_website", "zzz", cfg) is None)
+check("alfred opens by bundle id", da.build_argv("open_alfred", None, cfg) == ["open", "-b", "com.google.Chrome.app.abc"])
+check("claude new chat defaults to opening the app", da.build_argv("open_claude_new", None, cfg) == ["open", "-a", "Claude"])
+c2 = dict(cfg, claude_new_url="claude://new")
+check("claude deep link used when configured", da.build_argv("open_claude_new", None, c2) == ["open", "claude://new"])
+check("a url with no scheme separator is ignored", da.build_argv("open_claude_new", None, dict(cfg, claude_new_url="rm -rf")) == ["open", "-a", "Claude"])
+check("only configured actions are available", da.available_actions(cfg) == ["open_spotify", "open_website", "mic_toggle", "open_alfred", "open_claude_new"])
+work = dict(cfg, actions=["open_spotify", "mic_toggle"])
+check("work-style config omits alfred", "open_alfred" not in da.available_actions(work))
+check("alfred without a bundle id is unavailable", "open_alfred" not in da.available_actions({k: v for k, v in cfg.items() if k != "alfred_bundle_id"}))
+check("action not in config refused", da.run_action("open_terminal", None, cfg, runner=lambda a: 0) == (False, "not available"))
+seen = []
+check("allowed action runs argv through the runner", da.run_action("open_spotify", None, cfg, runner=lambda a: seen.append(a) or 0) == (True, None) and seen == [["open", "-a", "Spotify"]])
+check("non-zero exit is reported", da.run_action("open_spotify", None, cfg, runner=lambda a: 1) == (False, "exit 1"))
+
+# ---- mic toggle with a fake osascript ----
+home = tempfile.mkdtemp(); os.makedirs(home + "/.config/deck-agent"); os.environ["HOME"] = home
+vol = ["60"]; calls = []
+def osa(s):
+    calls.append(s)
+    if s.startswith("input volume"): return vol[0]
+    vol[0] = s.rsplit(" ", 1)[1]; return ""
+da.mic_toggle(cfg, run=osa); check("first toggle mutes", vol[0] == "0")
+da.mic_toggle(cfg, run=osa); check("second toggle restores the old level", vol[0] == "60")
+
+# ---- config file ----
+p = tempfile.mktemp(); open(p, "w").write(json.dumps({"mac": "personal", "topic_prefix": "pfx", "secret": SECRET}))
+os.chmod(p, 0o644)
+try: da.load_config(p); check("group/world readable config refused", False)
+except SystemExit: check("group/world readable config refused", True)
+os.chmod(p, 0o600); c = da.load_config(p)
+check("defaults filled in", c["ntfy_base"] == "https://ntfy.sh" and c["actions"] == da.ALL_ACTIONS)
+check("topic names", da.topics(c) == ("pfx-personal-cmd", "pfx-personal-state"))
+open(p, "w").write(json.dumps({"mac": "personal", "topic_prefix": "pfx", "secret": "short"}))
+try: da.load_config(p); check("short secret refused", False)
+except SystemExit: check("short secret refused", True)
+
+# ---- ntfy parsing, publish, subscribe against a fake server ----
+check("message line parsed", da.parse_ntfy_line(json.dumps({"event": "message", "message": '{"a":1}'})) == {"a": 1})
+check("keepalive/open lines ignored", da.parse_ntfy_line('{"event":"keepalive"}') is None and da.parse_ntfy_line("not json") is None)
+check("non-JSON message body ignored", da.parse_ntfy_line(json.dumps({"event": "message", "message": "hi"})) is None)
+
+posted = []
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_POST(self):
+        posted.append((self.path, self.rfile.read(int(self.headers["Content-Length"])))); self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
+    def do_GET(self):
+        self.send_response(200); self.end_headers()
+        self.wfile.write(json.dumps({"event": "open"}).encode() + b"\n")
+        self.wfile.write(json.dumps({"event": "message", "message": json.dumps(cmd(mid="s1"))}).encode() + b"\n")
+        self.wfile.flush(); time.sleep(0.3)
+srv = http.server.HTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+fc = dict(cfg, ntfy_base="http://127.0.0.1:%d" % srv.server_port)
+da.publish(fc, "pfx-personal-state", {"hello": 1})
+check("publish posts JSON to the topic path", posted == [("/pfx-personal-state", b'{"hello": 1}')])
+got = []; stop = threading.Event()
+t = threading.Thread(target=da.subscribe, args=(fc, "pfx-personal-cmd", 0, lambda m: (got.append(m), stop.set()), stop), daemon=True); t.start()
+t.join(5)
+check("subscribe delivers the command from the stream", len(got) == 1 and got[0]["id"] == "s1")
+st = da.state_message(dict(cfg), dock.DockState(), now)
+check("state message is signed and lists actions", da.verify(SECRET, st) and st["actions"] and st["docked"] is False)
+
+print("deck-agent: %d checks passed" % ok)
