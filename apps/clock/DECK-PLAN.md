@@ -69,3 +69,10 @@ Mac agents --publish heartbeat/state--> relay --subscribe--> clock app
 - Website button: the clock sends a name (`site1`); the URL lives in each agent's local config and only `https://` is opened.
 - Claude and ChatGPT: desktop apps are installed. `open -a` launches them. New chat order of preference: (1) deep link if the app has a URL scheme (to be tested on the Mac), (2) open the app then simulate its new-chat shortcut (needs Accessibility permission; personal Mac only), (3) open the app only. Work Mac uses (3) or (1).
 - Pocket Casts: confirm whether a Mac app exists for Chris; otherwise open the web player.
+
+## Button set v1 (2026-10-08, all 8 slots)
+1. Spotify  2. Pocket Casts (Mac app: `open -a "Pocket Casts"`)  3. Website (named URL)  4. Claude new chat  5. ChatGPT new chat
+6. Terminal (`open -a Terminal`)  7. Mic mute (toggle, shows state from the heartbeat)  8. Alfred (personal Mac only)
+- Per-Mac layout: the agent advertises which actions it supports in its heartbeat (`actions:[...]`); the clock greys out or hides buttons the docked Mac does not support. Alfred is simply not in the work Mac's whitelist.
+- Open question: "Alfred" is assumed to be Chris's own Alfred assistant (github.com/chrispayneseo/alfred), not the macOS launcher app. Confirm what the button should open (a web UI URL, a local app, or a Terminal session).
+- Next phase: long-press Terminal opens a sub-menu of SSH targets. Targets are named entries in the agent's local config (host, user, key via ssh-agent); the clock sends only the name. No free-form commands. Terminal control may need Automation permission, so test on the personal Mac first.
