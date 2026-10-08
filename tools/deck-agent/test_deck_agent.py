@@ -154,6 +154,17 @@ open(p, "w").write(json.dumps({"mac": "personal", "topic_prefix": "pfx", "secret
 try: da.load_config(p); check("short secret refused", False)
 except SystemExit: check("short secret refused", True)
 
+# ---- init ----
+ip = os.path.join(home, ".config/deck-agent/new.json")
+ic = da.init_config("personal", path=ip, alfred="com.x.y")
+check("init writes a 0600 file", stat.S_IMODE(os.stat(ip).st_mode) == 0o600)
+check("init makes long secret and random prefix", len(ic["secret"]) == 64 and ic["topic_prefix"].startswith("deck") and len(da.load_config(ip)["secret"]) == 64)
+try: da.init_config("personal", path=ip); check("init never overwrites", False)
+except SystemExit: check("init never overwrites", True)
+wp = os.path.join(home, ".config/deck-agent/work.json")
+check("work config has no Alfred", "open_alfred" not in da.init_config("work", path=wp)["actions"])
+check("init sets the Claude new-chat link", ic["claude_new_url"] == "claude://claude.ai/new")
+
 # ---- ntfy parsing, publish, subscribe against a fake server ----
 check("message line parsed", da.parse_ntfy_line(json.dumps({"event": "message", "message": '{"a":1}'})) == {"a": 1})
 check("keepalive/open lines ignored", da.parse_ntfy_line('{"event":"keepalive"}') is None and da.parse_ntfy_line("not json") is None)

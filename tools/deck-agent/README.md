@@ -11,8 +11,8 @@ The agent runs on a MacBook, makes outbound connections only (ntfy), runs a fixe
 - **Whitelist** (the only things it can ever do): `open_spotify`, `open_pocketcasts`, `open_website` (arg = a name in `sites`, https only), `open_claude_new`, `open_chatgpt_new`, `open_terminal`, `mic_toggle` (input volume 0 and back), `open_alfred` (by Chrome-app bundle id). No shell, no free-form arguments. The work Mac's config simply omits actions it should not have.
 
 ## Set up on the personal Mac
-1. Copy this folder to `~/deck-agent`. Make the secret: `python3 ~/deck-agent/deck_agent.py gen-secret` (run it twice: one for `secret`, one for `topic_prefix`).
-2. `mkdir -p ~/.config/deck-agent && cp config.example.json ~/.config/deck-agent/config.json && chmod 600 ~/.config/deck-agent/config.json`, then edit: `mac`, `topic_prefix`, `secret`, `sites`, `alfred_bundle_id`. Never commit this file; the secret and topic are what protect the Mac.
+1. Copy this folder to `~/deck-agent`.
+2. Create the config with fresh secrets: `python3 ~/deck-agent/deck_agent.py init personal <alfred-bundle-id>` (writes `~/.config/deck-agent/config.json`, mode 600, refuses to overwrite). Then edit `sites` in that file. Never commit or share it; the secret and topic are what protect the Mac. (`config.example.json` shows the fields.)
 3. Check dock detection (read-only): `python3 ~/deck-agent/deck_agent.py status` with the cable in, then out.
 4. Run in the foreground first: `python3 ~/deck-agent/deck_agent.py run`. It logs docked changes and every command it accepts or rejects.
 5. When happy: copy `com.chris.deck-agent.plist` to `~/Library/LaunchAgents/` (fix the paths/username), then `launchctl load ~/Library/LaunchAgents/com.chris.deck-agent.plist`.

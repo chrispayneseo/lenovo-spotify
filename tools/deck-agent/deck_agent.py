@@ -234,6 +234,23 @@ def run(cfg):
             send_state(); last_beat = now
 
 
+def init_config(mac, path=CONFIG_PATH, alfred=None):
+    """Write a fresh config (new topic prefix and secret) readable only by this user."""
+    if os.path.exists(path):
+        raise SystemExit("%s already exists; not overwriting" % path)
+    cfg = {"mac": mac, "topic_prefix": "deck" + uuid.uuid4().hex[:20], "secret": uuid.uuid4().hex + uuid.uuid4().hex,
+           "ntfy_base": "https://ntfy.sh", "actions": list(ALL_ACTIONS), "sites": {"site1": "https://example.com"},
+           "alfred_bundle_id": alfred, "claude_new_url": "claude://claude.ai/new", "chatgpt_new_url": None,
+           "heartbeat_interval": 600}
+    if mac != "personal":
+        cfg["actions"] = [a for a in cfg["actions"] if a != "open_alfred"]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(cfg, f, indent=2); f.write("\n")
+    return cfg
+
+
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else "run"
     if cmd == "gen-secret":
@@ -246,10 +263,15 @@ def main(argv):
         with open(os.path.join(argv[2], "Contents", "Info.plist"), "rb") as f:
             info = plistlib.load(f)
         print(json.dumps([s for t in info.get("CFBundleURLTypes", []) for s in t.get("CFBundleURLSchemes", [])]))
+    elif cmd == "init":
+        mac = argv[2] if len(argv) > 2 else "personal"
+        if mac not in ("personal", "work"): raise SystemExit("mac must be personal or work")
+        init_config(mac, alfred=argv[3] if len(argv) > 3 else None)
+        print("wrote %s (secrets inside; do not share or commit it)" % CONFIG_PATH)
     elif cmd == "run":
         run(load_config(argv[2] if len(argv) > 2 else CONFIG_PATH))
     else:
-        raise SystemExit("usage: deck_agent.py [run [config]|status|gen-secret|urlschemes <App.app>]")
+        raise SystemExit("usage: deck_agent.py [init <personal|work> [alfred-bundle-id]|run [config]|status|gen-secret|urlschemes <App.app>]")
 
 
 if __name__ == "__main__":
