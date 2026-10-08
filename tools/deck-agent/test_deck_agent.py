@@ -117,6 +117,19 @@ check("state messages are not commands", da.check_command(cfg, da.signed(SECRET,
 # ---- actions ----
 check("spotify argv", da.build_argv("open_spotify", None, cfg) == ["open", "-a", "Spotify"])
 check("website uses the named https url", da.build_argv("open_website", None, cfg) == ["open", "https://example.com/a"])
+nt = dict(cfg, sites={"site1": "newtab"})
+check("site 'newtab' opens Chrome on a new tab", da.build_argv("open_website", None, nt) == ["open", "-a", "Google Chrome", "chrome://newtab/"])
+check("another browser name can be set, a bad one is refused", da.build_argv("open_website", None, dict(nt, browser="Brave Browser")) == ["open", "-a", "Brave Browser", "chrome://newtab/"]
+      and da.build_argv("open_website", None, dict(nt, browser="x; rm -rf")) is None)
+sp = os.path.join(tempfile.mkdtemp(), "site.json"); da.init_config("personal", path=sp)
+check("a fresh config uses the new tab", da.load_config(sp)["sites"]["site1"] == "newtab")
+da.set_site(sp, "site1", "https://example.org/x")
+check("set-site stores an https address and keeps mode 600", da.load_config(sp)["sites"]["site1"] == "https://example.org/x" and stat.S_IMODE(os.stat(sp).st_mode) == 0o600)
+da.set_site(sp, "site1", "newtab")
+check("set-site accepts newtab", da.load_config(sp)["sites"]["site1"] == "newtab")
+for bad in ("http://x", "javascript:alert(1)", "https://a b"):
+    try: da.set_site(sp, "site1", bad); check("set-site refuses " + bad, False)
+    except SystemExit: check("set-site refuses " + bad, True)
 check("website refuses http and unknown names", da.build_argv("open_website", "bad", cfg) is None and da.build_argv("open_website", "zzz", cfg) is None)
 check("alfred opens by bundle id", da.build_argv("open_alfred", None, cfg) == ["open", "-b", "com.google.Chrome.app.abc"])
 check("claude new chat defaults to opening the app", da.build_argv("open_claude_new", None, cfg) == ["open", "-a", "Claude"])

@@ -14,6 +14,7 @@ MAX_AGE = 30          # seconds a command stays valid
 FUTURE_SLACK = 5
 ALL_ACTIONS = ["open_spotify", "open_pocketcasts", "open_website", "open_claude_new",
                "open_chatgpt_new", "open_terminal", "mic_toggle", "open_alfred", "ssh_connect"]
+_APP = re.compile(r"[A-Za-z0-9][A-Za-z0-9 .-]{0,39}\Z")
 _NAME = re.compile(r"[a-z0-9_]{1,24}\Z")
 _USER = re.compile(r"[A-Za-z_][A-Za-z0-9._-]{0,31}\Z")
 _HOST = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,62}\Z")
@@ -73,6 +74,9 @@ def build_argv(action, arg, cfg):
     if action == "open_terminal": return _app("Terminal")
     if action == "open_website":
         url = cfg["sites"].get(arg or "site1")
+        if url == "newtab":                  # the button just opens Chrome on a new tab
+            b = cfg.get("browser", "Google Chrome")
+            return ["open", "-a", b, "chrome://newtab/"] if isinstance(b, str) and _APP.match(b) else None
         return ["open", url] if isinstance(url, str) and url.startswith("https://") else None
     if action in ("open_claude_new", "open_chatgpt_new"):
         key = "claude_new_url" if action == "open_claude_new" else "chatgpt_new_url"
@@ -297,7 +301,7 @@ def init_config(mac, path=CONFIG_PATH, alfred=None):
     if os.path.exists(path):
         raise SystemExit("%s already exists; not overwriting" % path)
     cfg = {"mac": mac, "topic_prefix": "deck" + uuid.uuid4().hex[:20], "secret": uuid.uuid4().hex + uuid.uuid4().hex,
-           "ntfy_base": "https://ntfy.sh", "actions": list(ALL_ACTIONS), "sites": {"site1": "https://example.com"},
+           "ntfy_base": "https://ntfy.sh", "actions": list(ALL_ACTIONS), "sites": {"site1": "newtab"},
            "alfred_bundle_id": alfred, "claude_new_url": "claude://claude.ai/new", "chatgpt_new_url": None,
            "heartbeat_interval": 600}
     if mac != "personal":
@@ -318,6 +322,19 @@ def add_ssh(path, name, dest):
     cfg.setdefault("ssh_targets", {})[name] = {"user": user, "host": host, "port": port}
     if name not in ssh_targets(cfg): raise SystemExit("not accepted: name must be [a-z0-9_]{1,24}, user/host letters, digits . _ - only")
     if "ssh_connect" not in cfg["actions"]: cfg["actions"].append("ssh_connect")
+    tmp = path + ".new"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f: json.dump(cfg, f, indent=2); f.write("\n")
+    os.replace(tmp, path)
+
+
+def set_site(path, name, url):
+    """Sets one named site in the config file (keeps its 600 mode). url = an https:// address, or "newtab" for a new Chrome tab."""
+    if not _NAME.match(name): raise SystemExit("name must be [a-z0-9_]{1,24}")
+    if url != "newtab" and not (url.startswith("https://") and " " not in url and len(url) < 500):
+        raise SystemExit("url must be https://... without spaces, or the word newtab")
+    cfg = load_config(path)
+    cfg.setdefault("sites", {})[name] = url
     tmp = path + ".new"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f: json.dump(cfg, f, indent=2); f.write("\n")
@@ -351,6 +368,11 @@ def main(argv):
         if len(argv) < 4: raise SystemExit("usage: deck_agent.py add-ssh <name> <user@host[:port]>")
         add_ssh(CONFIG_PATH, argv[2], argv[3])
         print("added ssh target %r; restart the agent: launchctl kickstart -k gui/$(id -u)/com.chris.deck-agent" % argv[2])
+    elif cmd == "set-site":
+        # deck_agent.py set-site <name> <https://url | newtab>   (then restart the agent)
+        if len(argv) < 4: raise SystemExit("usage: deck_agent.py set-site <name> <https://url|newtab>")
+        set_site(CONFIG_PATH, argv[2], argv[3])
+        print("site %r set; restart the agent: launchctl kickstart -k gui/$(id -u)/com.chris.deck-agent" % argv[2])
     elif cmd == "clock-command":
         # the adb command that points the clock at this Mac (contains the secret: run it on the Dell, do not paste it anywhere else)
         cfg = load_config(argv[2] if len(argv) > 2 else CONFIG_PATH)
@@ -358,7 +380,7 @@ def main(argv):
     elif cmd == "run":
         run(load_config(argv[2] if len(argv) > 2 else CONFIG_PATH))
     else:
-        raise SystemExit("usage: deck_agent.py [init <personal|work> [alfred-bundle-id]|add-ssh <name> <user@host>|clock-command|run [config]|status|gen-secret|urlschemes <App.app>]")
+        raise SystemExit("usage: deck_agent.py [init <personal|work> [alfred-bundle-id]|add-ssh <name> <user@host>|set-site <name> <https://url|newtab>|clock-command|run [config]|status|gen-secret|urlschemes <App.app>]")
 
 
 if __name__ == "__main__":

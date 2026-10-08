@@ -85,3 +85,4 @@ Mac agents --publish heartbeat/state--> relay --subscribe--> clock app
 - Next: phase 3 (layout JSON over the update channel, long-press sub-menus incl. SSH targets), phase 4 (voice mapping), phase 5 (work Mac, only if policy allows).
 - Clock v41 (2026-10-08): real logos on four buttons, Terminal long-press = ssh to a named host (agent action `ssh_connect`, `add-ssh` helper, `ssh` list in the state message), picker for several hosts. Tests: apps/clock-ui/tests/test_deck.py, tools/deck-agent/test_deck_agent.py.
 - Clock v42 (2026-10-08): deck page second after the clock, stays put (no idle return) and is restored after a restart, header with time and weather.
+- Clock v43 (2026-10-08): the Website button is now Chrome (new tab); agent `set-site` helper; ChatGPT new chat confirmed working with the keystroke option.

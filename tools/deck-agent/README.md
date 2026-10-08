@@ -37,6 +37,9 @@ By default those two buttons just open the app. To see whether an app registers 
 ## ChatGPT new chat (keyboard route)
 The newer ChatGPT.app registers no new-chat link, so set `"chatgpt_new_keystroke": true` in the config. The button then opens the app, waits until it is frontmost, and presses ⌘N. macOS will ask for Accessibility permission for the process running the agent (Terminal while testing; `/usr/bin/python3` under launchd): System Settings → Privacy & Security → Accessibility. Personal Mac only.
 
+## Chrome (new tab) and websites
+The clock's third button sends `open_website` with the site name `site1`. By default `sites.site1` is `newtab`, which runs `open -a "Google Chrome" chrome://newtab/`, so Chrome comes forward on a fresh tab (set `"browser": "Brave Browser"` etc. in the config for another Chromium browser). To make it open one address instead: `python3 ~/deck-agent/deck_agent.py set-site site1 https://example.com`, and back with `set-site site1 newtab`; then restart the agent. Only `https://` addresses or `newtab` are accepted.
+
 ## Terminal and SSH (long-press on the clock)
 Short press on the clock's Terminal button = `open -a Terminal`. Long press (0.6 s) = open Terminal and `ssh` to a host you name here. Add one (user@host or user@host:port), then restart the agent:
 ```
