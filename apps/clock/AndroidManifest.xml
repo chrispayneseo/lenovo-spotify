@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.chris.hello"
-    android:versionCode="43"
-    android:versionName="10.3-deck-chrome-podcasts-panel">
+    android:versionCode="44"
+    android:versionName="10.4-no-podcast-hold">
 
     <uses-sdk android:minSdkVersion="27" android:targetSdkVersion="27" />
 

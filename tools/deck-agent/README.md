@@ -40,7 +40,8 @@ The newer ChatGPT.app registers no new-chat link, so set `"chatgpt_new_keystroke
 ## Chrome (new tab) and websites
 The clock's third button sends `open_website` with the site name `site1`. By default `sites.site1` is `newtab`, which runs `open -a "Google Chrome" chrome://newtab/`, so Chrome comes forward on a fresh tab (set `"browser": "Brave Browser"` etc. in the config for another Chromium browser). To make it open one address instead: `python3 ~/deck-agent/deck_agent.py set-site site1 https://example.com`, and back with `set-site site1 newtab`; then restart the agent. Only `https://` addresses or `newtab` are accepted.
 
-## Pocket Casts: long-press list of chosen podcasts
+## Pocket Casts: long-press list of chosen podcasts (DORMANT: the clock no longer shows it since v44)
+The clock app dropped this feature (2026-10-08) because the Mac Pocket Casts app cannot open a given show from outside: `open -a "Pocket Casts" <link>` only brings it forward, `pocket-casts://...` guesses were ignored, `pca.st` links go to the web player login and Safari hand-off fails. The agent code below still works and is harmless; the only usable route found is the web player (`set-option podcast_url 'https://play.pocketcasts.com/podcasts/{uuid}'` plus `podcast_open default`, after signing in at play.pocketcasts.com), which would need the clock page to offer the list again.
 Short press on the clock's Pocket Casts button just opens the app. A long press shows the podcasts *you* chose; tapping one opens it in Pocket Casts on the docked Mac.
 1. On the Dell (it holds the Pocket Casts login), list your subscriptions (read-only):
    ```

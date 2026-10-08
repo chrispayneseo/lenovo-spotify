@@ -1292,7 +1292,7 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
   }
   function renderDeck() {
     renderDeckHeader();
-    var t = dkTarget(), tg = dkTargets(), m = t && DK.macs[t], acts = m && m.actions || [], ssh = m && m.ssh || [], pods = m && m.podcasts || [];
+    var t = dkTarget(), tg = dkTargets(), m = t && DK.macs[t], acts = m && m.actions || [], ssh = m && m.ssh || [];
     var names = DK.known.length ? DK.known : Object.keys(DK.macs);
     var sub;
     if (t) sub = 'Docked ' + (m.dockedSince ? ago(Date.now() - m.dockedSince * 1000) : '');
@@ -1301,7 +1301,7 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
       for (var i = 0; i < names.length; i++) { var x = DK.macs[names[i]]; parts.push(dkCap(names[i]) + ': ' + (!x ? 'no news yet' : !dkFresh(x) ? 'offline' : 'not docked')); }
       sub = parts.join('   ') || 'Waiting for a Mac';
     }
-    var sig = [t, sub, tg.join(','), m && m.micMuted, acts.join(','), ssh.join(','), pods.map(function (x) { return x.n + x.t; }).join(','), DK.pick, Object.keys(DK.pending).length].join('|');
+    var sig = [t, sub, tg.join(','), m && m.micMuted, acts.join(','), ssh.join(','), DK.pick, Object.keys(DK.pending).length].join('|');
     if (sig === DK.sig) return;
     DK.sig = sig;
     $('dkname').textContent = t ? dkCap(t) + ' Mac' : 'No Mac docked';
@@ -1313,8 +1313,7 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
     for (var b = 0; b < DK_BUTTONS.length; b++) {
       var d = DK_BUTTONS[b], ok = !!t && acts.indexOf(d.a) >= 0, muted = d.a === 'mic_toggle' && ok && m.micMuted, busy = false;
       for (var id in DK.pending) if (DK.pending[id].a === d.a) busy = true;
-      var cap = d.a === 'open_terminal' && ok && acts.indexOf('ssh_connect') >= 0 && ssh.length ? 'hold: ' + (ssh.length === 1 ? ssh[0] : 'SSH')
-        : d.a === 'open_pocketcasts' && ok && acts.indexOf('open_podcast') >= 0 && pods.length ? 'hold: podcasts' : '';
+      var cap = d.a === 'open_terminal' && ok && acts.indexOf('ssh_connect') >= 0 && ssh.length ? 'hold: ' + (ssh.length === 1 ? ssh[0] : 'SSH') : '';
       var ic = d.logo ? '<svg class="logo" viewBox="0 0 24 24" style="--bc:' + d.logo.c + '"><path' + (d.logo.fr ? ' fill-rule="' + d.logo.fr + '"' : '') + ' d="' + d.logo.d + '"/></svg>'
                       : '<svg viewBox="0 0 24 24"><path d="' + d.i + (muted ? 'M4 4l16 16' : '') + '"/></svg>';
       h += '<button class="dkb' + (ok ? '' : ' off') + (muted ? ' on' : '') + (busy ? ' busy' : '') + '" data-a="' + d.a + '">' + ic + (muted ? 'Mic muted' : d.l) + '<small>' + cap + '</small></button>';
@@ -1354,26 +1353,19 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
     dkLong = false; clearTimeout(dkLP); dkLP = null;
     var el = e.target; while (el && el !== this && !(el.getAttribute && el.getAttribute('data-a'))) el = el.parentNode;
     var ha = el && el.getAttribute && el.getAttribute('data-a');
-    if (!el || el === this || (ha !== 'open_terminal' && ha !== 'open_pocketcasts') || /(^| )off( |$)/.test(el.className)) return;
+    if (!el || el === this || ha !== 'open_terminal' || /(^| )off( |$)/.test(el.className)) return;
     dkLP = setTimeout(function () { dkLP = null; if (dragging) return; dkLong = true; dkHold(ha); }, 600);
   });
   window.addEventListener('pointermove', function () { if (dkLP && dragging) { clearTimeout(dkLP); dkLP = null; } });
   window.addEventListener('pointerup', function () { clearTimeout(dkLP); dkLP = null; });
   window.addEventListener('pointercancel', function () { clearTimeout(dkLP); dkLP = null; });
-  function dkHold(a) {
+  function dkHold(a) {                     // only Terminal has a long press: ssh to the Mac's configured hosts
     var t = dkTarget(), m = t && DK.macs[t], acts = m && m.actions || [];
     if (!t || !m) return;
-    if (a === 'open_terminal') {
-      var list = m.ssh || [];
-      if (acts.indexOf('ssh_connect') < 0 || !list.length) { wtoast('No SSH hosts set up'); return; }
-      if (list.length === 1) { dkSend('ssh_connect', list[0], 'open_terminal'); return; }
-      dkMenu('Open Terminal on', list.map(function (n) { return {n: n, l: n}; }), 'ssh_connect', 'open_terminal');
-    } else {
-      var pods = m.podcasts || [];
-      if (acts.indexOf('open_podcast') < 0 || !pods.length) { wtoast('No podcasts chosen'); return; }
-      if (pods.length === 1) { dkSend('open_podcast', pods[0].n, 'open_pocketcasts'); return; }
-      dkMenu('Open in Pocket Casts', pods.map(function (x) { return {n: x.n, l: x.t}; }), 'open_podcast', 'open_pocketcasts');
-    }
+    var list = m.ssh || [];
+    if (acts.indexOf('ssh_connect') < 0 || !list.length) { wtoast('No SSH hosts set up'); return; }
+    if (list.length === 1) { dkSend('ssh_connect', list[0], 'open_terminal'); return; }
+    dkMenu('Open Terminal on', list.map(function (n) { return {n: n, l: n}; }), 'ssh_connect', 'open_terminal');
   }
   // the picker: a short list of named choices; the clock sends only the name
   function dkMenu(head, rows, action, shown) {
@@ -1396,7 +1388,7 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
   if (!NATIVE && (Q.get('page') === 'deck' || Q.get('page') === '5')) {     // desktop preview: ?page=deck, add &dock=none or &dock=both
     var nowS = Math.floor(Date.now() / 1000), dk = Q.get('dock') || 'personal', all = ['open_spotify', 'open_pocketcasts', 'open_website', 'open_claude_new', 'open_chatgpt_new', 'open_terminal', 'mic_toggle', 'open_alfred'];
     DK.known = ['personal', 'work'];
-    DK.macs.personal = {type: 'state', mac: 'personal', docked: dk === 'personal' || dk === 'both', dockedSince: nowS - 7200, actions: all.concat(['ssh_connect', 'open_podcast']), ssh: Q.get('ssh') === '2' ? ['alfred', 'pi'] : ['alfred'], podcasts: [{n: 'newsagents', t: 'The News Agents'}, {n: 'footballdaily', t: 'Football Daily'}, {n: 'rest', t: 'The Rest Is Politics'}], micMuted: !!Q.get('muted'), online: true, ts: nowS};
+    DK.macs.personal = {type: 'state', mac: 'personal', docked: dk === 'personal' || dk === 'both', dockedSince: nowS - 7200, actions: all.concat(['ssh_connect']), ssh: Q.get('ssh') === '2' ? ['alfred', 'pi'] : ['alfred'], micMuted: !!Q.get('muted'), online: true, ts: nowS};
     DK.macs.work = {type: 'state', mac: 'work', docked: dk === 'work' || dk === 'both', dockedSince: nowS - 600, actions: all.slice(0, 7), ssh: [], micMuted: false, online: dk !== 'offline', ts: nowS};
   }
   if (!want && NATIVE && Android.lastPage) { try { if (Android.lastPage() === 'deck') page = 5; } catch (e) {} }

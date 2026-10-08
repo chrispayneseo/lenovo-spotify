@@ -227,45 +227,28 @@ with sync_playwright() as p:
     check(len(sent()) == n and 'No SSH hosts' in pg.evaluate("document.getElementById('wtoast').textContent"), "no hosts: long press says so and sends nothing")
     pg.close()
 
-    # ---- Pocket Casts: short press opens the app, long press lists the podcasts you chose ----
+    # ---- Pocket Casts has no long press any more; Terminal keeps its host list (also when there are many) ----
     pg = load(['personal'])
     btn = lambda a: pg.evaluate("(a => { var r = document.querySelector('[data-a=' + a + ']').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })('%s')" % a)
     sent = lambda: pg.evaluate("window.__sent")
     caption = lambda a: pg.evaluate("document.querySelector('[data-a=%s] small').textContent" % a)
-    PODS = [('newsagents', 'The News Agents'), ('footballdaily', 'Football Daily'), ('rest', 'The Rest Is Politics')]
-    pg.evaluate("o => window.__deck(o)", state('personal', pods=PODS)); pg.wait_for_timeout(100)
-    check(caption('open_pocketcasts') == 'hold: podcasts', "Pocket Casts says what holding it does")
+    pg.evaluate("o => window.__deck(o)", dict(state('personal', ssh=['alfred', 'pi']), podcasts=[{'n': 'newsagents', 't': 'The News Agents'}], actions=ALL + ['ssh_connect', 'open_podcast'])); pg.wait_for_timeout(100)
+    check(caption('open_pocketcasts') == '', "Pocket Casts has no 'hold' hint, even if the Mac still reports podcasts")
     x, y = btn('open_pocketcasts'); pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.up(); pg.wait_for_timeout(150)
-    check(sent() == [['personal', 'open_pocketcasts', '']], "short press: just opens Pocket Casts")
+    check(sent() == [['personal', 'open_pocketcasts', '']], "a tap opens Pocket Casts")
     pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(200)
-    check(len(sent()) == 1 and pg.evaluate("document.getElementById('dksheet').className") == 'open', "long press opens a list, and the release does not also press the button")
-    check(pg.evaluate("document.querySelector('#dksheetbox h3').textContent") == 'Open in Pocket Casts' and pg.evaluate("Array.from(document.querySelectorAll('#dkslist .nm')).map(e => e.textContent)") == [t for n, t in PODS],
-          "the list shows the podcasts you chose, in the order the Mac gave")
-    if SHOTS: pg.screenshot(path=os.path.join(PREVIEW, "deck-podcast-picker-day.png"))
-    pg.click("#dkslist [data-n=footballdaily]"); pg.wait_for_timeout(150)
-    check(sent()[-1] == ['personal', 'open_podcast', 'footballdaily'] and pg.evaluate("document.getElementById('dksheet').className") == '', "choosing one sends its name and closes the list")
-    pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(200)
-    pg.mouse.click(400, 40); pg.wait_for_timeout(150)
-    check(pg.evaluate("document.getElementById('dksheet').className") == '' and sent()[-1][1] == 'open_podcast' and len(sent()) == 2, "tapping outside the list closes it without sending")
-    # the Terminal picker still works through the shared list
-    pg.evaluate("o => window.__deck(o)", state('personal', ssh=['alfred', 'pi'], pods=PODS, ts=NOW + 3)); pg.wait_for_timeout(100)
+    check(len(sent()) == 2 and sent()[-1] == ['personal', 'open_pocketcasts', ''] and pg.evaluate("document.getElementById('dksheet').className") == '', "holding it is just a slow tap: it opens Pocket Casts and no list appears")
     tx, ty = btn('open_terminal'); pg.mouse.move(tx, ty); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(200)
-    check(pg.evaluate("document.querySelector('#dksheetbox h3').textContent") == 'Open Terminal on' and pg.evaluate("document.querySelectorAll('#dkslist .dev').length") == 2, "the Terminal long press uses the same list with its own heading")
+    check(pg.evaluate("document.querySelector('#dksheetbox h3').textContent") == 'Open Terminal on' and pg.evaluate("document.querySelectorAll('#dkslist .dev').length") == 2, "the Terminal long press still lists its hosts")
     pg.click("#dkslist [data-n=pi]"); pg.wait_for_timeout(150)
-    check(sent()[-1] == ['personal', 'ssh_connect', 'pi'], "and sends the host")
-    # one podcast: straight through; none: say so
-    pg.evaluate("o => window.__deck(o)", state('personal', pods=PODS[:1], ts=NOW + 4)); pg.wait_for_timeout(100)
-    pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(200)
-    check(sent()[-1] == ['personal', 'open_podcast', 'newsagents'] and pg.evaluate("document.getElementById('dksheet').className") == '', "a single chosen podcast opens straight away")
-    pg.evaluate("o => window.__deck(o)", state('personal', pods=[], ts=NOW + 5)); pg.wait_for_timeout(100)
-    n = len(sent()); pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(200)
-    check(caption('open_pocketcasts') == '' and len(sent()) == n and 'No podcasts chosen' in pg.evaluate("document.getElementById('wtoast').textContent"), "none chosen: no caption, and the long press says so")
-    # a long list scrolls inside the box
-    many = [('p%d' % i, 'Podcast number %d' % i) for i in range(14)]
-    pg.evaluate("o => window.__deck(o)", state('personal', pods=many, ts=NOW + 6)); pg.wait_for_timeout(100)
-    pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(200)
-    check(pg.evaluate("(l => l.scrollHeight > l.clientHeight && l.clientHeight <= 290 && document.getElementById('dksheetbox').getBoundingClientRect().height <= 420)(document.getElementById('dkslist'))"), "14 podcasts: the list scrolls inside a box that fits the screen")
-    if SHOTS: pg.screenshot(path=os.path.join(PREVIEW, "deck-podcast-picker-long-day.png"))
+    check(sent()[-1] == ['personal', 'ssh_connect', 'pi'] and pg.evaluate("document.getElementById('dksheet').className") == '', "choosing a host sends it and closes the list")
+    pg.mouse.move(tx, ty); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(200)
+    pg.mouse.click(400, 40); pg.wait_for_timeout(150)
+    check(pg.evaluate("document.getElementById('dksheet').className") == '' and len(sent()) == 3, "tapping outside the list closes it without sending")
+    many = ['host%d' % i for i in range(14)]
+    pg.evaluate("o => window.__deck(o)", state('personal', ssh=many, ts=NOW + 6)); pg.wait_for_timeout(100)
+    pg.mouse.move(tx, ty); pg.mouse.down(); pg.wait_for_timeout(900); pg.mouse.up(); pg.wait_for_timeout(200)
+    check(pg.evaluate("(l => l.scrollHeight > l.clientHeight && l.clientHeight <= 290 && document.getElementById('dksheetbox').getBoundingClientRect().height <= 420)(document.getElementById('dkslist'))"), "14 hosts: the list scrolls inside a box that fits the screen")
     pg.close()
 
     # ---- music starts while you are on the deck: jump to Now Playing; when it ends come back to the deck, not the clock ----
