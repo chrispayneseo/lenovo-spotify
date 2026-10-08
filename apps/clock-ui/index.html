@@ -14,7 +14,7 @@ button{outline:none;-webkit-appearance:none;appearance:none}
 *{touch-action:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg);color:var(--fg);
   font-family:Roboto,"Helvetica Neue",Arial,sans-serif;transition:background-color .6s,color .6s}
-#track{position:absolute;top:0;left:0;width:4000px;height:480px;display:flex;will-change:transform;
+#track{position:absolute;top:0;left:0;width:4800px;height:480px;display:flex;will-change:transform;
   transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .page{width:800px;height:480px;position:relative;flex:none;overflow:hidden;color:var(--fg)}
 #status{display:none;position:absolute;left:10px;right:10px;bottom:5px;font-size:10px;line-height:12px;color:rgba(128,128,128,.9);z-index:6;max-height:38px;overflow:hidden}
@@ -273,6 +273,24 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 #lylines.plain .ln{position:relative;white-space:normal;overflow:visible;font-size:27px;font-weight:600;opacity:.92;margin:0 0 16px;transform:none!important;line-height:1.25}
 #lylines.plain .ln.cur{font-size:27px}
 #lynone{position:absolute;left:0;right:0;top:190px;text-align:center;font-size:24px;color:var(--muted);display:none}
+
+/* ----- Stream Deck page (page 5): 8 big buttons that act on the docked Mac, see apps/clock/DECK-PLAN.md ----- */
+#dkhead{position:absolute;left:30px;right:30px;top:16px;height:64px}
+#dkname{font-size:30px;font-weight:600;line-height:34px;white-space:nowrap}
+#dksub{font-size:15px;color:var(--muted);margin-top:3px;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dkpick{display:none;position:absolute;right:0;top:4px}
+#dkpick.show{display:block}
+#dkpick button{height:40px;padding:0 20px;border-radius:20px;border:2px solid var(--fg);background:none;color:var(--fg);font:500 17px Roboto,"Helvetica Neue",Arial,sans-serif;margin-left:8px}
+#dkpick button.on{background:var(--fg);color:var(--bg)}
+#dkgrid{position:absolute;left:30px;top:88px;width:740px;height:340px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:20px 16px}
+.dkb{width:173px;height:160px;border-radius:22px;border:0;background:var(--tile);color:var(--fg);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font:500 19px Roboto,"Helvetica Neue",Arial,sans-serif;padding:0;transition:opacity .25s,background-color .25s}
+.dkb svg{width:54px;height:54px;margin-bottom:12px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.dkb:active{background:var(--tile2)}
+.dkb.off{opacity:.25}
+.dkb.on{background:var(--fg);color:var(--bg)}
+.dkb.busy{animation:dkpulse .9s ease-in-out infinite}
+@keyframes dkpulse{0%,100%{opacity:1}50%{opacity:.45}}
 </style>
 </head>
 <body>
@@ -361,6 +379,11 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     <div id="whours"><div id="whl">Next 12 hours</div><div id="wchart"></div><div id="wsun"></div></div>
     <div id="wweek"></div>
     <div id="wnone"></div>
+  </div>
+  <!-- page 6: Stream Deck -->
+  <div class="page" id="pd" style="display:none">
+    <div id="dkhead"><div id="dkname"></div><div id="dksub"></div><div id="dkpick" data-noswipe></div></div>
+    <div id="dkgrid"></div>
   </div>
  </div>
  <div id="status" data-noswipe></div>
@@ -818,19 +841,20 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 
   // ----- pages + swipe -----
   // Logical pages: 0 clock, 1 now playing (only while something plays: Spotify, a podcast on the clock or in another Pocket Casts app),
-  // 2 lyrics (only while a song plays), 3 focus timer, 4 weather. A hidden page leaves the track, so the slot (position among the
+  // 2 lyrics (only while a song plays), 3 focus timer, 4 weather, 5 Stream Deck (only once a Mac is set up). A hidden page leaves the track, so the slot (position among the
   // visible pages) decides the offset and the number of dots. Paused: the player pages stay for 1 minute, then go.
   var page = 0, track = $('track'), dotsEl = $('dots');
   var nowShown = false, lyricsShown = false, lastPlayingAt = Q.get('playing') === '0' ? 0 : Date.now(), LYRICS_GRACE_MS = 60000;
   var want = Q.get('page');
-  if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'focus' || want === '3') page = 3; else if (want === 'weather' || want === '4') page = 4;
-  function pageVisible(p) { return p === 1 ? nowShown : p === 2 ? lyricsShown : true; }
+  if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'focus' || want === '3') page = 3; else if (want === 'weather' || want === '4') page = 4; else if (want === 'deck' || want === '5') page = 5;
+  var deckShown = false;       // page 5, the Stream Deck: only once a Mac is set up (or in the desktop preview with ?page=deck)
+  function pageVisible(p) { return p === 1 ? nowShown : p === 2 ? lyricsShown : p === 5 ? deckShown : true; }
   function slotOf(p) { var n = 0; for (var i = 0; i < p; i++) if (pageVisible(i)) n++; return n; }
-  function pageCount() { return 3 + (nowShown ? 1 : 0) + (lyricsShown ? 1 : 0); }
-  function stepPage(p, dir) { var q = p + dir; while (q >= 0 && q <= 4 && !pageVisible(q)) q += dir; return (q < 0 || q > 4) ? p : q; }
+  function pageCount() { return 3 + (nowShown ? 1 : 0) + (lyricsShown ? 1 : 0) + (deckShown ? 1 : 0); }
+  function stepPage(p, dir) { var q = p + dir; while (q >= 0 && q <= 5 && !pageVisible(q)) q += dir; return (q < 0 || q > 5) ? p : q; }
   function buildDots() { var h = ''; for (var i = 0; i < pageCount(); i++) h += '<i></i>'; dotsEl.innerHTML = h; }
   function showPage(p, animate) {
-    p = Math.max(0, Math.min(4, p));
+    p = Math.max(0, Math.min(5, p));
     if (!pageVisible(p)) p = (p === 2 && nowShown) ? 1 : 0;
     page = p;
     var slot = slotOf(page);
@@ -1160,7 +1184,94 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     S.duration = 2255; S.progress = 1127; S.playing = true; S.supportsVolume = false;
     S.desc = 'Andy Burnham made a speech this week that has set Westminster talking. Emily, Lewis and Jon dissect what he said, what he left out, and whether it changes the race.\n\nPlus: the polling that has Labour worried, and why the Greens are suddenly in the headlines.\n\nThe News Agents is a Global Player original. Get early access, bonus episodes and an ad-free listen with Global Player.\n\nEmail us: thenewsagents@global.com';
   }
-  buildDots(); renderNow(); renderClock(false); renderWeather(); renderFocus(); showPage(page, false);
+
+  // ----- Stream Deck: buttons that act on the Mac that is docked (plugged into Ethernet). The Macs' agents (tools/deck-agent) report
+  // through the shell (Deck.java) which verifies their signatures; the page picks the target and sends named actions, never commands. -----
+  var DK_STALE_MS = 35 * 60 * 1000;            // a Mac that has not reported for 35 minutes (3 heartbeats of 10) counts as offline
+  var DK = {macs: {}, known: [], pick: null, pending: {}, sig: ''};
+  var DK_BUTTONS = [
+    {a: 'open_spotify', l: 'Spotify', i: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM7 9.5c3.5-1 7.5-.8 10.5 1M7.6 12.8c2.8-.7 6-.5 8.4.9M8.2 15.8c2.2-.5 4.4-.3 6.2.7'},
+    {a: 'open_pocketcasts', l: 'Pocket Casts', i: 'M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H4zM17 14h3v6h-3z'},
+    {a: 'open_website', l: 'Website', i: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'},
+    {a: 'open_claude_new', l: 'Claude', i: 'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9'},
+    {a: 'open_chatgpt_new', l: 'ChatGPT', i: 'M4 5h16v11H10l-6 4zM8 9.5h8M8 12.5h5'},
+    {a: 'open_terminal', l: 'Terminal', i: 'M3 5h18v14H3zM7 10l3 2.5L7 15M12 15h5'},
+    {a: 'mic_toggle', l: 'Mic', i: 'M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM6 11a6 6 0 0 0 12 0M12 17v4'},
+    {a: 'open_alfred', l: 'Alfred', i: 'M12 4l7 16M12 4L5 20M8.5 14h7'}];
+  function dkCap(n) { return n ? n.charAt(0).toUpperCase() + n.slice(1) : ''; }
+  function dkFresh(m) { return !!m && m.online !== false && (Date.now() - m.ts * 1000) < DK_STALE_MS; }
+  function dkTargets() { var o = []; for (var k in DK.macs) if (dkFresh(DK.macs[k]) && DK.macs[k].docked) o.push(k); o.sort(); return o; }
+  function dkTarget() {
+    var t = dkTargets(); if (!t.length) return null;
+    if (DK.pick && t.indexOf(DK.pick) >= 0) return DK.pick;
+    var best = t[0]; for (var i = 1; i < t.length; i++) if ((DK.macs[t[i]].dockedSince || 0) > (DK.macs[best].dockedSince || 0)) best = t[i];
+    return best;
+  }
+  function updateDeckShown() {
+    var on = !NATIVE ? Q.get('page') === 'deck' || Q.get('page') === '5' : DK.known.length > 0;
+    if (on === deckShown) return;
+    deckShown = on; $('pd').style.display = on ? '' : 'none';
+    buildDots(); showPage(page, false);
+  }
+  function renderDeck() {
+    var t = dkTarget(), tg = dkTargets(), m = t && DK.macs[t], acts = m && m.actions || [];
+    var names = DK.known.length ? DK.known : Object.keys(DK.macs);
+    var sub;
+    if (t) sub = 'Docked ' + (m.dockedSince ? ago(Date.now() - m.dockedSince * 1000) : '');
+    else {
+      var parts = [];
+      for (var i = 0; i < names.length; i++) { var x = DK.macs[names[i]]; parts.push(dkCap(names[i]) + ': ' + (!x ? 'no news yet' : !dkFresh(x) ? 'offline' : 'not docked')); }
+      sub = parts.join('   ') || 'Waiting for a Mac';
+    }
+    var sig = [t, sub, tg.join(','), m && m.micMuted, acts.join(','), DK.pick, Object.keys(DK.pending).length].join('|');
+    if (sig === DK.sig) return;
+    DK.sig = sig;
+    $('dkname').textContent = t ? dkCap(t) + ' Mac' : 'No Mac docked';
+    $('dksub').textContent = sub;
+    var pk = '';
+    if (tg.length > 1) for (var j = 0; j < tg.length; j++) pk += '<button data-pick="' + tg[j] + '" class="' + (tg[j] === t ? 'on' : '') + '">' + dkCap(tg[j]) + '</button>';
+    $('dkpick').innerHTML = pk; $('dkpick').className = tg.length > 1 ? 'show' : '';
+    var h = '';
+    for (var b = 0; b < DK_BUTTONS.length; b++) {
+      var d = DK_BUTTONS[b], ok = !!t && acts.indexOf(d.a) >= 0, muted = d.a === 'mic_toggle' && ok && m.micMuted, busy = false;
+      for (var id in DK.pending) if (DK.pending[id].a === d.a) busy = true;
+      h += '<button class="dkb' + (ok ? '' : ' off') + (muted ? ' on' : '') + (busy ? ' busy' : '') + '" data-a="' + d.a + '"><svg viewBox="0 0 24 24"><path d="' + d.i + (muted ? 'M4 4l16 16' : '') + '"/></svg>' + (muted ? 'Mic muted' : d.l) + '</button>';
+    }
+    $('dkgrid').innerHTML = h;
+  }
+  window.__deck = function (o) {
+    if (!o) return;
+    if (o.type === 'cfg') { DK.known = o.macs || []; for (var k in DK.macs) if (DK.known.indexOf(k) < 0) delete DK.macs[k]; DK.sig = ''; updateDeckShown(); renderDeck(); }
+    else if (o.type === 'state') { var old = DK.macs[o.mac]; if (!old || o.ts >= old.ts) { DK.macs[o.mac] = o; renderDeck(); } }
+    else if (o.type === 'ack' && DK.pending[o.id]) {
+      var p = DK.pending[o.id]; delete DK.pending[o.id]; DK.sig = '';
+      if (!o.ok) wtoast(dkCap(p.mac) + ': ' + (o.err || 'failed'));
+      renderDeck();
+    }
+  };
+  $('dkgrid').addEventListener('click', function (e) {
+    if (Date.now() - dragEndAt < 300) return;                  // the end of a swipe is not a press
+    var el = e.target; while (el && el !== this && !(el.getAttribute && el.getAttribute('data-a'))) el = el.parentNode;
+    if (!el || el === this || /(^| )off( |$)/.test(el.className)) return;
+    var a = el.getAttribute('data-a'), t = dkTarget(); if (!t) return;
+    if (!NATIVE) { wtoast('Preview: ' + a + ' on ' + t); return; }
+    var id = ''; try { id = Android.deckSend(t, a, a === 'open_website' ? 'site1' : ''); } catch (x) {}
+    if (!id) { wtoast('Not sent'); return; }
+    DK.pending[id] = {a: a, mac: t, at: Date.now()}; DK.sig = ''; renderDeck();
+    setTimeout(function () { if (DK.pending[id]) { delete DK.pending[id]; DK.sig = ''; wtoast('No answer from ' + dkCap(t)); renderDeck(); } }, 6000);
+  });
+  $('dkpick').addEventListener('click', function (e) { var n = e.target.getAttribute && e.target.getAttribute('data-pick'); if (n) { DK.pick = n; DK.sig = ''; renderDeck(); } });
+  if (NATIVE && Android.deckConfigured) {
+    try { if (Android.deckConfigured()) { DK.known = JSON.parse(Android.deckMacs()); JSON.parse(Android.deckSnapshot()).forEach(window.__deck); } } catch (e) {}
+  }
+  if (!NATIVE && (Q.get('page') === 'deck' || Q.get('page') === '5')) {     // desktop preview: ?page=deck, add &dock=none or &dock=both
+    var nowS = Math.floor(Date.now() / 1000), dk = Q.get('dock') || 'personal', all = ['open_spotify', 'open_pocketcasts', 'open_website', 'open_claude_new', 'open_chatgpt_new', 'open_terminal', 'mic_toggle', 'open_alfred'];
+    DK.known = ['personal', 'work'];
+    DK.macs.personal = {type: 'state', mac: 'personal', docked: dk === 'personal' || dk === 'both', dockedSince: nowS - 7200, actions: all, micMuted: !!Q.get('muted'), online: true, ts: nowS};
+    DK.macs.work = {type: 'state', mac: 'work', docked: dk === 'work' || dk === 'both', dockedSince: nowS - 600, actions: all.slice(0, 7), micMuted: false, online: dk !== 'offline', ts: nowS};
+  }
+  updateDeckShown();
+  buildDots(); renderNow(); renderClock(false); renderWeather(); renderFocus(); renderDeck(); showPage(page, false);
   if (Q.get('sheet') === '1') { renderSheet(); $('sheet').className = 'open'; }
   if (Q.get('sheet') === 'queue') { renderQueue(); $('qsheet').className = 'open'; }
   if (!Q.get('frozen')) {
@@ -1168,6 +1279,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
       if (S.playing && !seeking) { S.progress += 1; if (S.progress > S.duration) S.progress = 0; renderNow(); }
       renderClock(true);
       updatePages();
+      renderDeck();
       focusTick();
     }, 1000);
   }

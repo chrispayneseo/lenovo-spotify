@@ -78,3 +78,8 @@ Mac agents --publish heartbeat/state--> relay --subscribe--> clock app
 - Next phase: long-press Terminal opens a sub-menu of SSH targets. Targets are named entries in the agent's local config (host, user, key via ssh-agent); the clock sends only the name. No free-form commands. Terminal control may need Automation permission, so test on the personal Mac first.
 - Alfred is a local Mac app (personal Mac only). Open it by bundle id (`open -b <id>`) rather than by name, so it cannot collide with the macOS Alfred launcher. Bundle id to be read on the Mac with `osascript -e 'id of app "<name>"'` and put in the agent's local config.
 - Alfred bundle id (personal Mac): `com.google.Chrome.app.bpidpiliogmdlgjlmhajbbkoenjkfdlh`. This is a Chrome-installed web app (PWA) shortcut, not a native app. `open -b <that id>` opens it in its own window. The id is per Chrome profile/install, so it is a per-Mac agent config value, not a repo constant.
+
+## Status (2026-10-08)
+- Phase 1 (Mac agent with dock detection): built, tested on the personal MacBook Air (all 8 actions, dock detection both ways).
+- Phase 2 (clock page): built in clock app v40 (page, bridge, ntfy link, signing); tests pass on the desktop; not yet installed on the clock. Install: `bash tools/update/make_update.sh "..."` on the Dell, upload to the update repo, then run the `clock-command` output once.
+- Next: phase 3 (layout JSON over the update channel, long-press sub-menus incl. SSH targets), phase 4 (voice mapping), phase 5 (work Mac, only if policy allows).

@@ -23,5 +23,13 @@ bash scripts/stage_clock.sh                                                   # 
 ## Speaker (v6)
 `Speaker.java` runs the bundled librespot (assets/librespot, from `apps/speaker/build_patched_librespot.sh`, a musl-syscall-patched static ARMv7 build that Android 8.1's seccomp filter accepts) with the pipe backend and plays its PCM through AudioTrack; `ConnectProxy.java` gives it DNS through the platform. Login = cached credentials baked into the private config (`make_config.py --librespot-credentials`, from a one-off `--enable-oauth` run, see apps/speaker/README.md). The clock then shows up as "Clock" in Spotify's device list.
 
+## Stream Deck page (v40, 2026-10-08)
+Page 5 (after weather; only exists once a Mac is set up): 8 buttons that act on the Mac that is docked on Ethernet. Plan and decisions: `DECK-PLAN.md`. The Mac side is `tools/deck-agent`.
+- `Deck.java` streams each Mac's signed state from ntfy (outbound HTTPS only) and posts signed commands; `DeckCrypto.java` signs/verifies exactly like the Python agent (HMAC-SHA256 over sorted-key canonical JSON). `DeckReceiver` stores the per-Mac topic prefix + secret from adb's shell only (DUMP permission); nothing secret is in the source or the log.
+- The page picks the target (the docked, recently-heard Mac; if both are docked, the one docked latest, with a picker), greys out actions that Mac does not list, sends only named actions (`open_website` carries the site *name*, `site1`) and shows acks/timeouts. A Mac silent for 35 minutes counts as offline.
+- Set a Mac up: run `deck_agent.py clock-command` on it, run the printed adb command from the Dell. Log view: the `DECK ...` line shows connection state per Mac.
+- Tests: `python3 apps/clock-ui/tests/test_deck.py [--shots]` (page, fake bridge); `DeckCryptoTest.java` (signatures equal Python's) and `DeckTest.java` (stream, verify, send against a local fake relay; needs `json.jar` and stubs of the few Android classes, commands in each file's header, with `-sourcepath` pointing at stubs for `Context`, `SharedPreferences`, `Intent`, `BroadcastReceiver`, `Log`).
+- Not verified on the device: the real ntfy.sh stream (`since=latest`), Wi-Fi/TLS behaviour on Android 8.1, and everything that needs a built APK (the Java was compiled against stubs here, not the Android SDK; MainActivity edits are three small hooks that mirror the weather ones).
+
 ## Not verified
 Everything that needs the device or the internet: Wi-Fi join, TLS on Android 8.1, Spotify calls from the app, LRCLIB, WebView 87 performance, auto-brightness interplay. The Java compiles and the page logic is exercised with the fake bridge only.

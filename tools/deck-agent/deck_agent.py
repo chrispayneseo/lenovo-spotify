@@ -269,6 +269,11 @@ def init_config(mac, path=CONFIG_PATH, alfred=None):
     return cfg
 
 
+def clock_command(cfg):
+    return ("adb shell am broadcast -n com.chris.hello/.DeckReceiver --es mac %s --es prefix %s --es secret %s"
+            % (cfg["mac"], cfg["topic_prefix"], cfg["secret"]))
+
+
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else "run"
     if cmd == "gen-secret":
@@ -286,10 +291,14 @@ def main(argv):
         if mac not in ("personal", "work"): raise SystemExit("mac must be personal or work")
         init_config(mac, alfred=argv[3] if len(argv) > 3 else None)
         print("wrote %s (secrets inside; do not share or commit it)" % CONFIG_PATH)
+    elif cmd == "clock-command":
+        # the adb command that points the clock at this Mac (contains the secret: run it on the Dell, do not paste it anywhere else)
+        cfg = load_config(argv[2] if len(argv) > 2 else CONFIG_PATH)
+        print(clock_command(cfg))
     elif cmd == "run":
         run(load_config(argv[2] if len(argv) > 2 else CONFIG_PATH))
     else:
-        raise SystemExit("usage: deck_agent.py [init <personal|work> [alfred-bundle-id]|run [config]|status|gen-secret|urlschemes <App.app>]")
+        raise SystemExit("usage: deck_agent.py [init <personal|work> [alfred-bundle-id]|clock-command|run [config]|status|gen-secret|urlschemes <App.app>]")
 
 
 if __name__ == "__main__":

@@ -71,6 +71,7 @@ public class MainActivity extends Activity {
     private Speaker speaker;
     private Updater updater;
     private Weather weather;
+    private Deck deck;
     private static volatile MainActivity live;
     private Voice voice;
     private DellVoice dellVoice;
@@ -140,6 +141,8 @@ public class MainActivity extends Activity {
             js("window.__weather&&window.__weather(" + json + ")");
         } });
         weather.start();
+        deck = new Deck(this, new Deck.Sink() { @Override public void push(String json) { js("window.__deck&&window.__deck(" + json + ")"); } });
+        deck.start();
         live = this;
         ui.postDelayed(new Runnable() { @Override public void run() {          // 90 s of a responsive page = this version is healthy
             if (pageReady && System.currentTimeMillis() - lastBeat < 20000) Updater.markGood(MainActivity.this);
@@ -576,8 +579,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void refreshQueue() { fetchQueue(lastId); }
 
         @JavascriptInterface public String weather() { return weather == null ? "" : weather.cached(); }
+        /** Stream Deck page: configured?, the Mac names, the newest verified state of each, and sending a command (returns its id, "" on refusal). */
+        @JavascriptInterface public boolean deckConfigured() { return deck != null && deck.configured(); }
+        @JavascriptInterface public String deckMacs() { return deck == null ? "[]" : deck.macNames(); }
+        @JavascriptInterface public String deckSnapshot() { return deck == null ? "[]" : deck.snapshot(); }
+        @JavascriptInterface public String deckSend(String mac, String action, String arg) { return deck == null ? "" : deck.send(mac, action, arg); }
 
-        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (podcasts == null ? "" : podcasts.status() + "\nPHONE PODCAST " + remoteStatus + "\n") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
+        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (deck == null ? "" : deck.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (podcasts == null ? "" : podcasts.status() + "\nPHONE PODCAST " + remoteStatus + "\n") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
         @JavascriptInterface public void checkUpdate() { updater.checkSoon(); logSystemDiag(); }
         @JavascriptInterface public void micTest() { runMicTest(); }
         @JavascriptInterface public void voiceStart() {

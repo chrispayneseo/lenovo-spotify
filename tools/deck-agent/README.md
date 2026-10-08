@@ -17,6 +17,9 @@ The agent runs on a MacBook, makes outbound connections only (ntfy), runs a fixe
 4. Run in the foreground first: `python3 ~/deck-agent/deck_agent.py run`. It logs docked changes and every command it accepts or rejects.
 5. When happy: copy `com.chris.deck-agent.plist` to `~/Library/LaunchAgents/` (fix the paths/username), then `launchctl load ~/Library/LaunchAgents/com.chris.deck-agent.plist`.
 
+## Point the clock at this Mac
+On the Mac: `python3 ~/deck-agent/deck_agent.py clock-command` prints one `adb shell am broadcast ...` line that contains this Mac's topic prefix and secret. Copy it to the Dell (the machine whose ADB key the clock trusts, see OPERATIONS.md), `adb connect <clock-ip>:5555`, and run it there. Do it once per Mac (the work Mac later, with its own config). The clock then shows a Stream Deck page after the weather page (needs clock app v40 or later). Remove a Mac with `--es mac work --es clear 1` in place of prefix/secret.
+
 ## Test the actions by hand (before the clock exists)
 ```
 python3 - <<'PY'

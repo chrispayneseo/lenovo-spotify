@@ -174,6 +174,10 @@ wp = os.path.join(home, ".config/deck-agent/work.json")
 check("work config has no Alfred", "open_alfred" not in da.init_config("work", path=wp)["actions"])
 check("init sets the Claude new-chat link", ic["claude_new_url"] == "claude://claude.ai/new")
 
+cc = da.clock_command(ic)
+check("clock command carries mac, prefix and secret for DeckReceiver", cc.startswith("adb shell am broadcast -n com.chris.hello/.DeckReceiver --es mac personal --es prefix deck")
+      and cc.endswith("--es secret " + ic["secret"]))
+
 # ---- ntfy parsing, publish, subscribe against a fake server ----
 check("message line parsed", da.parse_ntfy_line(json.dumps({"event": "message", "message": '{"a":1}'})) == {"a": 1})
 check("keepalive/open lines ignored", da.parse_ntfy_line('{"event":"keepalive"}') is None and da.parse_ntfy_line("not json") is None)
