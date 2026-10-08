@@ -53,13 +53,11 @@ Short press on the clock's Pocket Casts button just opens the app. A long press 
    launchctl kickstart -k gui/$(id -u)/com.chris.deck-agent
    ```
    `remove-podcast <name>` takes one away (names are in `~/.config/deck-agent/config.json` under `podcasts`). The clock's list order is alphabetical by title.
-3. **How a show is opened** is the one thing I could not verify without your Mac's Pocket Casts app. The agent builds `https://pca.st/podcast/<show id>` (Pocket Casts' share link) and by default hands it to the app: `open -a "Pocket Casts" <link>`. Try by hand which of these actually opens that show, using one of your show ids:
+3. **How a show is opened** depends on what your Mac's Pocket Casts app accepts. The agent keeps each show's id and builds the link from one template, `podcast_url` (default `https://pca.st/podcast/{uuid}`, Pocket Casts' share link), so changing it changes every show at once: `deck_agent.py set-option podcast_url 'pocket-casts://podcasts/{uuid}'` then restart the agent. Findings on the author's Mac (2026-10-08): `open -a "Pocket Casts" <pca.st link>` only brings the app forward; `open <pca.st link>` goes to the web player in the browser (wants a login at play.pocketcasts.com); the app registers the link type `pocket-casts://` (check yours with `deck_agent.py urlschemes "/Applications/Pocket Casts.app"`), but its routes are undocumented, so try a few by hand, e.g.:
    ```
-   open -a "Pocket Casts" "https://pca.st/podcast/<show id>"      # default ("app")
-   open "https://pca.st/podcast/<show id>"                         # "default": the system handler (browser/universal link)
-   python3 ~/deck-agent/deck_agent.py urlschemes "/Applications/Pocket Casts.app"   # which app schemes exist, e.g. pktc
+   U=<a show id>; for u in "pocket-casts://podcasts/$U" "pocket-casts://podcast/$U" "pocket-casts://show/$U" "pocket-casts://discover/podcast/$U"; do echo "$u"; open "$u"; sleep 6; done
    ```
-   If the second works better: `deck_agent.py set-option podcast_open default`. If the app has its own scheme for a show, give `add-podcast` the full link instead of the id (any `https://...` or `scheme://...` link works), e.g. `add-podcast pktc://... "Title"`.
+   and keep whichever makes the app show that podcast. If none does, the fallback that works is `set-option podcast_open default` (the web player in a browser tab after signing in at play.pocketcasts.com) or `podcast_url https://play.pocketcasts.com/podcasts/{uuid}`.
 `set-option` also sets `browser`, `chatgpt_new_keystroke` and `podcast_url` (a template with `{uuid}`) without editing the file by hand.
 
 ## Terminal and SSH (long-press on the clock)

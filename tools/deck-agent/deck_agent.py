@@ -93,11 +93,19 @@ def build_argv(action, arg, cfg):
     return None
 
 
+DEFAULT_PODCAST_URL = "https://pca.st/podcast/{uuid}"
+_PCAST = re.compile(r"https://pca\.st/podcast/([0-9a-fA-F-]{8,40})\Z")
+
+
 def podcasts(cfg):
-    """{name: (title, url)} for the valid entries of cfg["podcasts"]. The url is a Pocket Casts link (https:// or an app scheme)."""
-    out = {}
+    """{name: (title, url)} for the valid entries of cfg["podcasts"]. An entry holds a show uuid (its link is built from cfg["podcast_url"],
+    a template with {uuid}) or a full link of its own. Older entries that hold a pca.st link are treated as uuid entries."""
+    out, tmpl = {}, cfg.get("podcast_url", DEFAULT_PODCAST_URL)
     for name, e in (cfg.get("podcasts") or {}).items():
-        try: title, url = str(e["title"])[:60], str(e["url"])
+        try:
+            title = str(e["title"])[:60]
+            uuid = e.get("uuid") or (_PCAST.match(str(e.get("url", ""))) or [None, None])[1]
+            url = tmpl.replace("{uuid}", str(uuid)) if uuid and _UUID.match(str(uuid)) else str(e["url"])
         except (KeyError, TypeError, AttributeError): continue
         if _NAME.match(name) and _LINK.match(url) and title: out[name] = (title, url)
     return out
@@ -365,15 +373,17 @@ def add_podcast(path, ref, title):
     title = title.strip()
     if not title or len(title) > 60: raise SystemExit("give a title of 1-60 characters")
     cfg = load_config(path)
-    if _UUID.match(ref): url = cfg.get("podcast_url", "https://pca.st/podcast/{uuid}").replace("{uuid}", ref)
-    else: url = ref
-    if not _LINK.match(url): raise SystemExit("not a link I can open: use a show uuid or something like https://... or pktc://...")
-    base = re.sub(r"[^a-z0-9]+", "_", title.lower()).strip("_")[:22] or "podcast"
-    name, n = base, 2
+    entry = {"title": title}
+    if _UUID.match(ref): entry["uuid"] = ref
+    elif _LINK.match(ref): entry["url"] = ref
+    else: raise SystemExit("not a link I can open: use a show uuid or something like https://... or an app link")
     existing = cfg.setdefault("podcasts", {})
-    while name in existing and existing[name].get("url") != url:
-        name = "%s_%d" % (base[:20], n); n += 1
-    existing[name] = {"title": title, "url": url}
+    base = re.sub(r"[^a-z0-9]+", "_", title.lower()).strip("_")[:22] or "podcast"
+    name = next((k for k, v in existing.items() if v.get("title") == title), None)        # the same title again replaces that entry
+    if name is None:
+        name, n = base, 2
+        while name in existing: name = "%s_%d" % (base[:20], n); n += 1
+    existing[name] = entry
     if "open_podcast" not in cfg["actions"]: cfg["actions"].append("open_podcast")
     _write_config(path, cfg)
     return name
@@ -386,7 +396,7 @@ def remove_podcast(path, name):
 
 
 _OPTIONS = {"podcast_open": lambda v: v in ("app", "default"), "browser": lambda v: bool(_APP.match(v)),
-            "chatgpt_new_keystroke": lambda v: v in ("true", "false"), "podcast_url": lambda v: v.startswith("https://") and "{uuid}" in v and " " not in v}
+            "chatgpt_new_keystroke": lambda v: v in ("true", "false"), "podcast_url": lambda v: "{uuid}" in v and bool(_LINK.match(v.replace("{uuid}", "00000000")))}
 
 
 def set_option(path, key, value):
