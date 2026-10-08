@@ -1,0 +1,64 @@
+# Stream Deck page plan (clock → laptops)
+
+Status: plan only, nothing built (2026-10-08).
+
+## Goal
+A touch "deck" page on the clock whose buttons trigger named actions on whichever MacBook (personal or work) is physically docked on the desk. Docked = connected by Ethernet, so the clock picks the target automatically.
+
+## Constraints
+- The clock's USB-A port is host-mode only, so it cannot act as a USB keyboard. Bluetooth is unconfirmed. Everything goes over the network.
+- The clock is an unprivileged Android app; it must never get a path to a shell on a laptop.
+- The work Mac may be under MDM / corporate policy. Check with IT before installing any agent on it. Nothing in this plan is installed on the work Mac without Chris's explicit go-ahead.
+
+## Architecture (outbound-only relay)
+```
+clock app --publish action--> relay topic --subscribe--> Mac agent (personal)
+                                          \--subscribe--> Mac agent (work)
+Mac agents --publish heartbeat/state--> relay --subscribe--> clock app
+```
+- No inbound ports on either laptop; works across subnets/VLANs and VPNs.
+- Relay options (pick one before building): reuse the existing Cloudflare Worker + D1 pattern from Alfred's ingress (see VOICE-PLAN.md), a private ntfy topic, or a small MQTT broker. Open question for Chris: which one, and whether Home Assistant is in use.
+- One topic and one token per Mac. A personal token can never address the work Mac. Tokens live in the private config / each Mac's keychain, never in the repo.
+
+## Mac agent (one small script per Mac)
+- Subscribes to its own topic and runs only actions from a fixed whitelist, by name. No shell passthrough, no arguments beyond a validated enum/number.
+- Initial whitelist: mic mute/unmute, Do Not Disturb / Focus on/off, lock screen, media keys (play/pause/next/prev), audio output switch, run a named macOS Shortcut (names listed in the agent's local config).
+- Work Mac: reduced whitelist (mute, Focus, lock) unless Chris extends it.
+- Runs as a LaunchAgent in the user session; logs actions locally.
+
+### Dock detection (Ethernet = docked)
+- Read-only; changes no network settings and leaves Wi-Fi on.
+- Every ~5 s (and on network-change events via `scutil`/SystemConfiguration notifications) the agent computes `docked`:
+  1. Enumerate hardware ports with `networksetup -listallhardwareports` and keep those whose device is an Ethernet type (not Wi-Fi, not VPN/utun, not Thunderbolt Bridge).
+  2. A port counts as connected when `ifconfig <dev>` reports `status: active` and it has an IPv4 address.
+  3. `docked = true` if at least one such port is connected. Optional stricter check: `route get default` uses that interface (off by default, so Wi-Fi still working does not affect the flag).
+- Debounce: require the state to hold for 3 s before changing, so a cable wiggle does not flip the deck. Include `dockedSince` (epoch) in the payload.
+- Heartbeat payload (every 15 s and on any change): `{mac:"personal|work", docked, dockedSince, locked, micMuted, focus, ts}`. Retained/last-value so the clock gets state at start-up. A Mac is treated as offline if no heartbeat for 45 s.
+
+## Clock side
+- New deck page: 4x2 grid of large buttons (about 190 px square at 800x480), appended as one more page dot after the existing pages. Use `touch-action: pan-y` handling like the other lists so swiping between pages keeps working.
+- Target selection:
+  - Exactly one Mac docked and online: target it, header shows its name ("Work", "Personal").
+  - Both docked: show both with a toggle; default to the larger `dockedSince`.
+  - None docked: buttons greyed out, header "No Mac docked". Spotify/clock features are unaffected.
+- Button state from heartbeat (e.g. mic button red when `micMuted`). Optimistic press feedback, revert on timeout (3 s without an ack).
+- Layout is JSON (labels, icons, action names, long-press action, optional folder). Shipped in the signed update channel (like manifest.json), so editing a button does not need a flash; the APK only ships the renderer. Unknown action names render disabled.
+- Voice: "mute", "focus mode" etc. map to the same action names and use the same target logic. Spoken text is matched against the layout JSON, no free-form commands.
+
+## Security
+- Token per Mac, rotatable; relay topics not guessable; TLS only.
+- Agent verifies a signed/ts-bound message (HMAC with its token, reject older than 30 s) to stop replay.
+- Whitelist lives on the Mac, not the clock, so a compromised clock cannot add actions.
+- Open ADB (5555) on the LAN is separate from this; do not put laptop tokens anywhere readable over ADB beyond the app's own storage.
+
+## Phases
+1. Decide relay (open question above). Build the personal-Mac agent: heartbeat with dock detection only, test by unplugging/plugging Ethernet and watching the state.
+2. Clock deck page with static buttons wired to 2-3 actions (mic mute, Focus, lock), target logic, state display.
+3. JSON layout over the update channel, long-press, folders.
+4. Voice mapping.
+5. Work Mac agent, only if policy allows, with the reduced whitelist.
+
+## Tests
+- Agent dock detection: unit tests with canned `networksetup`/`ifconfig` outputs (Ethernet up, down, Wi-Fi only, USB dock adapter, VPN present).
+- Clock: extend apps/clock-ui tests with a fake heartbeat feed for the none/one/both docked cases.
+- Manual: unplug/replug Ethernet on each Mac; confirm the clock switches target within about 10 s.
