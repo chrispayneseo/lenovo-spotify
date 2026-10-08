@@ -62,3 +62,10 @@ Mac agents --publish heartbeat/state--> relay --subscribe--> clock app
 - Agent dock detection: unit tests with canned `networksetup`/`ifconfig` outputs (Ethernet up, down, Wi-Fi only, USB dock adapter, VPN present).
 - Clock: extend apps/clock-ui tests with a fake heartbeat feed for the none/one/both docked cases.
 - Manual: unplug/replug Ethernet on each Mac; confirm the clock switches target within about 10 s.
+
+## Decisions (2026-10-08)
+- Relay: ntfy (public ntfy.sh first; self-host if message limits bite). Every message carries an HMAC and timestamp; agents reject unsigned or older than 30 s. Heartbeats publish on change plus every few minutes to stay inside free-tier limits (check current numbers).
+- First buttons: Spotify, Pocket Casts, Website, Claude new chat, ChatGPT new chat (3 slots free; candidates: mic mute, Focus, lock).
+- Website button: the clock sends a name (`site1`); the URL lives in each agent's local config and only `https://` is opened.
+- Claude and ChatGPT: desktop apps are installed. `open -a` launches them. New chat order of preference: (1) deep link if the app has a URL scheme (to be tested on the Mac), (2) open the app then simulate its new-chat shortcut (needs Accessibility permission; personal Mac only), (3) open the app only. Work Mac uses (3) or (1).
+- Pocket Casts: confirm whether a Mac app exists for Chris; otherwise open the web player.
