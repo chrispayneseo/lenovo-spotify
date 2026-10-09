@@ -294,7 +294,8 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   font:500 19px Roboto,"Helvetica Neue",Arial,sans-serif;padding:0;transition:opacity .25s,background-color .25s}
 .dkb svg{width:54px;height:54px;margin-bottom:8px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .dkb svg.logo{fill:currentColor;stroke:none}
-html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand colours by day; at night the logos follow the (dimmed or amber) text colour */
+html[data-theme=day] .dkb svg.logo{color:var(--bc)}
+html[data-theme=day] .dkb svg.logo.multi path{fill:var(--pc)}                  /* brand colours by day; at night the logos follow the (dimmed or amber) text colour */
 .dkb small{display:block;height:20px;margin-top:2px;font-size:16px;font-weight:400;opacity:.8;white-space:nowrap}
 .dkb:active{background:var(--tile2)}
 .dkb.off{opacity:.25}
@@ -420,6 +421,7 @@ html[data-style=aurora][data-theme=day] .wxfx{--fxa:rgba(110,90,230,.45);--fxb:r
 .wxfx .rays{left:470px;top:-150px;width:440px;height:440px;border-radius:50%;opacity:.55;background:repeating-conic-gradient(from 0deg,var(--fxg) 0 5deg,transparent 5deg 20deg);-webkit-mask-image:radial-gradient(circle,#000 0,transparent 68%);mask-image:radial-gradient(circle,#000 0,transparent 68%);animation:fxspin 150s linear infinite}
 .wxfx .moon{left:566px;top:14px;width:62px;height:62px;border-radius:50%;box-shadow:inset -15px 3px 0 0 var(--fxs);animation:fxbreathe 10s ease-in-out infinite}
 .wxfx .moonglow{left:512px;top:-40px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,var(--fxg) 0,transparent 68%)}
+#pd .wxfx .moon,#pd .wxfx .moonglow,#p3 .wxfx .moon,#p3 .wxfx .moonglow{opacity:.4}
 .wxfx .star{width:3px;height:3px;border-radius:50%;background:var(--fxs);animation:fxtw 3s ease-in-out infinite}
 .wxfx .cl{width:440px;height:150px;background:radial-gradient(circle at 26% 62%,var(--fxb) 0,transparent 36%),radial-gradient(circle at 50% 40%,var(--fxb) 0,transparent 46%),radial-gradient(circle at 76% 64%,var(--fxb) 0,transparent 38%),radial-gradient(circle at 58% 70%,var(--fxb) 0,transparent 40%);animation:fxdrift linear infinite}
 .wxfx .cl.big{width:620px;height:210px}
@@ -2445,6 +2447,12 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     {a: 'open_terminal', l: 'Terminal', i: 'M3 5h18v14H3zM7 10l3 2.5L7 15M12 15h5'},
     {a: 'mic_toggle', l: 'Mic', i: 'M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM6 11a6 6 0 0 0 12 0M12 17v4'},
     {a: 'open_alfred', l: 'Alfred', i: 'M12 4l7 16M12 4L5 20M8.5 14h7'}];
+  // the Gemini button takes the Terminal slot on a Mac that has open_gemini but not open_terminal (the work Mac); the app button can be named after its app
+  var DK_GEMINI = {a: 'open_gemini', l: 'Gemini', logo: {c: '#4285f4', d: 'M12 0C12.6 6.6 17.4 11.4 24 12 17.4 12.6 12.6 17.4 12 24 11.4 17.4 6.6 12.6 0 12 6.6 11.4 11.4 6.6 12 0z'}};
+  var DK_SLACK = [['#e01e5a', 'M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313z'],
+    ['#36c5f0', 'M8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312z'],
+    ['#2eb67d', 'M18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312z'],
+    ['#ecb22e', 'M15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z']];
   function dkCap(n) { return n ? n.charAt(0).toUpperCase() + n.slice(1) : ''; }
   function dkFresh(m) { return !!m && m.online !== false && (Date.now() - m.ts * 1000) < DK_STALE_MS; }
   function dkTargets() { var o = []; for (var k in DK.macs) if (dkFresh(DK.macs[k]) && DK.macs[k].docked) o.push(k); o.sort(); return o; }
@@ -2488,14 +2496,18 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     $('dkpick').innerHTML = pk; $('dkpick').className = tg.length > 1 ? 'show' : '';
     var h = '';
     for (var b = 0; b < DK_BUTTONS.length; b++) {
-      var d = DK_BUTTONS[b], ok = !!t && acts.indexOf(d.a) >= 0, muted = d.a === 'mic_toggle' && ok && m.micMuted, busy = false;
+      var d = DK_BUTTONS[b];
+      if (d.a === 'open_terminal' && acts.indexOf('open_gemini') >= 0 && acts.indexOf('open_terminal') < 0) d = DK_GEMINI;
+      var ok = !!t && acts.indexOf(d.a) >= 0, muted = d.a === 'mic_toggle' && ok && m.micMuted, busy = false;
       for (var id in DK.pending) if (DK.pending[id].a === d.a) busy = true;
       var cap = d.a === 'open_terminal' && ok && acts.indexOf('ssh_connect') >= 0 && ssh.length ? 'hold: ' + (ssh.length === 1 ? ssh[0] : 'SSH') : '';
-      var lab = d.l, dpath = d.i;
+      var lau = m && m.launchers || [];
+      if (d.a === 'open_gemini' && ok && acts.indexOf('open_launcher') >= 0 && lau.length) cap = 'hold: ' + (lau.length === 1 ? lau[0].t : 'more');
+      var lab = d.l, dpath = d.i, slack = false;
       if (d.a === 'open_alfred' && m && typeof m.appLabel === 'string' && /^[A-Za-z0-9][A-Za-z0-9 ]{0,11}$/.test(m.appLabel)) {      // a Mac can name this button after the app it opens (the work Mac: Slack)
-        lab = m.appLabel; dpath = lab.toLowerCase() === 'slack' ? 'M9.5 4L7.5 20M16.5 4l-2 16M4 9h16M3.5 15h16' : 'M4 5h16v14H4zM4 9h16';
+        lab = m.appLabel; slack = lab.toLowerCase() === 'slack'; dpath = 'M4 5h16v14H4zM4 9h16';
       }
-      var ic = d.logo ? '<svg class="logo" viewBox="0 0 24 24" style="--bc:' + d.logo.c + '"><path' + (d.logo.fr ? ' fill-rule="' + d.logo.fr + '"' : '') + ' d="' + d.logo.d + '"/></svg>'
+      var ic = slack ? '<svg class="logo multi" viewBox="0 0 24 24">' + DK_SLACK.map(function (p) { return '<path style="--pc:' + p[0] + '" d="' + p[1] + '"/>'; }).join('') + '</svg>' : d.logo ? '<svg class="logo" viewBox="0 0 24 24" style="--bc:' + d.logo.c + '"><path' + (d.logo.fr ? ' fill-rule="' + d.logo.fr + '"' : '') + ' d="' + d.logo.d + '"/></svg>'
                       : '<svg viewBox="0 0 24 24"><path d="' + dpath + (muted ? 'M4 4l16 16' : '') + '"/></svg>';
       h += '<button class="dkb' + (ok ? '' : ' off') + (muted ? ' on' : '') + (busy ? ' busy' : '') + '" data-a="' + d.a + '">' + ic + (muted ? 'Mic muted' : lab) + '<small>' + cap + '</small></button>';
     }
@@ -2534,15 +2546,21 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     dkLong = false; clearTimeout(dkLP); dkLP = null;
     var el = e.target; while (el && el !== this && !(el.getAttribute && el.getAttribute('data-a'))) el = el.parentNode;
     var ha = el && el.getAttribute && el.getAttribute('data-a');
-    if (!el || el === this || ha !== 'open_terminal' || /(^| )off( |$)/.test(el.className)) return;
+    if (!el || el === this || (ha !== 'open_terminal' && ha !== 'open_gemini') || /(^| )off( |$)/.test(el.className)) return;
     dkLP = setTimeout(function () { dkLP = null; if (dragging) return; dkLong = true; dkHold(ha); }, 600);
   });
   window.addEventListener('pointermove', function () { if (dkLP && dragging) { clearTimeout(dkLP); dkLP = null; } });
   window.addEventListener('pointerup', function () { clearTimeout(dkLP); dkLP = null; });
   window.addEventListener('pointercancel', function () { clearTimeout(dkLP); dkLP = null; });
-  function dkHold(a) {                     // only Terminal has a long press: ssh to the Mac's configured hosts
+  function dkHold(a) {                     // Terminal: ssh to the Mac's configured hosts; Gemini: its list of launchers (AI Studio, an app ...)
     var t = dkTarget(), m = t && DK.macs[t], acts = m && m.actions || [];
     if (!t || !m) return;
+    if (a === 'open_gemini') {
+      var lau = m.launchers || [];
+      if (acts.indexOf('open_launcher') < 0 || !lau.length) { wtoast('Nothing set up to hold'); return; }
+      if (lau.length === 1) { dkSend('open_launcher', lau[0].n, 'open_gemini'); return; }
+      dkMenu('Open', lau.map(function (x) { return {n: x.n, l: x.t}; }), 'open_launcher', 'open_gemini'); return;
+    }
     var list = m.ssh || [];
     if (acts.indexOf('ssh_connect') < 0 || !list.length) { wtoast('No SSH hosts set up'); return; }
     if (list.length === 1) { dkSend('ssh_connect', list[0], 'open_terminal'); return; }

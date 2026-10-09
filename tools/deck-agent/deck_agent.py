@@ -13,7 +13,7 @@ CONFIG_PATH = os.path.expanduser("~/.config/deck-agent/config.json")
 MAX_AGE = 30          # seconds a command stays valid
 FUTURE_SLACK = 5
 ALL_ACTIONS = ["open_spotify", "open_pocketcasts", "open_website", "open_claude_new",
-               "open_chatgpt_new", "open_terminal", "mic_toggle", "open_alfred", "ssh_connect", "open_podcast"]
+               "open_chatgpt_new", "open_terminal", "mic_toggle", "open_alfred", "ssh_connect", "open_podcast", "open_gemini", "open_launcher"]
 _UUID = re.compile(r"[0-9a-fA-F-]{8,40}\Z")
 _LINK = re.compile(r"[a-z][a-z0-9+.-]{1,20}://[^\s]{1,280}\Z")
 _APP = re.compile(r"[A-Za-z0-9][A-Za-z0-9 .-]{0,39}\Z")
@@ -69,11 +69,40 @@ def _app(name):
     return ["open", "-a", name]
 
 
+DEFAULT_GEMINI_URL = "https://gemini.google.com/app"
+
+
+def launchers(cfg):
+    """{key: (title, kind, target)} for the valid entries of cfg["launchers"]: an https page ("url") or an installed app ("app")."""
+    out = {}
+    for key, e in (cfg.get("launchers") or {}).items():
+        try:
+            title = str(e.get("title") or key)[:30]
+            if e.get("url") and str(e["url"]).startswith("https://") and " " not in str(e["url"]) and len(str(e["url"])) < 500: kind, target = "url", str(e["url"])
+            elif e.get("app") and _APP.match(str(e["app"])): kind, target = "app", str(e["app"])
+            else: continue
+        except (TypeError, AttributeError): continue
+        if _NAME.match(key): out[key] = (title, kind, target)
+    return out
+
+
+def _browser_open(cfg, url):
+    b = cfg.get("browser", "Google Chrome")
+    return ["open", "-a", b, url] if isinstance(b, str) and _APP.match(b) else ["open", url]
+
+
 def build_argv(action, arg, cfg):
     """argv list for an open-style action, or None if not configured / not allowed."""
     if action == "open_spotify": return _app("Spotify")
     if action == "open_pocketcasts": return _app("Pocket Casts")
     if action == "open_terminal": return _app("Terminal")
+    if action == "open_gemini":
+        u = cfg.get("gemini_url", DEFAULT_GEMINI_URL)
+        return _browser_open(cfg, u) if isinstance(u, str) and u.startswith("https://") and " " not in u and len(u) < 500 else None
+    if action == "open_launcher":
+        e = launchers(cfg).get(arg or "")
+        if not e: return None
+        return _browser_open(cfg, e[2]) if e[1] == "url" else _app(e[2])
     if action == "open_website":
         url = cfg["sites"].get(arg or "site1")
         if url == "newtab":                  # the button just opens Chrome on a new tab
@@ -154,8 +183,8 @@ def write_ssh_command(cfg, name, directory=None):
 def available_actions(cfg):
     out = []
     for a in cfg["actions"]:
-        if a == "mic_toggle" or (a == "ssh_connect" and ssh_targets(cfg)) or (a == "open_podcast" and podcasts(cfg)) \
-                or (a in ALL_ACTIONS and a not in ("ssh_connect", "open_podcast") and build_argv(a, None, cfg)):
+        if a == "mic_toggle" or (a == "ssh_connect" and ssh_targets(cfg)) or (a == "open_podcast" and podcasts(cfg)) or (a == "open_launcher" and launchers(cfg)) \
+                or (a in ALL_ACTIONS and a not in ("ssh_connect", "open_podcast", "open_launcher") and build_argv(a, None, cfg)):
             out.append(a)
     return out
 
@@ -323,6 +352,7 @@ def state_message(cfg, ds, now):
     return signed(cfg["secret"], {"type": "state", "v": 1, "mac": cfg["mac"], "docked": ds.docked,
                                   "dockedSince": ds.since, "actions": available_actions(cfg), "ssh": sorted(ssh_targets(cfg)),
                                   **({"appLabel": cfg["app_label"]} if isinstance(cfg.get("app_label"), str) and re.match(r"[A-Za-z0-9][A-Za-z0-9 ]{0,11}\Z", cfg["app_label"]) else {}),
+                                  "launchers": [{"n": n, "t": launchers(cfg)[n][0]} for n in sorted(launchers(cfg), key=lambda k: launchers(cfg)[k][0].lower())],
                                   "podcasts": [{"n": n, "t": podcasts(cfg)[n][0]} for n in sorted(podcasts(cfg), key=lambda k: podcasts(cfg)[k][0].lower())],
                                   "micMuted": mic_muted(), "online": True, "ts": int(now)})
 
@@ -405,6 +435,20 @@ def add_ssh(path, name, dest):
     os.replace(tmp, path)
 
 
+def add_launcher(path, key, target, title=None):
+    """Saves one entry of the Gemini button's long-press list: target = an https page or the name of an installed app."""
+    if not _NAME.match(key): raise SystemExit("key must be [a-z0-9_]{1,24}")
+    e = {"title": (title or key)[:30]}
+    if target.startswith("https://") and " " not in target and len(target) < 500: e["url"] = target
+    elif _APP.match(target): e["app"] = target
+    else: raise SystemExit("target must be an https:// address or an app name like Gemini Notebook")
+    cfg = load_config(path)
+    cfg.setdefault("launchers", {})[key] = e
+    for a in ("open_gemini", "open_launcher"):
+        if a not in cfg["actions"]: cfg["actions"].append(a)
+    _write_config(path, cfg)
+
+
 def _write_config(path, cfg):
     tmp = path + ".new"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -440,7 +484,7 @@ def remove_podcast(path, name):
 
 
 _OPTIONS = {"podcast_open": lambda v: v in ("app", "default"), "browser": lambda v: bool(_APP.match(v)),
-            "chatgpt_new_keystroke": lambda v: v in ("true", "false"), "poll_seconds": lambda v: v.isdigit() and 2 <= int(v) <= 60, "alfred_bundle_id": lambda v: bool(re.match(r"[A-Za-z0-9][A-Za-z0-9.-]{2,79}\Z", v)), "app_label": lambda v: bool(re.match(r"[A-Za-z0-9][A-Za-z0-9 ]{0,11}\Z", v)),
+            "chatgpt_new_keystroke": lambda v: v in ("true", "false"), "poll_seconds": lambda v: v.isdigit() and 2 <= int(v) <= 60, "gemini_url": lambda v: v.startswith("https://") and " " not in v and len(v) < 500, "alfred_bundle_id": lambda v: bool(re.match(r"[A-Za-z0-9][A-Za-z0-9.-]{2,79}\Z", v)), "app_label": lambda v: bool(re.match(r"[A-Za-z0-9][A-Za-z0-9 ]{0,11}\Z", v)),
             "podcast_url": lambda v: "{uuid}" in v and bool(_LINK.match(v.replace("{uuid}", "00000000")))}
 
 
@@ -501,6 +545,10 @@ def main(argv):
     elif cmd == "remove-podcast":
         if len(argv) < 3: raise SystemExit("usage: deck_agent.py remove-podcast <name>")
         remove_podcast(CONFIG_PATH, argv[2]); print("removed; restart the agent")
+    elif cmd == "add-launcher":
+        # deck_agent.py add-launcher <key> <https-address | App Name> [title...]   (then restart the agent)
+        if len(argv) < 4: raise SystemExit("usage: deck_agent.py add-launcher <key> <https://address or App Name> [title]")
+        add_launcher(CONFIG_PATH, argv[2], argv[3], " ".join(argv[4:]) or None); print("added; restart the agent")
     elif cmd == "enable" or cmd == "disable":
         # deck_agent.py enable|disable <action> [<action> ...]   (then restart the agent)
         if len(argv) < 3: raise SystemExit("usage: deck_agent.py %s <action> ...   actions: %s" % (cmd, ", ".join(ALL_ACTIONS)))
@@ -525,7 +573,7 @@ def main(argv):
     elif cmd == "run":
         run(load_config(argv[2] if len(argv) > 2 else CONFIG_PATH))
     else:
-        raise SystemExit("usage: deck_agent.py [init <personal|work> [alfred-bundle-id]|add-ssh <name> <user@host>|add-podcast <uuid|link> <title>|remove-podcast <name>|enable|disable <action>...|set-option <key> <value>|set-site <name> <https://url|newtab>|clock-command|run [config]|status|gen-secret|urlschemes <App.app>]")
+        raise SystemExit("usage: deck_agent.py [init <personal|work> [alfred-bundle-id]|add-ssh <name> <user@host>|add-podcast <uuid|link> <title>|remove-podcast <name>|add-launcher <key> <address-or-app> [title]|enable|disable <action>...|set-option <key> <value>|set-site <name> <https://url|newtab>|clock-command|run [config]|status|gen-secret|urlschemes <App.app>]")
 
 
 if __name__ == "__main__":

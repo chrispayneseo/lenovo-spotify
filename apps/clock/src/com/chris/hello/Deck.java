@@ -30,7 +30,7 @@ final class Deck {
     private static final String TAG = "ClockDeck";
     private static volatile Deck current;
     static final String[] ACTIONS = {"open_spotify", "open_pocketcasts", "open_website", "open_claude_new", "open_chatgpt_new",
-            "open_terminal", "mic_toggle", "open_alfred", "ssh_connect", "open_podcast"};
+            "open_terminal", "mic_toggle", "open_alfred", "ssh_connect", "open_podcast", "open_gemini", "open_launcher"};
 
     interface Sink { void push(String json); }
 
