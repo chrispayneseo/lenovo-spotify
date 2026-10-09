@@ -160,6 +160,23 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 #whours{position:absolute;left:410px;top:32px;width:360px}
 #whl{font-size:16px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
 #wchart svg{display:block}
+#whl span{display:inline-block;padding:8px 14px 8px 0;opacity:.55}
+#whl span.on{opacity:1;color:var(--fg)}
+#wair{display:none;height:138px}
+#whours.air #wchart{display:none}
+#whours.air #wair{display:block}
+.wa{display:flex;align-items:center;height:44px;border-bottom:1px solid var(--line);font-size:21px}
+.wa:last-child{border-bottom:0}
+.wa .k{width:96px;font-size:15px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.wa .v{font-weight:700;margin-right:10px;min-width:44px}
+.wa .l{color:var(--muted);font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wa i{display:inline-block;width:12px;height:12px;border-radius:6px;margin-right:10px;flex:none}
+#sunline{opacity:.8}
+html[data-face=ring] #sunline{display:none}
+#goalbn{display:none;position:absolute;left:100px;right:100px;top:150px;padding:22px 20px;border-radius:26px;text-align:center;background:var(--panel);color:var(--fg);z-index:9;box-shadow:0 8px 40px rgba(0,0,0,.5)}
+#goalbn.on{display:block}
+#goalbn b{display:block;font-size:46px;letter-spacing:2px}
+#goalbn span{display:block;font-size:28px;margin-top:6px}
 #wsun{display:flex;align-items:center;margin-top:12px;font-size:22px;font-weight:500}
 #wsun svg{width:32px;height:32px;margin-right:8px}
 #wsun .gap{width:24px}
@@ -1079,7 +1096,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     <div id="wbig"><span id="wicon"></span><div id="wtemp"></div></div>
     <div id="wcond"></div>
     <div id="wmore"></div>
-    <div id="whours"><div id="whl">Next 12 hours</div><div id="wchart"></div><div id="wsun"></div></div>
+    <div id="whours"><div id="whl"><span data-v="hours" class="on">Next 12 hours</span><span data-v="air">Air &amp; UV</span></div><div id="wchart"></div><div id="wair"></div><div id="wsun"></div></div>
     <div id="wweek"></div>
     <div id="wnone"></div>
   </div>
@@ -1090,7 +1107,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
  </div>
  <div id="status" data-noswipe></div>
  <button id="micbtn" data-noswipe><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg></button>
- <div id="wakedot"></div><div id="wtoast"></div>
+ <div id="wakedot"></div><div id="wtoast"></div><div id="goalbn"></div>
  <div id="voice" data-noswipe><div class="dot"></div><div class="vs" id="vstate"></div><div class="vt" id="vtext"></div><div class="vbar"><i></i></div><div class="vh" id="vhint">tap anywhere to cancel</div></div>
  <pre id="logview" data-noswipe></pre><button id="logclose" data-noswipe>close</button><button id="logupd" data-noswipe>check update</button><button id="logmic" data-noswipe>mic test</button><button id="logloop" data-noswipe>record+play</button>
  <div id="dots"></div>
@@ -1275,11 +1292,18 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     return f;
   }
   var digits = [makeFlip($('hh')), makeFlip($('hh')), makeFlip($('mm')), makeFlip($('mm'))];
+  function sunLine(d) {      // " · sunset 18:07": whichever of sunrise and sunset comes next (after sunset: tomorrow's sunrise, approximated by today's)
+    if (typeof WX === 'undefined' || !WX || !WX.sun || Date.now() - WX.at > 36 * 3600 * 1000) return '';
+    var mins = d.getHours() * 60 + d.getMinutes(), r = WX.sun.rise.split(':'), t = WX.sun.set.split(':');
+    var rm = +r[0] * 60 + +r[1], tm = +t[0] * 60 + +t[1];
+    if (isNaN(rm) || isNaN(tm)) return '';
+    return ' <span id="sunline">· ' + (mins >= rm && mins < tm ? 'sunset ' + WX.sun.set : 'sunrise ' + WX.sun.rise) + '</span>';
+  }
   function renderClock(animate) {
     var d = now(), h = pad(d.getHours()), m = pad(d.getMinutes()), s = d.getSeconds();
     digits[0]._set(h.charAt(0), animate); digits[1]._set(h.charAt(1), animate);
     digits[2]._set(m.charAt(0), animate); digits[3]._set(m.charAt(1), animate);
-    $('date').textContent = DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+    $('date').innerHTML = esc(DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]) + sunLine(d);
     $('lth').textContent = h; $('ltm').textContent = m; $('rgt').textContent = h + ':' + m;
     var arc = $('rgarc'), C = 2 * Math.PI * 200, prev = arc._s === undefined ? -1 : arc._s;
     arc.style.transition = s < prev ? 'none' : '';              // jumping back to 0 at the minute must not sweep backwards
@@ -1715,6 +1739,28 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     }
     return '<svg width="360" height="138" viewBox="0 0 360 138">' + bars + '<path d="' + pts + '" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--fg)"/>' + lab + '</svg>';
   }
+  var WXV = 'hours';
+  function uvLevel(u) { return u < 3 ? ['Low', '#4caf50'] : u < 6 ? ['Moderate', '#fbc02d'] : u < 8 ? ['High', '#fb8c00'] : u < 11 ? ['Very high', '#e53935'] : ['Extreme', '#8e24aa']; }
+  function aqiLevel(a) { return a <= 20 ? ['Good', '#4caf50'] : a <= 40 ? ['Fair', '#9ccc65'] : a <= 60 ? ['Moderate', '#fbc02d'] : a <= 80 ? ['Poor', '#fb8c00'] : a <= 100 ? ['Very poor', '#e53935'] : ['Extremely poor', '#8e24aa']; }
+  function pollenLevel(n) { return n < 10 ? ['Low', '#4caf50'] : n < 50 ? ['Moderate', '#fbc02d'] : n < 200 ? ['High', '#fb8c00'] : ['Very high', '#e53935']; }
+  function airHtml(w) {      // UV, air quality and pollen rows; a row with no data says so instead of vanishing
+    function row(k, v, lvl, extra) { return '<div class="wa"><div class="k">' + k + '</div>' + (lvl ? '<i style="background:' + lvl[1] + '"></i>' : '') + '<div class="v">' + v + '</div><div class="l">' + esc(lvl ? lvl[0] : '') + (extra ? (lvl ? ' · ' : '') + esc(extra) : '') + '</div></div>'; }
+    var h = '', a = w.air, t = w.days && w.days[0];
+    h += w.uv === undefined ? row('UV', '-', null, 'no data') : row('UV', String(Math.round(w.uv)), uvLevel(w.uv), t && t.uv !== undefined ? 'peaks ' + Math.round(t.uv) + ' today' : '');
+    h += !a || a.aqi === undefined ? row('Air', '-', null, 'no data') : row('Air', String(a.aqi), aqiLevel(a.aqi), a.pm25 !== undefined ? 'PM2.5 ' + a.pm25 : '');
+    var best = '', bv = -1, k;
+    if (a && a.pollen) for (k in a.pollen) if (a.pollen[k] > bv) { bv = a.pollen[k]; best = k; }
+    h += !a ? row('Pollen', '-', null, 'no data') : bv < 1 ? row('Pollen', 'None', null, 'none in the air') : row('Pollen', String(bv), pollenLevel(bv), best);
+    return h;
+  }
+  document.querySelector('#whl').addEventListener('click', function (e) {
+    var v = e.target && e.target.getAttribute && e.target.getAttribute('data-v'); if (!v) return;
+    WXV = v; applyWxView();
+  });
+  function applyWxView() {
+    $('whours').className = WXV === 'air' ? 'air' : '';
+    var sp = $('whl').children; for (var i = 0; i < sp.length; i++) sp[i].className = sp[i].getAttribute('data-v') === WXV ? 'on' : '';
+  }
   function renderWeather() {
     var fresh = WX && Date.now() - WX.at < WX_STALE_MS && WX.days && WX.days.length;
     $('wx').className = fresh ? 'on' : '';
@@ -1737,6 +1783,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     $('wcond').textContent = wxLabel(WX.code, WX.day);
     $('wmore').innerHTML = 'Feels like ' + deg(WX.feels) + ' · Wind ' + WX.wind + ' mph ' + esc(WX.dir) + '<br>High ' + deg(today.hi) + ' · Low ' + deg(today.lo);
     $('wchart').innerHTML = WX.hours && WX.hours.length ? chartSvg(WX.hours) : '';
+    $('wair').innerHTML = airHtml(WX); applyWxView();
     $('wsun').innerHTML = WX.sun ? sym('sunrise') + esc(WX.sun.rise) + '<span class="gap"></span>' + sym('sunset') + esc(WX.sun.set) : '';
     var week = WX.days.slice(1, 8), html = '', i;
     for (i = 0; i < week.length; i++) {
@@ -1997,7 +2044,24 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     var el = e.target; while (el && el !== this && !(el.getAttribute && el.getAttribute('data-tab'))) el = el.parentNode;
     if (!el || el === this) return; FBTAB = el.getAttribute('data-tab'); renderFootball();
   });
-  window.__football = function (o) { FB = fbParse(o); renderFootball(); };
+  // Match-day mode: a live match brings the football page up once (only when nothing is playing and nobody touched the clock for a
+  // minute), keeps it there while the match is on, and a change in the score shows a banner on whatever page is up.
+  var MD = {id: '', jumped: '', score: {}}, goalTimer = 0;
+  function fbGoalCheck() {
+    var lv = fbLive(); if (!lv || !FB) return;
+    var key = lv.id || (lv.home.a + lv.away.a), tot = (lv.home.sc || 0) + (lv.away.sc || 0), old = MD.score[key];
+    MD.score[key] = tot;
+    if (old !== undefined && tot > old) {
+      var us = fbMine(lv), sc = (lv.home.sc || 0) + ' - ' + (lv.away.sc || 0);
+      var el = $('goalbn');
+      el.innerHTML = '<b>GOAL</b><span>' + esc(lv.home.a) + ' ' + sc + ' ' + esc(lv.away.a) + '</span>';
+      el.className = 'on'; clearTimeout(goalTimer); goalTimer = setTimeout(function () { el.className = ''; }, 9000);
+    }
+    if (MD.jumped !== key && !S.playing && Date.now() - lastTouch > IDLE_BACK_MS && page !== 6 && $('sheet').className !== 'open' && $('qsheet').className !== 'open' && FOCUS.state !== 'done') {
+      MD.jumped = key; FBTAB = 'match'; renderFootball(); showPage(6);
+    }
+  }
+  window.__football = function (o) { FB = fbParse(o); renderFootball(); try { fbGoalCheck(); } catch (e) {} };
   (function () {      // initial data: the shell's cached answers, or a made-up sample in a browser preview (?fbnone=1 for the empty state, ?fblive=1 for a live match)
     var q = Q.get('fbtab'); if (q === 'results' || q === 'table' || q === 'news') FBTAB = q;
     if (NATIVE) { try { var j = Android.football(); if (j) FB = fbParse(JSON.parse(j)); } catch (e) {} return; }
@@ -2348,8 +2412,9 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   if (NATIVE && Android.beat) setInterval(function () { try { Android.beat(); } catch (e) {} }, 5000);
   var lastTouch = Date.now(), IDLE_BACK_MS = 60000;
   window.addEventListener('pointerdown', function () { lastTouch = Date.now(); }, true);
+  window.__idle = function () { lastTouch = 0; };      // test hook: as if nobody had touched the clock for a while
   setInterval(function () {      // nothing playing and no touch for a minute: back to the clock
-    if (NATIVE && !S.playing && page !== homeSlot() && Date.now() - lastTouch > IDLE_BACK_MS && $('sheet').className !== 'open' && $('qsheet').className !== 'open' && FOCUS.state !== 'done') showPage(homeSlot());
+    if (NATIVE && !S.playing && page !== homeSlot() && !(page === 6 && fbLive() && FB && Date.now() - FB.at < FB_STALE_MS) && Date.now() - lastTouch > IDLE_BACK_MS && $('sheet').className !== 'open' && $('qsheet').className !== 'open' && FOCUS.state !== 'done') showPage(homeSlot());
   }, 5000);
 
   // ----- focus timer: presets, a ring, silent. Kept by the shell (Android.focusSave/focusLoad) so a restart or an update does not lose it -----
