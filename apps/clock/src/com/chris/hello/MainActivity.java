@@ -608,6 +608,14 @@ public class MainActivity extends Activity {
             if ("flip".equals(f) || "light".equals(f) || "ring".equals(f)) getSharedPreferences("face", MODE_PRIVATE).edit().putString("face", f).apply();
         }
 
+        /** Look of the page ("classic", "aurora", "prism" or "obsidian") and "reduce effects" ("" or "lite"), kept across restarts. Classic is the default. */
+        @JavascriptInterface public String style() { return getSharedPreferences("face", MODE_PRIVATE).getString("style", "classic"); }
+        @JavascriptInterface public String fx() { return getSharedPreferences("face", MODE_PRIVATE).getString("fx", ""); }
+        @JavascriptInterface public void setStyle(String style, String fx) {
+            if (!"classic".equals(style) && !"aurora".equals(style) && !"prism".equals(style) && !"obsidian".equals(style)) return;
+            getSharedPreferences("face", MODE_PRIVATE).edit().putString("style", style).putString("fx", "lite".equals(fx) ? "lite" : "").apply();
+        }
+
         /** The page opened the up-next list: fetch a fresh queue for the current song. */
         @JavascriptInterface public void refreshQueue() { fetchQueue(lastId); }
 

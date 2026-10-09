@@ -20,6 +20,7 @@ window.Android = {isNative: () => true, tz: () => '', setNight(){}, focusSave(){
   wakeOn: () => !!window.__wakeOn, wakeToggle(){ window.__wakeOn = !window.__wakeOn; __calls.push(['wake', window.__wakeOn]); return window.__wakeOn; },
   volume(v){ __calls.push(['vol', v]); }, checkUpdate(){ __calls.push(['upd']); }, speakerLog: () => 'UPDATER idle (v43)\\nsecond line',
   setNightTint(t){ __calls.push(['tint', t]); },
+  style: () => window.__style || 'classic', fx: () => window.__fx || '', setStyle(s, f){ __calls.push(['style', s, f]); },
   deckConfigured: () => !!window.__hasDeck, deckMacs: () => JSON.stringify(window.__hasDeck ? ['personal'] : []), deckSnapshot: () => '[]',
   deckSend(m, a, arg){ __calls.push(['deck', m, a, arg]); return 'id' + __calls.length; }};
 """
@@ -36,10 +37,10 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
     errs = []
 
-    def load(query="time=12:00", deck=False):
+    def load(query="time=12:00", deck=False, init=""):
         pg = b.new_page(viewport={"width": 800, "height": 480})
         pg.on("pageerror", lambda e: errs.append(str(e)))
-        pg.add_init_script(INIT + ("window.__hasDeck = true;" if deck else ""))
+        pg.add_init_script(INIT + ("window.__hasDeck = true;" if deck else "") + init)
         pg.goto("file://" + UI + "/index.html?" + query)
         pg.wait_for_timeout(400)
         return pg
@@ -188,7 +189,7 @@ with sync_playwright() as p:
     T.click('mic')
     check(['deck', 'personal', 'mic_toggle', ''] in T.calls(), "tapping it sends mic_toggle to that Mac")
     pg.evaluate("o => window.__deck(o)", dict(state, micMuted=True, ts=NOW + 1)); pg.wait_for_timeout(1300)
-    check('on' in T.tile('mic')[0].split() and 'Mac mic muted' in T.tile('mic')[1], "when the Mac's mic is muted the tile lights up and says so")
+    check('on' in T.tile('mic')[0].split() and 'Mic muted' in T.tile('mic')[1], "when the Mac's mic is muted the tile lights up and says so")
     if SHOTS: pg.screenshot(path=os.path.join(PREVIEW, "panel-mic-muted-day.png"))
     pg.close()
 
@@ -209,6 +210,43 @@ with sync_playwright() as p:
     pg.wait_for_timeout(200)
     rows = pg.evaluate("document.getElementById('devlist').innerHTML")
     check("[object" not in rows and rows.count("<svg") >= 3, "the Play on list rows have their device icon and no stray '[object Object]'")
+    pg.close()
+
+    # ---- looks: Classic by default, a chooser with previews in the panel, remembered by the shell ----
+    pg = load("time=12:00&page=clock&frozen=1"); T = tools(pg)
+    de = lambda a: pg.evaluate("document.documentElement.getAttribute('%s')" % a)
+    T.pull(260)
+    check(de('data-style') is None and de('data-fx') is None and 'Classic' in T.tile('style')[1], "default: Classic (no data-style) and the Style tile says so")
+    T.click('style'); pg.wait_for_timeout(250)
+    check(pg.evaluate("document.getElementById('stsheet').className") == 'open' and T.closed(), "the Style tile closes the panel and opens the chooser")
+    cards = pg.evaluate("Array.from(document.querySelectorAll('.stc')).map(e => [e.getAttribute('data-s'), e.className.indexOf('sel') >= 0, e.querySelector('img').naturalWidth])")
+    check([c[0] for c in cards] == ['classic', 'aurora', 'prism', 'obsidian'] and cards[0][1] and not any(c[1] for c in cards[1:]), "four looks, Classic selected")
+    check(all(c[2] > 0 for c in cards), "every look has a loading preview picture")
+    pg.click("[data-s=aurora]"); pg.wait_for_timeout(600)
+    check(de('data-style') == 'aurora' and ['style', 'aurora', ''] in T.calls() and pg.evaluate("document.getElementById('stsheet').className") == '', "choosing Aurora applies it, tells the shell and closes the chooser")
+    T.pull(260)
+    check('Aurora' in T.tile('style')[1], "the tile now says Aurora")
+    check(pg.evaluate("getComputedStyle(document.querySelector('.cpt')).backdropFilter") != 'none', "Aurora uses the blurred glass")
+    T.click('style'); pg.wait_for_timeout(250)
+    pg.click("#stfx"); pg.wait_for_timeout(150)
+    check(de('data-fx') == 'lite' and ['style', 'aurora', 'lite'] in T.calls() and 'On' in T.text('stfx'), "Reduce effects switches to flat glass and is saved")
+    T.pull(260)
+    check(pg.evaluate("getComputedStyle(document.querySelector('.cpt')).backdropFilter") == 'none', "with reduced effects there is no backdrop blur")
+    pg.mouse.click(400, 440); pg.wait_for_timeout(300)
+    pg.evaluate("document.getElementById('stsheet').className = 'open'"); pg.mouse.click(5, 5); pg.wait_for_timeout(200)
+    check(pg.evaluate("document.getElementById('stsheet').className") == '', "tapping outside the chooser closes it")
+    check(not errs, "no page errors %s" % errs)
+    pg.close()
+    for st in ('aurora', 'prism', 'obsidian'):
+        for look in ('day', 'night'):
+            pg = load("time=%s&page=%s&frozen=1&theme=%s" % ('12:00' if look == 'day' else '23:00', 'now', look), init="window.__style = '%s'; window.__fx = 'lite';" % st); pg.wait_for_timeout(300)
+            check(pg.evaluate("document.documentElement.getAttribute('data-style')") == st and pg.evaluate("document.documentElement.getAttribute('data-fx')") == 'lite', "%s/%s: the saved look and reduced effects are restored at start" % (st, look))
+            pg.close()
+    pg = load("time=12:00&page=clock&frozen=1", init="window.__style = 'sepia';")
+    check(pg.evaluate("document.documentElement.getAttribute('data-style')") is None, "an unknown saved look falls back to Classic")
+    pg.close()
+    pg = load("time=12:00&page=clock&frozen=1&face=ring&style=prism"); pg.wait_for_timeout(300)
+    check("url(#gRing)" in pg.evaluate("getComputedStyle(document.getElementById('rgarc')).stroke") or "gRing" in pg.evaluate("getComputedStyle(document.getElementById('rgarc')).stroke"), "the ring face gets the Prism gradient stroke")
     pg.close()
 
     # ---- the panel does not open over an overlay ----

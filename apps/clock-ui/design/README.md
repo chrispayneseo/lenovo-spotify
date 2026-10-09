@@ -18,3 +18,8 @@ device is unverified.
 `capture.py --theme <name>` loads base + flat + theme for these (see `MOVEMENTS`). None use backdrop blur. They replace the
 album-colour backdrops on the player pages with their own palette (the cover art stays).
 Extra fonts come from `fetch_fonts.sh` (add space-mono, archivo-black, cormorant-garamond, poiret-one, josefin-sans, jost, lexend).
+
+## Built in (v45)
+The glass looks now ship in the page itself: `build_styles.py` scopes `themes/base.css` + `a|b|c.css` under `html[data-style=aurora|prism|obsidian]`
+and writes them into `index.html`. `compare_styles.py` checks the built-in looks against the mock-ups; `make_style_previews.py` makes the chooser pictures.
+The art-movement themes (`flat.css`, `brutal`, `nouveau`, `deco`, `bauhaus`, `memphis`) are mock-ups only and are not built in.
