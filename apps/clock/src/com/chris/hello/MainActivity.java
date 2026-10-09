@@ -163,7 +163,9 @@ public class MainActivity extends Activity {
         if (ls != null && ls.optString("credentials").length() > 0) speaker = new Speaker(this, ls);
         if (speaker != null) speaker.log(updater.diag()); else Log.i(TAG, updater.diag());
         logSystemDiag();
-        new DiagServer(this, updater, speaker).start();                           // maintenance: curl http://<clock-ip>:5557/
+        new DiagServer(this, updater, speaker).extra(new DiagServer.Extra() { @Override public String lines() {
+            return (weather == null ? "" : weather.status() + "\n") + (football == null ? "" : football.status() + "\n") + (agenda == null ? "" : agenda.status() + "\n") + (deck == null ? "" : deck.status() + "\n");
+        } }).start();                           // maintenance: curl http://<clock-ip>:5557/
         hideSystemUi();
     }
 
