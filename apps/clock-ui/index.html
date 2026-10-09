@@ -419,7 +419,9 @@ html[data-style=aurora][data-theme=day] .wxfx{--fxa:rgba(110,90,230,.45);--fxb:r
 .wxfx *{position:absolute;display:block;margin:0;padding:0;border:0}
 .wxfx .glow{left:470px;top:-150px;width:440px;height:440px;border-radius:50%;background:radial-gradient(circle,var(--fxg) 0,transparent 66%);animation:fxbreathe 9s ease-in-out infinite}
 .wxfx .rays{left:470px;top:-150px;width:440px;height:440px;border-radius:50%;opacity:.55;background:repeating-conic-gradient(from 0deg,var(--fxg) 0 5deg,transparent 5deg 20deg);-webkit-mask-image:radial-gradient(circle,#000 0,transparent 68%);mask-image:radial-gradient(circle,#000 0,transparent 68%);animation:fxspin 150s linear infinite}
-.wxfx .moon{left:566px;top:14px;width:62px;height:62px;border-radius:50%;box-shadow:inset -15px 3px 0 0 var(--fxs);animation:fxbreathe 10s ease-in-out infinite}
+.wxfx .moon{left:566px;top:14px;width:62px;height:62px;overflow:visible;animation:fxbreathe 10s ease-in-out infinite}
+.wxfx .moon circle{fill:var(--fxs);fill-opacity:.13}
+.wxfx .moon path{fill:var(--fxs)}
 .wxfx .moonglow{left:512px;top:-40px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,var(--fxg) 0,transparent 68%)}
 #pd .wxfx .moon,#pd .wxfx .moonglow,#p3 .wxfx .moon,#p3 .wxfx .moonglow{opacity:.4}
 .wxfx .star{width:3px;height:3px;border-radius:50%;background:var(--fxs);animation:fxtw 3s ease-in-out infinite}
@@ -1770,6 +1772,18 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     if (wind >= 22) L.push('gust');
     return L;
   }
+  // the moon is drawn in the phase it has in the sky (from the date alone: the mean lunation, good to about half a day)
+  function moonPhase(ms) { var d = (ms - Date.UTC(2000, 0, 6, 18, 14)) / 86400000 / 29.530588853; return d - Math.floor(d); }      // 0 new, .25 first quarter, .5 full, .75 last quarter
+  function moonNow() { var q = parseFloat(Q.get('moon')); return !NATIVE && q >= 0 && q <= 1 ? q : moonPhase(Date.now()); }
+  function moonPath(p) {      // the lit part of a disc of radius 30 centred at (0,0), seen from the northern hemisphere (bright limb on the right while growing)
+    var c = Math.cos(2 * Math.PI * p), rx = (30 * Math.abs(c)).toFixed(2), waxing = p < 0.5, s1 = waxing ? 1 : 0, s2 = waxing ? (c > 0 ? 0 : 1) : (c > 0 ? 1 : 0);
+    return 'M0,-30A30,30 0 0 ' + s1 + ' 0,30A' + rx + ',30 0 0 ' + s2 + ' 0,-30Z';
+  }
+  function moonHtml() {
+    var p = moonNow(), lit = (1 - Math.cos(2 * Math.PI * p)) / 2;
+    return '<i class="moonglow" style="opacity:' + (0.25 + 0.75 * lit).toFixed(2) + '"></i><svg class="moon" viewBox="-31 -31 62 62"><circle r="30"/>' + (lit > 0.02 ? '<path d="' + moonPath(p) + '"/>' : '') + '</svg>';
+  }
+  window.__moon = {phase: moonPhase, path: moonPath};      // test hook
   function fxHtml(L) {
     var r = fxRng(L.join('|').length * 977 + 7), h = '', i, n, x;
     function R(a, b) { return a + (b - a) * r(); }
@@ -1779,7 +1793,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     for (x = 0; x < L.length; x++) {
       var k = L[x];
       if (k === 'sun') h += '<i class="rays"></i><i class="glow"></i>';
-      else if (k === 'moon') h += '<i class="moonglow"></i><i class="moon"></i>';
+      else if (k === 'moon') h += moonHtml();
       else if (k === 'stars') for (i = 0; i < 24; i++) h += '<i class="star pt" style="left:' + Math.round(R(10, 790)) + 'px;top:' + Math.round(R(8, 300)) + 'px;animation-duration:' + R(2.2, 5).toFixed(1) + 's;animation-delay:-' + R(0, 5).toFixed(1) + 's"></i>';
       else if (k === 'cloudsFew') clouds(2, false);
       else if (k === 'clouds') clouds(3, false);
@@ -1808,7 +1822,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   function fxUpdate() {
     var night = document.documentElement.getAttribute('data-theme') === 'night';
     var L = wxFreshNow() ? fxLayers(WX.code, night, WX.wind || 0) : [];
-    var sig = L.join(',') + (night ? '|n' : '|d');
+    var sig = L.join(',') + (night ? '|n' : '|d') + (L.indexOf('moon') >= 0 ? '|m' + Math.round(moonNow() * 40) : '');
     if (sig === FXSIG) { fxSync(); return; }
     FXSIG = sig;
     var html = fxHtml(L), ice = L.indexOf('ice') >= 0;

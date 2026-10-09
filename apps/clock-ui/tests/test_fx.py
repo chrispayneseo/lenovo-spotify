@@ -40,6 +40,21 @@ with sync_playwright() as p:
     pg = load("page=clock&frozen=1&theme=day&time=10:00:00&code=65&fx=lite")
     check(pg.evaluate("getComputedStyle(document.querySelector('#p0 > .wxfx .rn')).display") == 'none' and pg.evaluate("getComputedStyle(document.querySelector('#p0 > .wxfx .cl')).animationName") == 'none', "Reduce effects: no falling drops and the clouds stand still")
     pg.close()
+    # ---- the moon shows the phase it has in the sky ----
+    pg = load("page=clock&frozen=1&theme=night&time=23:00:00&code=0")
+    ph = lambda iso: pg.evaluate("iso => window.__moon.phase(Date.parse(iso))", iso)
+    check(min(ph("2024-01-11T11:57:00Z"), 1 - ph("2024-01-11T11:57:00Z")) < 0.03, "the 11 Jan 2024 new moon comes out as phase ~0 (%.3f)" % ph("2024-01-11T11:57:00Z"))
+    check(abs(ph("2024-01-25T17:54:00Z") - 0.5) < 0.03, "the 25 Jan 2024 full moon comes out as phase ~0.5 (%.3f)" % ph("2024-01-25T17:54:00Z"))
+    check(abs(ph("2024-01-18T03:53:00Z") - 0.25) < 0.04 and abs(ph("2024-02-02T23:18:00Z") - 0.75) < 0.04, "first and last quarter come out near 0.25 and 0.75")
+    mp = lambda p: pg.evaluate("p => window.__moon.path(p)", p)
+    check(mp(0.25) == "M0,-30A30,30 0 0 1 0,30A0.00,30 0 0 0 0,-30Z", "first quarter: the right half, a straight edge")
+    check(mp(0.75).startswith("M0,-30A30,30 0 0 0 0,30A0.00,30 "), "last quarter: the left half")
+    check(mp(0.125).startswith("M0,-30A30,30 0 0 1 0,30A21.21,30 0 0 0") and mp(0.375).endswith("0 0 1 0,-30Z") and mp(0.875).startswith("M0,-30A30,30 0 0 0 0,30A21.21,30 0 0 1"), "waxing crescent on the right, waxing gibbous bulging left, waning crescent on the left")
+    for q, lit in ((0.0, False), (0.5, True)):
+        pg2 = load("page=clock&frozen=1&theme=night&time=23:00:00&code=0&moon=%s" % q)
+        has = pg2.evaluate("document.querySelectorAll('#p0 > .wxfx svg.moon path').length")
+        check((has == 1) == lit, "moon=%s: %s" % (q, "lit part drawn" if lit else "new moon: no lit part, only the faint disc")); pg2.close()
+    pg.close()
     # ---- burn-in guard ----
     pg = load("page=clock&theme=day&time=10:00:00&code=0", init="window.__t = 1790000000000; Date.now = () => window.__t;")
     seen = set()
