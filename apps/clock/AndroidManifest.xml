@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.chris.hello"
     android:versionCode="50"
-    android:versionName="10.10-gemini-slack-logo">
+    android:versionName="2.0">
 
     <uses-sdk android:minSdkVersion="27" android:targetSdkVersion="27" />
 

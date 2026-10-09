@@ -9,6 +9,10 @@ Thin native shell around `apps/clock-ui/index.html` (copied into the APK as an a
 - **Brightness**: day = platform auto-brightness, night = fixed `nightBrightness` (config; 0 = leave auto).
 - **Timezone**: `timezone` from config is applied in the page (Intl), not system-wide.
 
+## Versioning (from 2026-10-09)
+
+The app as of build 50 is **v2.0**, the base for all further work (git tag `v2.0`). The user-facing name is `versionName` (2.0, then 2.1, 2.2 ...). The internal `versionCode` keeps counting up from 50 (51, 52 ...): Android refuses a lower code and the updater installs only a higher one, so it can never be reset. Older notes below that say v45-v50 refer to build numbers (versionCode).
+
 ## Build (on the Dell; secrets stay there)
 ```
 sudo apt install -y aapt dalvik-exchange apksigner zipalign android-sdk-platform-23 default-jdk-headless
