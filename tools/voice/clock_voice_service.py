@@ -88,7 +88,7 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
 
         def guard(self):
             if not private_peer(self.client_address[0]): self.reply(403, {"error": "not on the home network"}); return False
-            if not hmac.compare_digest(self.headers.get("X-Token", ""), token): self.reply(401, {"error": "bad token"}); return False
+            if not hmac.compare_digest(self.headers.get("X-Token", "").encode("utf-8", "replace"), token.encode("utf-8")): self.reply(401, {"error": "bad token"}); return False       # bytes: str compare_digest raises TypeError on non-ASCII
             return True
 
         def body(self, limit):
