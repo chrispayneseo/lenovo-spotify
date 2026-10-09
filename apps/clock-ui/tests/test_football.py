@@ -39,10 +39,11 @@ RSS = """<?xml version="1.0"?><rss><channel>
 RAW = {"at": NOW, "cfg": {"team": "357", "league": "eng.1", "name": "Leeds United"}, "sched": SCHED, "fixt": FIXT, "table": TABLE, "news": RSS}
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
-    errs = []
+    errs = []; asked = []
     def load(q="page=football&theme=day&frozen=1&fbnone=1", init=""):
         pg = b.new_page(viewport={"width": 800, "height": 480}); pg.on("pageerror", lambda e: errs.append(str(e)))
         if init: pg.add_init_script(init)
+        pg.on("request", lambda r: asked.append(r.url) if r.url.startswith("http") else None)
         pg.goto("file://" + UI + "/index.html?" + q); pg.wait_for_timeout(400); return pg
     body = lambda pg: pg.evaluate("document.getElementById('fbbody').innerText")
     pg = load()
@@ -52,6 +53,15 @@ with sync_playwright() as p:
     check("NEXT MATCH" in t.upper() and "Burnley" in t and "Leeds" in t and "Elland Road" in t, "Match tab: the next fixture is the hero card")
     check("Tottenham" in t or "Spurs" in t, "Match tab: the match after next is listed")
     check(pg.evaluate("!!document.querySelector('#fbbody .w.L')"), "Match tab: the last result is shown with its L chip")
+    pg.wait_for_timeout(300)
+    check(len(asked) >= 1 and all(x.startswith('https://a.espncdn.com/i/teamlogos/soccer/500/') for x in asked), "badges: with no logo in the data, ESPN's standard badge address for the team id is used (%s)" % asked[:1])
+    check(pg.evaluate("document.querySelectorAll('#fbbody .bd.nfb.no').length") >= 1 and pg.evaluate("getComputedStyle(document.querySelector('#fbbody .bd.nfb.no')).display") == 'none', "badges: a badge that fails to load disappears and leaves no gap (the test blocks every picture)")
+    check(pg.evaluate("document.querySelectorAll('#fbhero .bd.no b').length") == 2 and pg.evaluate("getComputedStyle(document.querySelector('#fbhero .bd.no b')).visibility") == 'visible', "badges: on the big card the club's letters stay when the picture fails")
+    del asked[:]
+    pg.evaluate("window.__football({at: Date.now(), cfg: {team: '357'}, sched: JSON.stringify({events: []}), fixt: JSON.stringify({events: [{id: '9', date: new Date(Date.now() + 86400000).toISOString(), competitions: [{competitors: [{homeAway: 'home', team: {id: '357', displayName: 'Leeds United', abbreviation: 'LEE', logo: 'https://example.com/lufc.png'}}, {homeAway: 'away', team: {id: '1', displayName: 'Foe', abbreviation: 'FOE', logos: [{href: 'http://insecure.example/x.png'}]}}], status: {type: {state: 'pre'}}}]}]}), table: '{}', news: ''})")
+    pg.wait_for_timeout(200)
+    check(sorted(asked) == ['https://a.espncdn.com/i/teamlogos/soccer/500/1.png', 'https://example.com/lufc.png'], "badges: the data's own https logo is used; an insecure link is ignored in favour of the standard address (%s)" % asked)
+    pg.evaluate("o => window.__football(o)", RAW); pg.click("[data-tab=match]")
     pg.click("[data-tab=results]"); pg.wait_for_timeout(100); t = body(pg)
     check(t.count("-") >= 3 and "Arsenal" in t and "Burnley" in t and "Spurs" in t, "Results tab: three results with scores (score as object or as string)")
     check(pg.evaluate("[...document.querySelectorAll('#fbbody .w')].map(e => e.textContent).join('')") == "LDW", "newest first, with W/D/L from Leeds' side (away loss, away draw, home win)")

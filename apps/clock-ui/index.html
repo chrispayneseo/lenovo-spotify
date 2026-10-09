@@ -313,7 +313,6 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
 #fbhero.live .st{color:var(--fg);font-weight:700}
 #fbhero .tm{display:flex;align-items:center;height:96px;margin-top:6px}
 #fbhero .side{flex:1;min-width:0;text-align:center}
-#fbhero .ab{display:inline-block;width:56px;height:56px;line-height:56px;border-radius:50%;background:var(--tile2);font-size:20px;font-weight:700;letter-spacing:.5px}
 #fbhero .nm{font-size:22px;font-weight:600;height:30px;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 #fbhero .mid{width:200px;text-align:center;flex:none}
 #fbhero .sc{font-family:"Roboto Condensed",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:700;font-size:64px;line-height:68px;letter-spacing:1px;font-variant-numeric:tabular-nums}
@@ -339,6 +338,21 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
 .fbnews:last-child{border-bottom:0}
 .fbnews .h{font-size:20px;font-weight:600;line-height:25px;max-height:50px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .fbnews .m{font-size:16px;color:var(--muted);margin-top:4px}
+/* club badges: hidden until loaded; a white disc behind them at night, orange monochrome in amber */
+.bd{position:relative;display:inline-block;vertical-align:middle;flex:none;border-radius:50%;text-align:center}
+.bd b{display:block;font-size:20px;font-weight:700;letter-spacing:.5px;border-radius:50%;background:var(--tile2)}
+.bd img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;visibility:hidden}
+.bd.ok img{visibility:visible}
+.bd.ok b{visibility:hidden}
+.bd.no{visibility:hidden}
+.bd.no b{visibility:visible}
+.bd.no.nfb{display:none}
+html[data-theme=night] .bd.ok img{background:rgba(255,255,255,.92);border-radius:50%;padding:12%}
+html[data-theme=night][data-tint=amber] .bd.ok img{background:rgba(192,115,28,.22);filter:grayscale(1) sepia(1) saturate(3) brightness(.8)}
+.fbrow .o .bd,.fbrow.tb .n .bd{margin-right:12px}
+#fbhero .side .bd{margin-bottom:0}
+#fbchip .bd{margin:0 8px}
+#fbchip .bd+*{}
 #fbnone{padding-top:120px;text-align:center;font-size:24px;color:var(--muted)}
 html{--win:#12803f;--draw:#6b6b6b;--loss:#c0262d}
 html[data-theme=night]{--win:#4ade80;--draw:#a8a8a8;--loss:#ff7a7a}
@@ -490,7 +504,7 @@ html[data-style=aurora] .fp,html[data-style=aurora] .dkb,html[data-style=aurora]
 html[data-style=aurora] .fbt{border-radius:30px}
 html[data-style=aurora] .fbrow,html[data-style=aurora] .fbnews{border-bottom-color:var(--glass-brd)}
 html[data-style=aurora] .fbrow.me{background:var(--glass-strong)}
-html[data-style=aurora] #fbhero .ab{background:var(--glass-strong)}
+html[data-style=aurora] .bd b{background:var(--glass-strong)}
 html[data-style=aurora] #fbhero.live .st{color:var(--accent)}
 html[data-style=aurora] #fbchip span{border-radius:22px;height:42px}
 html[data-style=aurora] .cpt{border-radius:20px}
@@ -627,7 +641,7 @@ html[data-style=prism] .fp,html[data-style=prism] .dkb,html[data-style=prism] #f
 html[data-style=prism] .fbt{border-radius:30px}
 html[data-style=prism] .fbrow,html[data-style=prism] .fbnews{border-bottom-color:var(--glass-brd)}
 html[data-style=prism] .fbrow.me{background:var(--glass-strong)}
-html[data-style=prism] #fbhero .ab{background:var(--glass-strong)}
+html[data-style=prism] .bd b{background:var(--glass-strong)}
 html[data-style=prism] #fbhero.live .st{color:var(--accent)}
 html[data-style=prism] #fbchip span{border-radius:22px;height:42px}
 html[data-style=prism] .cpt{border-radius:20px}
@@ -780,7 +794,7 @@ html[data-style=obsidian] .fp,html[data-style=obsidian] .dkb,html[data-style=obs
 html[data-style=obsidian] .fbt{border-radius:30px}
 html[data-style=obsidian] .fbrow,html[data-style=obsidian] .fbnews{border-bottom-color:var(--glass-brd)}
 html[data-style=obsidian] .fbrow.me{background:var(--glass-strong)}
-html[data-style=obsidian] #fbhero .ab{background:var(--glass-strong)}
+html[data-style=obsidian] .bd b{background:var(--glass-strong)}
 html[data-style=obsidian] #fbhero.live .st{color:var(--accent)}
 html[data-style=obsidian] #fbchip span{border-radius:22px;height:42px}
 html[data-style=obsidian] .cpt{border-radius:20px}
@@ -1776,9 +1790,19 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     if (typeof s === 'object') s = s.displayValue !== undefined ? s.displayValue : s.value;
     var n = parseInt(s, 10); return isNaN(n) ? null : n;
   }
+  function fbLogo(t) {      // the badge: the data's own link when it has one, else ESPN's standard address for the team id
+    var u = t.logo || (t.logos && t.logos[0] && t.logos[0].href) || '';
+    if (!/^https:\/\//.test(u)) u = t.id ? 'https://a.espncdn.com/i/teamlogos/soccer/500/' + t.id + '.png' : '';
+    return u;
+  }
+  function fbBadge(logo, size, ab) {      // a round badge; the picture appears when it has loaded, and with `ab` the club's letters show until then (or for good if it never loads)
+    var h = '<span class="bd' + (ab ? '' : ' nfb') + '" style="width:' + size + 'px;height:' + size + 'px">' + (ab ? '<b style="line-height:' + size + 'px">' + esc(ab) + '</b>' : '');
+    if (logo) h += '<img src="' + esc(logo) + '" alt="" onload="this.parentNode.className+=\' ok\'" onerror="this.parentNode.className+=\' no\';this.remove()">';
+    return h + '</span>';
+  }
   function fbSide(c) {
     var t = (c && c.team) || {}, nm = t.displayName || t.shortDisplayName || t.name || t.location || '';
-    return {id: String(t.id || (c && c.id) || ''), n: nm, s: t.shortDisplayName || t.name || nm, a: (t.abbreviation || nm.slice(0, 3)).toUpperCase().slice(0, 4), sc: fbNum(c)};
+    return {logo: fbLogo(t), id: String(t.id || (c && c.id) || ''), n: nm, s: t.shortDisplayName || t.name || nm, a: (t.abbreviation || nm.slice(0, 3)).toUpperCase().slice(0, 4), sc: fbNum(c)};
   }
   function fbMatches(rawList) {
     var out = {}, k, i, j, ev;
@@ -1808,7 +1832,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     for (i = 0; i < ent.length; i++) {
       var st = {}, ss = ent[i].stats || []; for (j = 0; j < ss.length; j++) st[ss[j].name] = ss[j].value;
       var t = ent[i].team || {};
-      rows.push({rank: st.rank !== undefined ? +st.rank : i + 1, id: String(t.id || ''), n: t.displayName || t.name || '', s: t.shortDisplayName || t.name || t.displayName || '', p: +st.gamesPlayed || 0, w: +st.wins || 0,
+      rows.push({logo: fbLogo(t), rank: st.rank !== undefined ? +st.rank : i + 1, id: String(t.id || ''), n: t.displayName || t.name || '', s: t.shortDisplayName || t.name || t.displayName || '', p: +st.gamesPlayed || 0, w: +st.wins || 0,
         d: +(st.ties !== undefined ? st.ties : st.draws) || 0, l: +st.losses || 0, gd: +(st.pointDifferential !== undefined ? st.pointDifferential : st.goalDifference) || 0, pts: +st.points || 0});
     }
     rows.sort(function (x, y) { return x.rank - y.rank; }); return rows;
@@ -1858,11 +1882,11 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     var st = live ? '<span>LIVE · ' + esc(m.clock || m.detail || '') + '</span>' : post ? esc((m.detail && m.detail !== 'FT' ? m.detail : 'Full time') + ' · ' + fbDay(m.at)) : 'Next match · ' + esc(fbDay(m.at));
     var mid = (live || post) ? '<div class="sc">' + (m.home.sc === null ? '-' : m.home.sc) + ' - ' + (m.away.sc === null ? '-' : m.away.sc) + '</div>'
       : '<div class="ko">' + fbTime(m.at) + '</div><div class="when">' + esc(fbIn(m.at)) + '</div>';
-    function side(t) { return '<div class="side"><span class="ab">' + esc(t.a) + '</span><div class="nm">' + esc(t.s || t.n) + '</div></div>'; }
+    function side(t) { return '<div class="side">' + fbBadge(t.logo, 64, t.a) + '<div class="nm">' + esc(t.s || t.n) + '</div></div>'; }
     return '<div id="fbhero" class="' + (live ? 'live' : '') + '"><div class="st">' + st + (m.comp && !live ? ' · ' + esc(m.comp) : '') + '</div><div class="tm">' + side(m.home) + '<div class="mid">' + mid + '</div>' + side(m.away) + '</div>'
       + (m.venue && !live ? '<div class="ft">' + esc(m.venue) + (us === 'home' ? ' (home)' : us === 'away' ? ' (away)' : '') + '</div>' : (live && m.comp ? '<div class="ft">' + esc(m.comp) + '</div>' : '')) + '</div>';
   }
-  function fbOpp(m) { var us = fbMine(m); if (us === 'home') return esc(m.away.s || m.away.n) + ' <span>(H)</span>'; if (us === 'away') return esc(m.home.s || m.home.n) + ' <span>(A)</span>'; return esc((m.home.s || m.home.n) + ' v ' + (m.away.s || m.away.n)); }
+  function fbOpp(m) { var us = fbMine(m); if (us === 'home') return fbBadge(m.away.logo, 30) + esc(m.away.s || m.away.n) + ' <span>(H)</span>'; if (us === 'away') return fbBadge(m.home.logo, 30) + esc(m.home.s || m.home.n) + ' <span>(A)</span>'; return esc((m.home.s || m.home.n) + ' v ' + (m.away.s || m.away.n)); }
   function renderFootball() {
     var body = $('fbbody'), tabs = document.querySelectorAll('.fbt'), i;
     for (i = 0; i < tabs.length; i++) tabs[i].className = 'fbt' + (tabs[i].getAttribute('data-tab') === FBTAB ? ' on' : '');
@@ -1884,7 +1908,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
       else {
         var from = Math.max(0, Math.min(t.length - 7, (me < 0 ? 0 : me - 3))), rows = t.slice(from, from + 7);
         h = '<div class="fbcard"><div class="fbrow tb hd"><div class="p">#</div><div class="n">Team</div><div class="c">P</div><div class="c">GD</div><div class="c pt">Pts</div></div>';
-        for (i = 0; i < rows.length; i++) { var r = rows[i]; h += '<div class="fbrow tb' + (r.id === FB.team ? ' me' : '') + '" style="height:44px"><div class="p">' + r.rank + '</div><div class="n">' + esc(r.s || r.n) + '</div><div class="c">' + r.p + '</div><div class="c">' + (r.gd > 0 ? '+' : '') + r.gd + '</div><div class="c pt">' + r.pts + '</div></div>'; }
+        for (i = 0; i < rows.length; i++) { var r = rows[i]; h += '<div class="fbrow tb' + (r.id === FB.team ? ' me' : '') + '" style="height:44px"><div class="p">' + r.rank + '</div><div class="n">' + fbBadge(r.logo, 30) + esc(r.s || r.n) + '</div><div class="c">' + r.p + '</div><div class="c">' + (r.gd > 0 ? '+' : '') + r.gd + '</div><div class="c pt">' + r.pts + '</div></div>'; }
         h += '</div>';
       }
     } else {
@@ -1897,7 +1921,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   function renderFbChip() {      // a live score on the clock page (the focus timer's chip has the spot when it is showing)
     var lv = fbLive(), el = $('fbchip');
     if (!lv || !FB || Date.now() - FB.at > FB_STALE_MS || $('fchip').className === 'on') { el.className = ''; return; }
-    el.innerHTML = '<span><i></i>' + esc(lv.home.a) + ' ' + (lv.home.sc === null ? 0 : lv.home.sc) + '-' + (lv.away.sc === null ? 0 : lv.away.sc) + ' ' + esc(lv.away.a) + ' · ' + esc(lv.clock || '') + '</span>';
+    el.innerHTML = '<span><i></i>' + fbBadge(lv.home.logo, 28) + esc(lv.home.a) + ' ' + (lv.home.sc === null ? 0 : lv.home.sc) + '-' + (lv.away.sc === null ? 0 : lv.away.sc) + ' ' + esc(lv.away.a) + fbBadge(lv.away.logo, 28) + ' · ' + esc(lv.clock || '') + '</span>';
     el.className = 'on';
   }
   document.querySelector('#fbtabs').addEventListener('click', function (e) {
@@ -1910,7 +1934,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     if (NATIVE) { try { var j = Android.football(); if (j) FB = fbParse(JSON.parse(j)); } catch (e) {} return; }
     if (Q.get('fbnone') === '1') return;
     var T0 = (function () { var b = new Date(); b.setHours(15, 0, 0, 0); return b.getTime(); })(), D = 86400000, live = Q.get('fblive') === '1';
-    function side(id, n, s, a, sc) { return {id: id, n: n, s: s, a: a, sc: sc}; }
+    function side(id, n, s, a, sc) { return {id: id, n: n, s: s, a: a, sc: sc, logo: 'https://a.espncdn.com/i/teamlogos/soccer/500/' + id + '.png'}; }
     var LU = ['357', 'Leeds United', 'Leeds', 'LEE'], mk = function (id, at, h, a, st, hs, as, extra) { var x = {id: id, at: at, home: side(h[0], h[1], h[2], h[3], hs), away: side(a[0], a[1], a[2], a[3], as), state: st, clock: '', detail: st === 'post' ? 'FT' : '', comp: 'Premier League', venue: ''}; for (var k in extra) x[k] = extra[k]; return x; };
     var ARS = ['359', 'Arsenal', 'Arsenal', 'ARS'], BUR = ['379', 'Burnley', 'Burnley', 'BUR'], BHA = ['331', 'Brighton & Hove Albion', 'Brighton', 'BHA'], TOT = ['367', 'Tottenham Hotspur', 'Spurs', 'TOT'], EVE = ['368', 'Everton', 'Everton', 'EVE'], NEW = ['361', 'Newcastle United', 'Newcastle', 'NEW'], WHU = ['371', 'West Ham United', 'West Ham', 'WHU'], FUL = ['370', 'Fulham', 'Fulham', 'FUL'];
     var ms = [mk('r1', T0 - 36 * D, LU, TOT, 'post', 2, 1, {venue: 'Elland Road'}), mk('r2', T0 - 29 * D, NEW, LU, 'post', 1, 1, {venue: "St James' Park"}), mk('r3', T0 - 22 * D, LU, EVE, 'post', 0, 2, {venue: 'Elland Road'}),
@@ -1918,7 +1942,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
       mk('f1', T0 + 3 * D + 5400000, LU, ARS, 'pre', null, null, {venue: 'Elland Road'}), mk('f2', T0 + 10 * D, BUR, LU, 'pre', null, null, {venue: 'Turf Moor'}), mk('f3', T0 + 17 * D, LU, BHA, 'pre', null, null, {venue: 'Elland Road'})];
     if (live) { ms[6] = mk('f1', T0 - 4000000, LU, ARS, 'in', 1, 0, {clock: "63'", detail: "63'", venue: 'Elland Road'}); }
     var names = [['359', 'Arsenal'], ['364', 'Liverpool'], ['382', 'Manchester City'], ['361', 'Newcastle United'], ['349', 'AFC Bournemouth'], ['357', 'Leeds United'], ['331', 'Brighton'], ['360', 'Manchester United'], ['367', 'Tottenham'], ['363', 'Chelsea'], ['371', 'West Ham'], ['368', 'Everton']], tb = [];
-    for (var i = 0; i < names.length; i++) tb.push({rank: i + 1, id: names[i][0], n: names[i][1], s: names[i][1], p: 8, w: 6 - (i >> 1), d: 1 + (i % 3), l: (i >> 1), gd: 12 - 2 * i, pts: 22 - 2 * i});
+    for (var i = 0; i < names.length; i++) tb.push({logo: 'https://a.espncdn.com/i/teamlogos/soccer/500/' + names[i][0] + '.png', rank: i + 1, id: names[i][0], n: names[i][1], s: names[i][1], p: 8, w: 6 - (i >> 1), d: 1 + (i % 3), l: (i >> 1), gd: 12 - 2 * i, pts: 22 - 2 * i});
     var nws = [['Elland Road hero rates side after hard-fought point at the Amex', 'Yorkshire Evening Post', 3 * 3600000], ['Farke gives team news ahead of Arsenal visit with two doubts', 'BBC Sport', 7 * 3600000],
       ['Leeds youngster signs new long-term contract at the club', 'Leeds United', 26 * 3600000], ['Opposition view: what Arsenal make of travelling to Elland Road', 'The Guardian', 30 * 3600000]];
     FB = {at: Date.now(), team: '357', name: 'Leeds United', matches: ms, table: tb, news: nws.map(function (x) { return {t: x[0], s: x[1], at: T0 - x[2]}; })};

@@ -26,7 +26,7 @@ button{font-family:var(--font)}
 .fbt{border-radius:30px}
 .fbrow,.fbnews{border-bottom-color:var(--glass-brd)}
 .fbrow.me{background:var(--glass-strong)}
-#fbhero .ab{background:var(--glass-strong)}
+.bd b{background:var(--glass-strong)}
 #fbhero.live .st{color:var(--accent)}
 #fbchip span{border-radius:22px;height:42px}
 .cpt{border-radius:20px}
