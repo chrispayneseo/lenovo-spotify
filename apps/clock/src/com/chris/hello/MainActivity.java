@@ -289,6 +289,9 @@ public class MainActivity extends Activity {
         ui.removeCallbacksAndMessages(null);
         try { if (wifiReceiver != null) unregisterReceiver(wifiReceiver); } catch (Exception e) { }
         if (weather != null) weather.stop();
+        if (football != null) football.stop();
+        if (agenda != null) agenda.stop();
+        if (deck != null) deck.stop();
         if (updater != null) updater.stop();
         if (diag != null) diag.stop();
         if (wake != null) wake.stop();

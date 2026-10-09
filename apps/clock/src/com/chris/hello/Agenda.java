@@ -75,6 +75,11 @@ final class Agenda {
     String cached() { return cached; }
     String status() { return "AGENDA " + status; }
 
+    /** Ends the refresh thread (the Activity is going away). */
+    void stop() {
+        try { if (current == this) current = null; if (h != null) h.removeCallbacksAndMessages(null); thread.quit(); } catch (Exception e) { Log.w(TAG, "stop: " + e); }
+    }
+
     static void poke() { Agenda a = current; if (a != null && a.h != null) { a.h.removeCallbacks(a.refresh); a.h.post(a.refresh); } }
 
     private static JSONArray load(Context c) {

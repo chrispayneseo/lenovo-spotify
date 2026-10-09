@@ -99,6 +99,14 @@ final class Deck {
     // ---- streaming the Macs' state ----
     void start() { current = this; reload(); }
 
+    /** Ends the streams (the Activity is going away): the loops stop when `gen` moves on, open connections are closed. */
+    void stop() {
+        if (current == this) current = null;
+        gen++;
+        HttpURLConnection[] old = open; open = new HttpURLConnection[0];
+        for (HttpURLConnection c : old) try { c.disconnect(); } catch (Exception e) { }
+    }
+
     /** Called by DeckReceiver after the configuration changed. */
     static void reloadCurrent() { Deck d = current; if (d != null) d.reload(); }
 

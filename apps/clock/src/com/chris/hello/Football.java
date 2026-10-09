@@ -71,6 +71,11 @@ final class Football {
         status = "waiting for Wi-Fi";
     }
 
+    /** Ends the refresh thread (the Activity is going away). */
+    void stop() {
+        try { if (h != null) h.removeCallbacksAndMessages(null); thread.quit(); } catch (Exception e) { Log.w(TAG, "stop: " + e); }
+    }
+
     String cached() { return cached; }
     String status() { return "FOOTBALL " + status; }
 
