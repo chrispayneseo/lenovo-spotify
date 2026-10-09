@@ -4,7 +4,7 @@
 #   bash tools/update/publish_from_mac.sh [--push] "what changed"
 # Without --push: then upload to the public update repo on github.com by hand: app-N.apk FIRST, then manifest.json + manifest.sig.
 # With --push: also commits and pushes them for you, from a clone of the update repo (default ~/lenovo-spotify-updates; set it up once, see
-#   tools/update/README-push.md): the APK in one commit, then the manifest in a second one, then older APKs are removed (the newest two stay).
+#   tools/update/README-push.md): the APK in one commit, then the manifest in a second one, then older APKs are removed (the newest two stay; written for macOS, whose head has no negative counts).
 # (Bump android:versionCode in apps/clock/AndroidManifest.xml and push it before running this.)
 # Settings (environment variables): DELL (default chris@alfred), OUT (default ~/Downloads/clock-update).
 set -euo pipefail
@@ -50,7 +50,7 @@ if [ "$PUSH" = 1 ]; then
   git -C "$UPD_CLONE" add manifest.json manifest.sig
   git -C "$UPD_CLONE" commit -q -m "Manifest for version $VC" || true
   git -C "$UPD_CLONE" push -q                               # ...and only then the manifest that points at it
-  OLD="$(cd "$UPD_CLONE" && ls -1 app-*.apk | sed 's/^app-//; s/\.apk$//' | sort -n | head -n -2 | sed 's/^/app-/; s/$/.apk/')"
+  OLD="$(cd "$UPD_CLONE" && ls -1 app-*.apk | sed 's/^app-//; s/\.apk$//' | sort -n | sed '$d' | sed '$d' | sed 's/^/app-/; s/$/.apk/')"
   if [ -n "$OLD" ]; then (cd "$UPD_CLONE" && echo "$OLD" | xargs git rm -q && git commit -q -m "Remove old APKs" && git push -q); fi
   echo "pushed: $APK, then the manifest for version $VC"
 fi
