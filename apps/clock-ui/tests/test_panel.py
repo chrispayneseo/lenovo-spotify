@@ -96,7 +96,7 @@ with sync_playwright() as p:
     pg.mouse.move(100, 10); pg.mouse.down(); pg.mouse.move(500, 14, steps=8); pg.mouse.up(); pg.wait_for_timeout(300)
     check(T.closed(), "a sideways swipe along the top edge does not open it")
     pg.mouse.move(600, 240); pg.mouse.down(); pg.mouse.move(150, 244, steps=8); pg.mouse.up(); pg.wait_for_timeout(600)
-    check(pg.evaluate("Math.round(document.getElementById('pf').getBoundingClientRect().left)") == 0 and T.closed(), "normal page swipes still work")
+    check(abs(pg.evaluate("Math.round(document.getElementById('pf').getBoundingClientRect().left)")) <= 2 and T.closed(), "normal page swipes still work")
     pg.evaluate("window.__t += 1000"); pg.close()
 
     # ---- brightness override ----
@@ -171,7 +171,7 @@ with sync_playwright() as p:
     if SHOTS: pg.screenshot(path=os.path.join(PREVIEW, "panel-night-amber.png"))
     T.click('tint')
     check(pg.evaluate("document.documentElement.getAttribute('data-tint')") == 'white', "and back to white")
-    check('off' in T.tile('mic')[0].split() and 'no Mac docked' in T.tile('mic')[1], "without a docked Mac the mic tile is greyed out")
+    check('off' in T.tile('mic')[0].split() and 'no Mac' in T.tile('mic')[1], "without a docked Mac the mic tile is greyed out")
     T.click('upd')
     check(['upd'] in T.calls() and 'Checking' in T.text('cpnote'), "the updates tile asks the shell to check and says so")
     pg.wait_for_timeout(2800)

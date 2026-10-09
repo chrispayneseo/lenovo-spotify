@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Headless-browser check of the weather animation (layers per weather code, on the clock, deck and weather pages, paused when not showing,
+still under Reduce effects) and of the burn-in guard (the page moves a pixel or two every two minutes and stays within bounds).
+    python3 apps/clock-ui/tests/test_fx.py
+"""
+import glob, os, sys
+from playwright.sync_api import sync_playwright
+UI = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+chrome = (glob.glob("/opt/pw-browsers/chromium-*/chrome-linux*/chrome") or [None])[0]
+fails = []
+def check(ok, msg):
+    print(("ok   " if ok else "FAIL ") + msg)
+    if not ok: fails.append(msg)
+CASES = [(0, 'day', 'sun'), (0, 'night', 'moon stars'), (1, 'day', 'sun cloudsFew'), (2, 'night', 'moon stars clouds'), (3, 'day', 'overcast'), (45, 'day', 'overcast fog'),
+         (53, 'day', 'overcast drizzle'), (57, 'day', 'overcast drizzle ice'), (61, 'day', 'overcast rain1'), (63, 'day', 'overcast rain2'), (65, 'day', 'overcast rain3'),
+         (67, 'day', 'overcast rain2 ice'), (71, 'day', 'overcast snow1'), (73, 'day', 'overcast snow2'), (75, 'day', 'overcast snow3'), (80, 'day', 'overcast rain1'), (82, 'day', 'overcast rain3'),
+         (95, 'day', 'overcast rain2 flash'), (99, 'day', 'overcast rain3 ice flash'), (77, 'day', 'overcast snow1'), (86, 'day', 'overcast snow3')]
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
+    errs = []
+    def load(q, init=""):
+        pg = b.new_page(viewport={"width": 800, "height": 480}); pg.on("pageerror", lambda e: errs.append(str(e)))
+        if init: pg.add_init_script(init)
+        pg.goto("file://" + UI + "/index.html?" + q); pg.wait_for_timeout(500); return pg
+    for code, look, want in CASES:
+        pg = load("page=clock&frozen=1&theme=%s&time=%s&code=%d" % (look, "10:00:00" if look == 'day' else "23:00:00", code))
+        got = pg.evaluate("document.querySelector('#p0 > .wxfx').getAttribute('data-k')")
+        check(got == want, "code %d %s: layers '%s'" % (code, look, got))
+        pg.close()
+    pg = load("page=clock&frozen=1&theme=day&time=10:00:00&code=63")
+    check(all(pg.evaluate("!!document.querySelector('#%s > .wxfx')" % i) for i in ('p0', 'pd', 'p3')), "the clock, deck and weather pages each carry the animation")
+    check(pg.evaluate("document.querySelectorAll('#p0 > .wxfx .rn').length") == 34, "rain2 draws 34 streaks")
+    check(pg.evaluate("document.querySelector('#p0 > .wxfx').className.indexOf('paused') < 0") and pg.evaluate("document.querySelector('#pd > .wxfx').className.indexOf('paused') >= 0"), "only the page showing is animated, the others are paused")
+    pg.evaluate("window.__weather(Object.assign({}, (function(){return {at: Date.now(), code: 3, day: true, t: 10, feels: 9, wind: 30, dir: 'W', place: '', rain: {state: 'none'}, hours: [], sun: null, days: [{date: '2026-10-01', code: 3, hi: 11, lo: 5, rain: 0}]}})()))")
+    pg.wait_for_timeout(200)
+    check(pg.evaluate("document.querySelector('#p0 > .wxfx').getAttribute('data-k')") == 'overcast gust', "wind of 30 mph adds the gust lines")
+    pg.evaluate("window.__weather({at: Date.now() - 4 * 3600 * 1000, code: 3, day: true, t: 10, days: [{date: '2026-10-01', code: 3, hi: 1, lo: 0, rain: 0}]})"); pg.wait_for_timeout(200)
+    check(pg.evaluate("document.querySelector('#p0 > .wxfx').getAttribute('data-k')") == '', "stale weather shows no animation")
+    pg.close()
+    pg = load("page=clock&frozen=1&theme=day&time=10:00:00&code=65&fx=lite")
+    check(pg.evaluate("getComputedStyle(document.querySelector('#p0 > .wxfx .rn')).display") == 'none' and pg.evaluate("getComputedStyle(document.querySelector('#p0 > .wxfx .cl')).animationName") == 'none', "Reduce effects: no falling drops and the clouds stand still")
+    pg.close()
+    # ---- burn-in guard ----
+    pg = load("page=clock&theme=day&time=10:00:00&code=0", init="window.__t = 1790000000000; Date.now = () => window.__t;")
+    seen = set()
+    for i in range(10):
+        pg.evaluate("window.__t += 120000"); pg.wait_for_timeout(1250)
+        seen.add(tuple(pg.evaluate("[getComputedStyle(document.getElementById('track')).left, getComputedStyle(document.getElementById('track')).top]")))
+    vals = [int(float(v[:-2])) for t in seen for v in t]
+    check(len(seen) >= 6 and all(abs(v) <= 2 for v in vals), "every two minutes the page moves by at most 2 px along a loop (%d positions)" % len(seen))
+    check(pg.evaluate("Math.round(document.getElementById('p0').getBoundingClientRect().width)") == 800, "pages keep their size")
+    pg.close()
+    check(not errs, "no page errors %s" % errs)
+print("RESULT: " + ("all checks passed" if not fails else "%d FAILED" % len(fails)))
+sys.exit(1 if fails else 0)

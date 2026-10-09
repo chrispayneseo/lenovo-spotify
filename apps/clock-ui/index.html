@@ -8,13 +8,13 @@
 /* Written for Chromium 87 (the clock's WebView): no aspect-ratio, :is(), dvh, Array.at, etc. */
 :root{--bg:#fff;--fg:#000;--muted:#707070;--tile:#f4f4f4;--tile2:#e2e2e2;--seam:#fff;--line:#d4d4d4;--panel:#f2f2f2}
 html[data-theme=night]{--bg:#000;--fg:#fff;--muted:#8a8a8a;--tile:#1c1c1c;--tile2:#0c0c0c;--seam:#000;--line:#2e2e2e;--panel:#141414}
-html[data-theme=night][data-tint=amber]{--fg:#c0731c;--muted:#6b4318;--tile:#1c1208;--tile2:#0c0804;--line:#2e1d0c;--panel:#160e06}
+html[data-theme=night][data-tint=amber]{--fg:#c0731c;--muted:#b87820;--tile:#1c1208;--tile2:#0c0804;--line:#2e1d0c;--panel:#160e06}
 *:focus,*:active{outline:none!important}
 button{outline:none;-webkit-appearance:none;appearance:none}
 *{touch-action:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg);color:var(--fg);
   font-family:Roboto,"Helvetica Neue",Arial,sans-serif;transition:background-color .6s,color .6s}
-#track{position:absolute;top:0;left:0;width:4800px;height:480px;display:flex;will-change:transform;
+#track{position:absolute;top:var(--by,0px);left:var(--bx,0px);width:5600px;height:480px;display:flex;will-change:transform;
   transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .page{width:800px;height:480px;position:relative;flex:none;overflow:hidden;color:var(--fg)}
 #status{display:none;position:absolute;left:10px;right:10px;bottom:5px;font-size:10px;line-height:12px;color:rgba(128,128,128,.9);z-index:6;max-height:38px;overflow:hidden}
@@ -158,14 +158,14 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 #wcond{position:absolute;left:44px;top:190px;width:340px;font-size:28px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #wmore{position:absolute;left:44px;top:232px;font-size:19px;line-height:28px;color:var(--muted);white-space:nowrap}
 #whours{position:absolute;left:410px;top:32px;width:360px}
-#whl{font-size:14px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+#whl{font-size:16px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
 #wchart svg{display:block}
 #wsun{display:flex;align-items:center;margin-top:12px;font-size:22px;font-weight:500}
 #wsun svg{width:32px;height:32px;margin-right:8px}
 #wsun .gap{width:24px}
 #wweek{position:absolute;left:36px;right:36px;top:322px;border-top:1px solid var(--line);display:flex;padding-top:8px}
 .wk{flex:1;text-align:center;min-width:0}
-.wk .n{font-size:15px;font-weight:500;color:var(--muted)}
+.wk .n{font-size:16px;font-weight:500;color:var(--muted)}
 .wk .i{height:32px;margin:3px 0 1px;display:flex;justify-content:center;align-items:center}
 .wk .i svg{width:30px;height:30px}
 .wk .t{font-size:19px;font-weight:700;white-space:nowrap}
@@ -189,7 +189,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 #prog{position:absolute;left:0;top:122px;width:324px;padding-top:20px}
 .bar{position:relative;height:6px;border-radius:3px;background:var(--line)}
 .bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--accent,var(--fg))}
-.times{display:flex;justify-content:space-between;margin-top:8px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.times{display:flex;justify-content:space-between;margin-top:8px;font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
 #ctrl{position:absolute;left:0;top:188px;width:324px;display:flex;justify-content:space-between;align-items:center;padding:0 22px}
 .btn{width:76px;height:76px;border-radius:50%;border:0;background:var(--panel);color:var(--fg);display:flex;align-items:center;justify-content:center;padding:0}
 .btn.big{width:92px;height:92px;background:var(--fg);color:var(--bg)}
@@ -200,16 +200,16 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 #vslider{position:relative;height:44px;flex:1;margin:0 12px 0 12px}
 #vslider .bar{position:absolute;left:0;right:0;top:19px;height:6px}
 #vknob{position:absolute;top:8px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:var(--fg);box-shadow:0 2px 6px rgba(0,0,0,.35)}
-#vpct{width:38px;text-align:right;font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums}
+#vpct{width:46px;text-align:right;font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
 #vol.off{opacity:.38}
-#vnote{position:absolute;left:38px;top:334px;font-size:13px;color:var(--muted)}
-#devbtn{position:absolute;left:0;top:356px;width:324px;height:44px;border-radius:22px;border:0;background:var(--panel);color:var(--fg);
+#vnote{position:absolute;left:38px;top:334px;font-size:16px;color:var(--muted)}
+#devbtn{position:absolute;left:0;top:347px;width:324px;height:62px;border-radius:31px;border:0;background:var(--panel);color:var(--fg);
   display:flex;align-items:center;padding:0 18px;font-size:16px;font-family:inherit}
 #devbtn svg{width:22px;height:22px;fill:currentColor;margin-right:10px;flex:none}
 #devname{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #devbtn .chev{margin:0 0 0 8px;width:16px;height:16px}
 #devbtn.narrow{width:252px}
-#qbtn{display:none;position:absolute;left:264px;top:356px;width:60px;height:44px;border-radius:22px;border:0;background:var(--panel);color:var(--fg);align-items:center;justify-content:center;padding:0}
+#qbtn{display:none;position:absolute;left:264px;top:347px;width:60px;height:62px;border-radius:31px;border:0;background:var(--panel);color:var(--fg);align-items:center;justify-content:center;padding:0}
 #qbtn.on{display:flex}
 #qbtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* a podcast playing in another Pocket Casts app (kind 'remote'): same page, podcast artwork, title + show + description instead of the controls */
@@ -228,7 +228,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 #upnext #unimg{position:static;width:54px;height:54px;border-radius:8px;margin-right:14px;flex:none;object-fit:cover;background:rgba(255,255,255,.12)}
 #upnext #unimg:not([src]){display:none}
 #upnext .unt{min-width:0;flex:1}
-#upnext .unl{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;opacity:.7}
+#upnext .unl{font-size:16px;letter-spacing:1px;text-transform:uppercase;opacity:.8}
 #untitle{font-size:23px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #unartist{font-size:16px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #unbar{position:absolute;left:0;right:0;bottom:0;height:4px}
@@ -237,16 +237,16 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 #qsheet.open{display:block}
 #qsheetbox{position:absolute;left:110px;top:50%;transform:translateY(-50%);width:580px;border-radius:18px;background:var(--bg);color:var(--fg);padding:18px 24px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
 #qhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
-#qhead b{font-size:20px}#qhead span{font-size:14px;color:var(--muted)}
+#qhead b{font-size:20px}#qhead span{font-size:16px;color:var(--muted)}
 #qlist,#qlist *{touch-action:pan-y}
 #qlist{max-height:286px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #qlist::-webkit-scrollbar{display:none}
-.qr{display:flex;align-items:center;height:52px;border-bottom:1px solid var(--line);font-size:19px}
+.qr{display:flex;align-items:center;height:64px;border-bottom:1px solid var(--line);font-size:19px}
 .qr:last-child{border-bottom:0}
 .qr .qt{width:40px;height:40px;border-radius:6px;margin-right:14px;flex:none;background:var(--panel);object-fit:cover}
 .qr .qn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qr .qn span{color:var(--muted)}
-.qr .qa{font-size:13px;color:var(--muted);margin-left:10px;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qr .qa{font-size:16px;color:var(--muted);margin-left:10px;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sheet,#dksheet{position:absolute;left:0;top:0;width:800px;height:480px;z-index:9;display:none;background:rgba(0,0,0,.55)}
 #sheet.open,#dksheet.open{display:block}
 #sheetbox,#dksheetbox{position:absolute;left:150px;top:50%;transform:translateY(-50%);width:500px;max-height:420px;border-radius:18px;background:var(--bg);color:var(--fg);padding:18px 22px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
@@ -254,10 +254,10 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 #devlist,#devlist *{touch-action:pan-y}
 #devlist{max-height:288px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #devlist::-webkit-scrollbar{display:none}
-.dev{display:flex;align-items:center;height:52px;border-bottom:1px solid var(--line);font-size:19px}
+.dev{display:flex;align-items:center;height:64px;border-bottom:1px solid var(--line);font-size:19px}
 .dev:last-child{border-bottom:0}
 .dev svg{width:26px;height:26px;fill:var(--muted);margin-right:14px;flex:none}
-.dev .nm{flex:1}.dev .tag{font-size:13px;color:var(--muted)}
+.dev .nm{flex:1}.dev .tag{font-size:16px;color:var(--muted)}
 .dev.sel .nm{font-weight:700}
 .dev.sel:after{content:"";width:10px;height:10px;border-radius:50%;background:var(--fg);margin-left:10px}
 
@@ -277,10 +277,10 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 /* ----- Stream Deck page (page 5): 8 big buttons that act on the docked Mac, see apps/clock/DECK-PLAN.md ----- */
 #dkhead{position:absolute;left:30px;right:30px;top:16px;height:64px}
 #dkname{font-size:30px;font-weight:600;line-height:34px;white-space:nowrap}
-#dksub{font-size:15px;color:var(--muted);margin-top:3px;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:470px}
+#dksub{font-size:16px;color:var(--muted);margin-top:3px;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:470px}
 #dkright{position:absolute;right:0;top:-3px;text-align:right}
 #dktime{font-size:40px;font-weight:600;line-height:42px;letter-spacing:1px;white-space:nowrap}
-#dkwx{display:flex;align-items:center;justify-content:flex-end;margin-top:1px;font-size:15px;color:var(--muted);white-space:nowrap}
+#dkwx{display:flex;align-items:center;justify-content:flex-end;margin-top:1px;font-size:16px;color:var(--muted);white-space:nowrap}
 #dkwx svg.wic{width:21px;height:21px;margin-right:6px}
 #dkpick{display:none;position:absolute;left:255px;top:6px}
 #dkpick.show{display:block}
@@ -295,13 +295,102 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 .dkb svg{width:54px;height:54px;margin-bottom:8px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .dkb svg.logo{fill:currentColor;stroke:none}
 html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand colours by day; at night the logos follow the (dimmed or amber) text colour */
-.dkb small{display:block;height:16px;margin-top:2px;font-size:13px;font-weight:400;opacity:.6;white-space:nowrap}
+.dkb small{display:block;height:20px;margin-top:2px;font-size:16px;font-weight:400;opacity:.8;white-space:nowrap}
 .dkb:active{background:var(--tile2)}
 .dkb.off{opacity:.25}
 .dkb.on{background:var(--fg);color:var(--bg)}
 .dkb.busy{animation:dkpulse .9s ease-in-out infinite}
 @keyframes dkpulse{0%,100%{opacity:1}50%{opacity:.45}}
 
+/* ----- football page (p6) and the live chip on the clock page ----- */
+#fbtabs{position:absolute;left:30px;top:14px;width:740px;height:60px;display:flex}
+.fbt{flex:1;margin-right:12px;height:60px;border-radius:30px;border:2px solid var(--fg);background:none;color:var(--fg);font:600 19px Roboto,"Helvetica Neue",Arial,sans-serif;padding:0}
+.fbt:last-child{margin-right:0}
+.fbt.on{background:var(--fg);color:var(--bg)}
+#fbbody{position:absolute;left:30px;top:90px;width:740px;height:356px;overflow:hidden}
+#fbhero{position:relative;height:178px;border-radius:22px;background:var(--tile);padding:14px 22px 0}
+#fbhero .st{font-size:16px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fbhero.live .st{color:var(--fg);font-weight:700}
+#fbhero .tm{display:flex;align-items:center;height:96px;margin-top:6px}
+#fbhero .side{flex:1;min-width:0;text-align:center}
+#fbhero .ab{display:inline-block;width:56px;height:56px;line-height:56px;border-radius:50%;background:var(--tile2);font-size:20px;font-weight:700;letter-spacing:.5px}
+#fbhero .nm{font-size:22px;font-weight:600;height:30px;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#fbhero .mid{width:200px;text-align:center;flex:none}
+#fbhero .sc{font-family:"Roboto Condensed",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:700;font-size:64px;line-height:68px;letter-spacing:1px;font-variant-numeric:tabular-nums}
+#fbhero .ko{font-size:34px;font-weight:700;line-height:38px}
+#fbhero .when{font-size:18px;color:var(--muted);height:24px;line-height:24px}
+#fbhero .ft{font-size:17px;color:var(--muted);text-align:center;height:22px;line-height:22px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbcard{border-radius:22px;background:var(--tile);overflow:hidden}
+.fbrow{display:flex;align-items:center;height:48px;padding:0 20px;border-bottom:1px solid var(--line);font-size:19px;white-space:nowrap}
+.fbrow:last-child{border-bottom:0}
+.fbrow .d{width:112px;color:var(--muted);font-size:18px;flex:none}
+.fbrow .o{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fbrow .o span{color:var(--muted)}
+.fbrow .r{font-weight:700;font-variant-numeric:tabular-nums;margin-left:12px}
+.fbrow .w{width:38px;height:30px;line-height:26px;border-radius:15px;border:2px solid currentColor;text-align:center;font-size:16px;font-weight:700;margin-left:14px;flex:none}
+.fbrow .w.W{color:var(--win)}.fbrow .w.D{color:var(--draw)}.fbrow .w.L{color:var(--loss)}
+.fbrow.hd{height:32px;font-size:16px;color:var(--muted);border-bottom:1px solid var(--line)}
+.fbrow.me{font-weight:700;background:var(--tile2)}
+.fbrow.tb .p{width:44px;font-weight:700;flex:none}
+.fbrow.tb .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fbrow.tb .c{width:58px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+.fbrow.tb .c.pt{font-weight:700;width:64px}
+.fbnews{display:block;height:84px;padding:10px 20px 0;border-bottom:1px solid var(--line)}
+.fbnews:last-child{border-bottom:0}
+.fbnews .h{font-size:20px;font-weight:600;line-height:25px;max-height:50px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fbnews .m{font-size:16px;color:var(--muted);margin-top:4px}
+#fbnone{padding-top:120px;text-align:center;font-size:24px;color:var(--muted)}
+html{--win:#12803f;--draw:#6b6b6b;--loss:#c0262d}
+html[data-theme=night]{--win:#4ade80;--draw:#a8a8a8;--loss:#ff7a7a}
+html[data-theme=night][data-tint=amber]{--win:#e0a040;--draw:#b87820;--loss:#b87820}
+#fbchip{display:none;position:absolute;left:0;right:0;top:410px;text-align:center}
+#fbchip.on{display:block}
+#fbchip span{display:inline-flex;align-items:center;height:38px;padding:0 18px;border-radius:19px;background:var(--panel);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+#fbchip i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--loss);margin-right:10px;animation:fblive 1.4s ease-in-out infinite}
+@keyframes fblive{0%,100%{opacity:1}50%{opacity:.25}}
+html[data-face=ring] #fbchip{top:332px}
+/* ----- weather animation (behind the clock, deck and weather pages) ----- */
+.page{isolation:isolate}
+.wxfx{position:absolute;left:0;top:0;width:800px;height:480px;overflow:hidden;pointer-events:none;z-index:-1;
+  --fxa:rgba(40,95,175,.72);--fxb:rgba(95,115,150,.30);--fxg:rgba(255,185,30,.34);--fxs:rgba(70,100,150,.75)}
+html[data-theme=night] .wxfx{--fxa:rgba(150,190,255,.7);--fxb:rgba(200,215,255,.14);--fxg:rgba(215,228,255,.22);--fxs:rgba(255,255,255,.85)}
+html[data-theme=night][data-tint=amber] .wxfx{--fxa:rgba(200,120,30,.6);--fxb:rgba(192,115,28,.10);--fxg:rgba(192,115,28,.2);--fxs:rgba(225,150,50,.85)}
+html[data-style=prism][data-theme=day] .wxfx{--fxa:rgba(255,255,255,.65);--fxb:rgba(255,255,255,.2);--fxg:rgba(255,230,120,.45);--fxs:rgba(255,255,255,.85)}
+html[data-style=aurora][data-theme=day] .wxfx{--fxa:rgba(110,90,230,.45);--fxb:rgba(120,110,200,.16);--fxg:rgba(255,170,90,.4);--fxs:rgba(110,90,200,.7)}
+.wxfx.ice{--fxa:rgba(120,190,255,.75)}
+.wxfx.paused *{animation-play-state:paused!important}
+.wxfx *{position:absolute;display:block;margin:0;padding:0;border:0}
+.wxfx .glow{left:470px;top:-150px;width:440px;height:440px;border-radius:50%;background:radial-gradient(circle,var(--fxg) 0,transparent 66%);animation:fxbreathe 9s ease-in-out infinite}
+.wxfx .rays{left:470px;top:-150px;width:440px;height:440px;border-radius:50%;opacity:.55;background:repeating-conic-gradient(from 0deg,var(--fxg) 0 5deg,transparent 5deg 20deg);-webkit-mask-image:radial-gradient(circle,#000 0,transparent 68%);mask-image:radial-gradient(circle,#000 0,transparent 68%);animation:fxspin 150s linear infinite}
+.wxfx .moon{left:566px;top:14px;width:62px;height:62px;border-radius:50%;box-shadow:inset -15px 3px 0 0 var(--fxs);animation:fxbreathe 10s ease-in-out infinite}
+.wxfx .moonglow{left:512px;top:-40px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,var(--fxg) 0,transparent 68%)}
+.wxfx .star{width:3px;height:3px;border-radius:50%;background:var(--fxs);animation:fxtw 3s ease-in-out infinite}
+.wxfx .cl{width:440px;height:150px;background:radial-gradient(circle at 26% 62%,var(--fxb) 0,transparent 36%),radial-gradient(circle at 50% 40%,var(--fxb) 0,transparent 46%),radial-gradient(circle at 76% 64%,var(--fxb) 0,transparent 38%),radial-gradient(circle at 58% 70%,var(--fxb) 0,transparent 40%);animation:fxdrift linear infinite}
+.wxfx .cl.big{width:620px;height:210px}
+.wxfx .ov{left:0;top:0;width:800px;height:480px;background:linear-gradient(var(--fxb),var(--fxb) 30%,transparent 90%)}
+.wxfx .fog{left:-300px;width:1400px;height:120px;background:linear-gradient(transparent,var(--fxb),transparent);animation:fxfog ease-in-out infinite alternate}
+.wxfx .rn{top:0;width:3px;border-radius:1px;background:linear-gradient(transparent,var(--fxa));animation:fxfall linear infinite;will-change:transform}
+.wxfx .pel{top:0;width:4px;height:4px;border-radius:50%;background:var(--fxa);animation:fxfall linear infinite}
+.wxfx .sn{top:0;animation:fxsnow linear infinite;will-change:transform}
+.wxfx .sn b{left:0;top:0;border-radius:50%;background:var(--fxs);opacity:.8;animation:fxsway ease-in-out infinite alternate}
+.wxfx .fl{left:0;top:0;width:800px;height:480px;background:radial-gradient(ellipse at 60% 0,rgba(255,255,255,.9),rgba(255,255,255,.25) 60%,transparent 90%);opacity:0;animation:fxflash 11s linear infinite}
+.wxfx .gu{height:2px;border-radius:1px;background:linear-gradient(90deg,transparent,var(--fxs),transparent);opacity:.5;animation:fxgust linear infinite}
+@keyframes fxfall{from{transform:translate3d(0,-60px,0) rotate(12deg)}to{transform:translate3d(-80px,540px,0) rotate(12deg)}}
+@keyframes fxsnow{from{transform:translate3d(0,-20px,0)}to{transform:translate3d(0,500px,0)}}
+@keyframes fxsway{from{transform:translateX(-16px)}to{transform:translateX(16px)}}
+@keyframes fxdrift{from{transform:translate3d(-640px,0,0)}to{transform:translate3d(860px,0,0)}}
+@keyframes fxfog{from{transform:translate3d(-260px,0,0)}to{transform:translate3d(260px,0,0)}}
+@keyframes fxtw{0%,100%{opacity:.2}50%{opacity:1}}
+@keyframes fxbreathe{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.07);opacity:1}}
+@keyframes fxspin{to{transform:rotate(360deg)}}
+@keyframes fxflash{0%,59%,67%,100%{opacity:0}60%{opacity:.7}61%{opacity:.08}62%{opacity:.9}64%{opacity:.25}65%{opacity:.45}}
+@keyframes fxgust{from{transform:translate3d(-320px,0,0)}to{transform:translate3d(1100px,0,0)}}
+/* "Reduce effects": the shapes stay (still), nothing moves */
+html[data-fx=lite] .wxfx *{animation:none!important}
+html[data-fx=lite] .wxfx .pt{display:none}
+/* touch areas: the slider, progress bar and Auto button keep their look but can be hit from about 7 mm */
+#prog::before,#vslider::before,.cps::before,.cpa::before{content:"";position:absolute;left:-10px;right:-10px;top:-10px;bottom:-10px}
+#prog::before{top:-4px;bottom:-12px}
 /* ----- control panel: pull down from the top edge ----- */
 #cp{position:absolute;left:0;top:0;width:800px;height:480px;z-index:20;display:none}
 #cp.show{display:block}
@@ -317,18 +406,18 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
 .cps.auto .fill{opacity:.18}
 .cps.off{opacity:.3}
 .cpv{position:absolute;left:588px;width:78px;height:44px;line-height:44px;text-align:right;font-size:17px;color:var(--muted);font-variant-numeric:tabular-nums}
-.cpa{position:absolute;left:676px;top:2px;width:94px;height:40px;border-radius:20px;border:2px solid var(--fg);background:none;color:var(--fg);font:500 17px Roboto,"Helvetica Neue",Arial,sans-serif;padding:0}
+.cpa{position:absolute;left:676px;top:2px;width:94px;height:52px;border-radius:26px;border:2px solid var(--fg);background:none;color:var(--fg);font:500 17px Roboto,"Helvetica Neue",Arial,sans-serif;padding:0}
 .cpa.on{background:var(--fg);color:var(--bg)}
-.cpn{position:absolute;left:160px;right:30px;height:16px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cpn{position:absolute;left:160px;right:30px;height:20px;font-size:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cptiles{position:absolute;left:39px;top:204px;width:722px;height:96px;display:flex}
-.cpt{width:98px;height:96px;margin-right:6px;border-radius:20px;border:0;background:var(--tile);color:var(--fg);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:500 14px Roboto,"Helvetica Neue",Arial,sans-serif;white-space:nowrap;transition:opacity .25s}
+.cpt{width:98px;height:96px;margin-right:6px;border-radius:20px;border:0;background:var(--tile);color:var(--fg);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:500 16px Roboto,"Helvetica Neue",Arial,sans-serif;white-space:nowrap;transition:opacity .25s}
 .cpt:last-child{margin-right:0}
-.cpt svg{width:34px;height:34px;margin-bottom:5px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.cpt small{display:block;height:15px;max-width:94px;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:400;opacity:.6;white-space:nowrap}
+.cpt svg{width:32px;height:32px;margin-bottom:3px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.cpt small{display:block;height:19px;max-width:94px;overflow:hidden;text-overflow:ellipsis;font-size:16px;font-weight:400;opacity:.8;white-space:nowrap}
 .cpt:active{background:var(--tile2)}
 .cpt.on{background:var(--fg);color:var(--bg)}
 .cpt.off{opacity:.28}
-#cpnote{position:absolute;left:30px;right:30px;top:310px;height:20px;font-size:14px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cpnote{position:absolute;left:30px;right:30px;top:310px;height:22px;font-size:16px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cphandle{position:absolute;left:300px;top:336px;width:200px;height:30px}
 #cphandle i{position:absolute;left:70px;top:12px;width:60px;height:5px;border-radius:3px;background:var(--line)}
 
@@ -342,10 +431,10 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
 .stc:last-child{margin-right:0}
 .stc img{display:block;width:148px;height:89px;border-radius:9px;margin-bottom:8px;background:var(--line)}
 .stc span{display:block;height:22px;line-height:22px}
-.stc small{display:block;height:16px;font-size:13px;font-weight:400;opacity:.7;white-space:nowrap}
+.stc small{display:block;height:20px;font-size:16px;font-weight:400;opacity:.8;white-space:nowrap}
 .stc.sel{border-color:var(--fg)}
 #stfx{display:flex;align-items:center;justify-content:space-between;height:64px;margin-top:12px;padding:0 18px;border-radius:16px;background:var(--tile);font-size:17px;font-weight:500}
-#stfx small{display:block;font-size:13px;font-weight:400;opacity:.7;margin-top:2px}
+#stfx small{display:block;font-size:16px;font-weight:400;opacity:.8;margin-top:2px}
 #stfx b{display:block;min-width:74px;height:40px;line-height:40px;text-align:center;border-radius:20px;border:2px solid var(--fg);font-weight:500}
 #stfx.on b{background:var(--fg);color:var(--bg)}
 /* "reduce effects": no backdrop blur anywhere, and opaque sheets, for a small GPU */
@@ -394,13 +483,19 @@ html[data-style=aurora],html[data-style=aurora] body{font-family:var(--font);bac
 html[data-style=aurora] .page{color:var(--ink)}
 html[data-style=aurora] button{font-family:var(--font)}
 html[data-style=aurora] *{letter-spacing:0}
-html[data-style=aurora] .fp,html[data-style=aurora] .dkb,html[data-style=aurora] .cpt,html[data-style=aurora] #devbtn,html[data-style=aurora] #qbtn,html[data-style=aurora] .btn,html[data-style=aurora] #fchip span,html[data-style=aurora] #wtoast,html[data-style=aurora] .fb,html[data-style=aurora] #dkpick button,html[data-style=aurora] #micbtn,html[data-style=aurora] #wweek,html[data-style=aurora] #whours,html[data-style=aurora] .cpa{background:var(--glass);border:1px solid var(--glass-brd);color:var(--ink);
+html[data-style=aurora] .fp,html[data-style=aurora] .dkb,html[data-style=aurora] .cpt,html[data-style=aurora] #devbtn,html[data-style=aurora] #qbtn,html[data-style=aurora] .btn,html[data-style=aurora] #fchip span,html[data-style=aurora] #fbchip span,html[data-style=aurora] #wtoast,html[data-style=aurora] .fb,html[data-style=aurora] #dkpick button,html[data-style=aurora] #micbtn,html[data-style=aurora] #wweek,html[data-style=aurora] #whours,html[data-style=aurora] .cpa,html[data-style=aurora] .fbt,html[data-style=aurora] #fbhero,html[data-style=aurora] .fbcard{background:var(--glass);border:1px solid var(--glass-brd);color:var(--ink);
   box-shadow:inset 0 1px 0 var(--glass-hi),var(--shadow);
   -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));backdrop-filter:blur(var(--blur)) saturate(var(--sat))}
-html[data-style=aurora] .fp,html[data-style=aurora] .dkb{border-radius:var(--r)}
+html[data-style=aurora] .fp,html[data-style=aurora] .dkb,html[data-style=aurora] #fbhero,html[data-style=aurora] .fbcard{border-radius:var(--r)}
+html[data-style=aurora] .fbt{border-radius:30px}
+html[data-style=aurora] .fbrow,html[data-style=aurora] .fbnews{border-bottom-color:var(--glass-brd)}
+html[data-style=aurora] .fbrow.me{background:var(--glass-strong)}
+html[data-style=aurora] #fbhero .ab{background:var(--glass-strong)}
+html[data-style=aurora] #fbhero.live .st{color:var(--accent)}
+html[data-style=aurora] #fbchip span{border-radius:22px;height:42px}
 html[data-style=aurora] .cpt{border-radius:20px}
 html[data-style=aurora] .fp:active,html[data-style=aurora] .dkb:active,html[data-style=aurora] .cpt:active,html[data-style=aurora] .btn:active,html[data-style=aurora] .fb:active{background:var(--glass-strong)}
-html[data-style=aurora] .fp.last,html[data-style=aurora] .dkb.on,html[data-style=aurora] .cpt.on,html[data-style=aurora] .fb.on,html[data-style=aurora] .btn.big,html[data-style=aurora] .cpa.on,html[data-style=aurora] #dkpick button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border-color:transparent;
+html[data-style=aurora] .fp.last,html[data-style=aurora] .dkb.on,html[data-style=aurora] .cpt.on,html[data-style=aurora] .fb.on,html[data-style=aurora] .btn.big,html[data-style=aurora] .cpa.on,html[data-style=aurora] #dkpick button.on,html[data-style=aurora] .fbt.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border-color:transparent;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 28px rgba(0,0,0,.28)}
 html[data-style=aurora] .fp.last span{color:var(--on-accent);opacity:.8}
 html[data-style=aurora] .dkb.off,html[data-style=aurora] .cpt.off{opacity:.34}
@@ -410,13 +505,13 @@ html[data-style=aurora] .flip,html[data-style=aurora] #rgt,html[data-style=auror
 html[data-style=aurora] .dkb,html[data-style=aurora] .cpa,html[data-style=aurora] .fb,html[data-style=aurora] #dkpick button,html[data-style=aurora] .cpt,html[data-style=aurora] #fchip span,html[data-style=aurora] #devbtn{font-family:var(--font)}
 html[data-style=aurora] #dkname{font-weight:700;letter-spacing:-.4px}
 html[data-style=aurora] .dkb{font-size:20px;font-weight:600}
-html[data-style=aurora] .dkb small,html[data-style=aurora] .cpt small{font-size:14px;opacity:.7}
+html[data-style=aurora] .dkb small,html[data-style=aurora] .cpt small{font-size:16px;opacity:.85}
 html[data-style=aurora] .cpt{font-size:16px;font-weight:600}
 html[data-style=aurora] .cplab{font-size:19px;font-weight:600}
-html[data-style=aurora] .times,html[data-style=aurora] #vpct,html[data-style=aurora] .cpv{font-size:15px}
-html[data-style=aurora] .qr .qa,html[data-style=aurora] .dev .tag{font-size:14px}
+html[data-style=aurora] .times,html[data-style=aurora] #vpct,html[data-style=aurora] .cpv{font-size:16px}
+html[data-style=aurora] .qr .qa,html[data-style=aurora] .dev .tag{font-size:16px}
 html[data-style=aurora] #dksub,html[data-style=aurora] #cpwifi{font-size:16px}
-html[data-style=aurora] #vnote{font-size:14px}
+html[data-style=aurora] #vnote{font-size:16px}
 html[data-style=aurora] #dots i{width:7px;height:7px;background:var(--ink);opacity:.28;transition:width .3s,opacity .3s,border-radius .3s}
 html[data-style=aurora] #dots i.on{width:22px;border-radius:4px;opacity:.9}
 html[data-style=aurora] .flip{color:var(--digit)}
@@ -525,13 +620,19 @@ html[data-style=prism],html[data-style=prism] body{font-family:var(--font);backg
 html[data-style=prism] .page{color:var(--ink)}
 html[data-style=prism] button{font-family:var(--font)}
 html[data-style=prism] *{letter-spacing:0}
-html[data-style=prism] .fp,html[data-style=prism] .dkb,html[data-style=prism] .cpt,html[data-style=prism] #devbtn,html[data-style=prism] #qbtn,html[data-style=prism] .btn,html[data-style=prism] #fchip span,html[data-style=prism] #wtoast,html[data-style=prism] .fb,html[data-style=prism] #dkpick button,html[data-style=prism] #micbtn,html[data-style=prism] #wweek,html[data-style=prism] #whours,html[data-style=prism] .cpa{background:var(--glass);border:1px solid var(--glass-brd);color:var(--ink);
+html[data-style=prism] .fp,html[data-style=prism] .dkb,html[data-style=prism] .cpt,html[data-style=prism] #devbtn,html[data-style=prism] #qbtn,html[data-style=prism] .btn,html[data-style=prism] #fchip span,html[data-style=prism] #fbchip span,html[data-style=prism] #wtoast,html[data-style=prism] .fb,html[data-style=prism] #dkpick button,html[data-style=prism] #micbtn,html[data-style=prism] #wweek,html[data-style=prism] #whours,html[data-style=prism] .cpa,html[data-style=prism] .fbt,html[data-style=prism] #fbhero,html[data-style=prism] .fbcard{background:var(--glass);border:1px solid var(--glass-brd);color:var(--ink);
   box-shadow:inset 0 1px 0 var(--glass-hi),var(--shadow);
   -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));backdrop-filter:blur(var(--blur)) saturate(var(--sat))}
-html[data-style=prism] .fp,html[data-style=prism] .dkb{border-radius:var(--r)}
+html[data-style=prism] .fp,html[data-style=prism] .dkb,html[data-style=prism] #fbhero,html[data-style=prism] .fbcard{border-radius:var(--r)}
+html[data-style=prism] .fbt{border-radius:30px}
+html[data-style=prism] .fbrow,html[data-style=prism] .fbnews{border-bottom-color:var(--glass-brd)}
+html[data-style=prism] .fbrow.me{background:var(--glass-strong)}
+html[data-style=prism] #fbhero .ab{background:var(--glass-strong)}
+html[data-style=prism] #fbhero.live .st{color:var(--accent)}
+html[data-style=prism] #fbchip span{border-radius:22px;height:42px}
 html[data-style=prism] .cpt{border-radius:20px}
 html[data-style=prism] .fp:active,html[data-style=prism] .dkb:active,html[data-style=prism] .cpt:active,html[data-style=prism] .btn:active,html[data-style=prism] .fb:active{background:var(--glass-strong)}
-html[data-style=prism] .fp.last,html[data-style=prism] .dkb.on,html[data-style=prism] .cpt.on,html[data-style=prism] .fb.on,html[data-style=prism] .btn.big,html[data-style=prism] .cpa.on,html[data-style=prism] #dkpick button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border-color:transparent;
+html[data-style=prism] .fp.last,html[data-style=prism] .dkb.on,html[data-style=prism] .cpt.on,html[data-style=prism] .fb.on,html[data-style=prism] .btn.big,html[data-style=prism] .cpa.on,html[data-style=prism] #dkpick button.on,html[data-style=prism] .fbt.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border-color:transparent;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 28px rgba(0,0,0,.28)}
 html[data-style=prism] .fp.last span{color:var(--on-accent);opacity:.8}
 html[data-style=prism] .dkb.off,html[data-style=prism] .cpt.off{opacity:.34}
@@ -541,13 +642,13 @@ html[data-style=prism] .flip,html[data-style=prism] #rgt,html[data-style=prism] 
 html[data-style=prism] .dkb,html[data-style=prism] .cpa,html[data-style=prism] .fb,html[data-style=prism] #dkpick button,html[data-style=prism] .cpt,html[data-style=prism] #fchip span,html[data-style=prism] #devbtn{font-family:var(--font)}
 html[data-style=prism] #dkname{font-weight:700;letter-spacing:-.4px}
 html[data-style=prism] .dkb{font-size:20px;font-weight:600}
-html[data-style=prism] .dkb small,html[data-style=prism] .cpt small{font-size:14px;opacity:.7}
+html[data-style=prism] .dkb small,html[data-style=prism] .cpt small{font-size:16px;opacity:.85}
 html[data-style=prism] .cpt{font-size:16px;font-weight:600}
 html[data-style=prism] .cplab{font-size:19px;font-weight:600}
-html[data-style=prism] .times,html[data-style=prism] #vpct,html[data-style=prism] .cpv{font-size:15px}
-html[data-style=prism] .qr .qa,html[data-style=prism] .dev .tag{font-size:14px}
+html[data-style=prism] .times,html[data-style=prism] #vpct,html[data-style=prism] .cpv{font-size:16px}
+html[data-style=prism] .qr .qa,html[data-style=prism] .dev .tag{font-size:16px}
 html[data-style=prism] #dksub,html[data-style=prism] #cpwifi{font-size:16px}
-html[data-style=prism] #vnote{font-size:14px}
+html[data-style=prism] #vnote{font-size:16px}
 html[data-style=prism] #dots i{width:7px;height:7px;background:var(--ink);opacity:.28;transition:width .3s,opacity .3s,border-radius .3s}
 html[data-style=prism] #dots i.on{width:22px;border-radius:4px;opacity:.9}
 html[data-style=prism] .flip{color:var(--digit)}
@@ -672,13 +773,19 @@ html[data-style=obsidian],html[data-style=obsidian] body{font-family:var(--font)
 html[data-style=obsidian] .page{color:var(--ink)}
 html[data-style=obsidian] button{font-family:var(--font)}
 html[data-style=obsidian] *{letter-spacing:0}
-html[data-style=obsidian] .fp,html[data-style=obsidian] .dkb,html[data-style=obsidian] .cpt,html[data-style=obsidian] #devbtn,html[data-style=obsidian] #qbtn,html[data-style=obsidian] .btn,html[data-style=obsidian] #fchip span,html[data-style=obsidian] #wtoast,html[data-style=obsidian] .fb,html[data-style=obsidian] #dkpick button,html[data-style=obsidian] #micbtn,html[data-style=obsidian] #wweek,html[data-style=obsidian] #whours,html[data-style=obsidian] .cpa{background:var(--glass);border:1px solid var(--glass-brd);color:var(--ink);
+html[data-style=obsidian] .fp,html[data-style=obsidian] .dkb,html[data-style=obsidian] .cpt,html[data-style=obsidian] #devbtn,html[data-style=obsidian] #qbtn,html[data-style=obsidian] .btn,html[data-style=obsidian] #fchip span,html[data-style=obsidian] #fbchip span,html[data-style=obsidian] #wtoast,html[data-style=obsidian] .fb,html[data-style=obsidian] #dkpick button,html[data-style=obsidian] #micbtn,html[data-style=obsidian] #wweek,html[data-style=obsidian] #whours,html[data-style=obsidian] .cpa,html[data-style=obsidian] .fbt,html[data-style=obsidian] #fbhero,html[data-style=obsidian] .fbcard{background:var(--glass);border:1px solid var(--glass-brd);color:var(--ink);
   box-shadow:inset 0 1px 0 var(--glass-hi),var(--shadow);
   -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));backdrop-filter:blur(var(--blur)) saturate(var(--sat))}
-html[data-style=obsidian] .fp,html[data-style=obsidian] .dkb{border-radius:var(--r)}
+html[data-style=obsidian] .fp,html[data-style=obsidian] .dkb,html[data-style=obsidian] #fbhero,html[data-style=obsidian] .fbcard{border-radius:var(--r)}
+html[data-style=obsidian] .fbt{border-radius:30px}
+html[data-style=obsidian] .fbrow,html[data-style=obsidian] .fbnews{border-bottom-color:var(--glass-brd)}
+html[data-style=obsidian] .fbrow.me{background:var(--glass-strong)}
+html[data-style=obsidian] #fbhero .ab{background:var(--glass-strong)}
+html[data-style=obsidian] #fbhero.live .st{color:var(--accent)}
+html[data-style=obsidian] #fbchip span{border-radius:22px;height:42px}
 html[data-style=obsidian] .cpt{border-radius:20px}
 html[data-style=obsidian] .fp:active,html[data-style=obsidian] .dkb:active,html[data-style=obsidian] .cpt:active,html[data-style=obsidian] .btn:active,html[data-style=obsidian] .fb:active{background:var(--glass-strong)}
-html[data-style=obsidian] .fp.last,html[data-style=obsidian] .dkb.on,html[data-style=obsidian] .cpt.on,html[data-style=obsidian] .fb.on,html[data-style=obsidian] .btn.big,html[data-style=obsidian] .cpa.on,html[data-style=obsidian] #dkpick button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border-color:transparent;
+html[data-style=obsidian] .fp.last,html[data-style=obsidian] .dkb.on,html[data-style=obsidian] .cpt.on,html[data-style=obsidian] .fb.on,html[data-style=obsidian] .btn.big,html[data-style=obsidian] .cpa.on,html[data-style=obsidian] #dkpick button.on,html[data-style=obsidian] .fbt.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border-color:transparent;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 28px rgba(0,0,0,.28)}
 html[data-style=obsidian] .fp.last span{color:var(--on-accent);opacity:.8}
 html[data-style=obsidian] .dkb.off,html[data-style=obsidian] .cpt.off{opacity:.34}
@@ -688,13 +795,13 @@ html[data-style=obsidian] .flip,html[data-style=obsidian] #rgt,html[data-style=o
 html[data-style=obsidian] .dkb,html[data-style=obsidian] .cpa,html[data-style=obsidian] .fb,html[data-style=obsidian] #dkpick button,html[data-style=obsidian] .cpt,html[data-style=obsidian] #fchip span,html[data-style=obsidian] #devbtn{font-family:var(--font)}
 html[data-style=obsidian] #dkname{font-weight:700;letter-spacing:-.4px}
 html[data-style=obsidian] .dkb{font-size:20px;font-weight:600}
-html[data-style=obsidian] .dkb small,html[data-style=obsidian] .cpt small{font-size:14px;opacity:.7}
+html[data-style=obsidian] .dkb small,html[data-style=obsidian] .cpt small{font-size:16px;opacity:.85}
 html[data-style=obsidian] .cpt{font-size:16px;font-weight:600}
 html[data-style=obsidian] .cplab{font-size:19px;font-weight:600}
-html[data-style=obsidian] .times,html[data-style=obsidian] #vpct,html[data-style=obsidian] .cpv{font-size:15px}
-html[data-style=obsidian] .qr .qa,html[data-style=obsidian] .dev .tag{font-size:14px}
+html[data-style=obsidian] .times,html[data-style=obsidian] #vpct,html[data-style=obsidian] .cpv{font-size:16px}
+html[data-style=obsidian] .qr .qa,html[data-style=obsidian] .dev .tag{font-size:16px}
 html[data-style=obsidian] #dksub,html[data-style=obsidian] #cpwifi{font-size:16px}
-html[data-style=obsidian] #vnote{font-size:14px}
+html[data-style=obsidian] #vnote{font-size:16px}
 html[data-style=obsidian] #dots i{width:7px;height:7px;background:var(--ink);opacity:.28;transition:width .3s,opacity .3s,border-radius .3s}
 html[data-style=obsidian] #dots i.on{width:22px;border-radius:4px;opacity:.9}
 html[data-style=obsidian] .flip{color:var(--digit)}
@@ -838,7 +945,8 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     <div id="lt"><span id="lth"></span><span id="ltc">:</span><span id="ltm"></span></div>
     <div id="rg"><svg id="rgsvg" width="412" height="412" viewBox="0 0 412 412"><circle id="rgtrk" cx="206" cy="206" r="200"/><circle id="rgarc" cx="206" cy="206" r="200" stroke-dasharray="0 1257"/></svg><div id="rgt"></div></div>
     <div id="date"></div>
-    <div id="fchip" data-noswipe><span><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M9.5 3h5M12 9.5v4.2l2.8 1.6"/></svg><b id="fchipt" style="font-weight:500"></b></span></div>
+    <div id="fbchip"></div>
+ <div id="fchip" data-noswipe><span><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M9.5 3h5M12 9.5v4.2l2.8 1.6"/></svg><b id="fchipt" style="font-weight:500"></b></span></div>
     <div id="wx"><div id="wxl"></div><div id="wxt"><span id="wxic"><span id="wxicon"></span><div id="wxrain"></div></span><span id="wxdeg"></span></div></div>
   </div>
   <!-- Stream Deck (logical page 5, shown second: after the clock) -->
@@ -904,6 +1012,10 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     <div id="wweek"></div>
     <div id="wnone"></div>
   </div>
+  <div class="page" id="p6">
+    <div id="fbtabs"><button class="fbt on" data-tab="match">Match</button><button class="fbt" data-tab="results">Results</button><button class="fbt" data-tab="table">Table</button><button class="fbt" data-tab="news">News</button></div>
+    <div id="fbbody"></div>
+  </div>
  </div>
  <div id="status" data-noswipe></div>
  <button id="micbtn" data-noswipe><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg></button>
@@ -918,8 +1030,8 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     <div class="cplab" style="top:50px">Brightness</div>
     <div class="cps cpi" id="cpbs" style="top:50px"><div class="bar"><div class="fill" id="cpbf"></div></div><div class="knob" id="cpbknob"></div></div>
     <div class="cpv" id="cpbv" style="top:50px"></div>
-    <button class="cpa cpi" id="cpauto" style="top:52px">Auto</button>
-    <div class="cpn" id="cpbn" style="top:95px"></div>
+    <button class="cpa cpi" id="cpauto" style="top:46px">Auto</button>
+    <div class="cpn" id="cpbn" style="top:100px"></div>
     <div class="cplab" style="top:124px">Volume</div>
     <div class="cps cpi" id="cpvs" style="top:124px"><div class="bar"><div class="fill" id="cpvf"></div></div><div class="knob" id="cpvknob"></div></div>
     <div class="cpv" id="cpvv" style="top:124px"></div>
@@ -1414,19 +1526,19 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   var page = 0, track = $('track'), dotsEl = $('dots');
   var nowShown = false, lyricsShown = false, lastPlayingAt = Q.get('playing') === '0' ? 0 : Date.now(), LYRICS_GRACE_MS = 60000;
   var want = Q.get('page');
-  if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'focus' || want === '3') page = 3; else if (want === 'weather' || want === '4') page = 4; else if (want === 'deck' || want === '5') page = 5;
+  if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'focus' || want === '3') page = 3; else if (want === 'weather' || want === '4') page = 4; else if (want === 'football' || want === '6') page = 6; else if (want === 'deck' || want === '5') page = 5;
   var homePage = 0;            // where the clock settles: the clock face, or the Stream Deck once you rest on it
   function homeSlot() { return (homePage === 5 && deckShown) ? 5 : 0; }
   var deckShown = false;       // page 5, the Stream Deck: only once a Mac is set up (or in the desktop preview with ?page=deck)
   function pageVisible(p) { return p === 1 ? nowShown : p === 2 ? lyricsShown : p === 5 ? deckShown : true; }
   // swipe order (also the order of the pages in the track): clock, Stream Deck, now playing, lyrics, focus, weather
-  var ORDER = [0, 5, 1, 2, 3, 4];
+  var ORDER = [0, 5, 1, 2, 3, 4, 6];
   function slotOf(p) { var n = 0; for (var i = 0; i < ORDER.length && ORDER[i] !== p; i++) if (pageVisible(ORDER[i])) n++; return n; }
-  function pageCount() { return 3 + (nowShown ? 1 : 0) + (lyricsShown ? 1 : 0) + (deckShown ? 1 : 0); }
+  function pageCount() { return 4 + (nowShown ? 1 : 0) + (lyricsShown ? 1 : 0) + (deckShown ? 1 : 0); }
   function stepPage(p, dir) { var i = ORDER.indexOf(p) + dir; while (i >= 0 && i < ORDER.length && !pageVisible(ORDER[i])) i += dir; return (i < 0 || i >= ORDER.length) ? p : ORDER[i]; }
   function buildDots() { var h = ''; for (var i = 0; i < pageCount(); i++) h += '<i></i>'; dotsEl.innerHTML = h; }
   function showPage(p, animate) {
-    p = Math.max(0, Math.min(5, p));
+    p = Math.max(0, Math.min(6, p));
     if (!pageVisible(p)) p = (p === 2 && nowShown) ? 1 : 0;
     page = p;
     if (p === 5) homePage = 5; else if (p === 0) homePage = 0;
@@ -1436,6 +1548,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     var dots = dotsEl.children;
     for (var i = 0; i < dots.length; i++) dots[i].className = i === slot ? 'on' : '';
     document.documentElement.style.setProperty('--dotc', (page === 1 || page === 2) ? '#fff' : '');
+    fxSync();
     if (NATIVE && Android.setLastPage) { try { Android.setLastPage(homePage === 5 ? 'deck' : ''); } catch (e) {} }     // left on the deck: come back to it after a restart
   }
   // The player page exists while something plays and for 1 minute after a pause; nothing loaded: it goes at once. The lyrics page only for songs.
@@ -1527,7 +1640,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
       var x = 6 + i * 30, hh = Math.min(100, hours[i].p) * 0.8, y = 56 - (hours[i].t - tmin) / span * 42;
       bars += '<rect x="' + x + '" y="' + (112 - hh).toFixed(1) + '" width="20" height="' + hh.toFixed(1) + '" rx="4" style="fill:var(--fg)" opacity="' + (hours[i].p >= 50 ? '.9' : '.26') + '"/>';
       pts += (i ? ' L' : 'M') + (x + 10) + ' ' + y.toFixed(1);
-      if (i % 3 === 0) lab += '<text x="' + (i === 0 ? x : x + 10) + '" y="132" text-anchor="' + (i === 0 ? 'start' : 'middle') + '" font-size="14" style="fill:var(--muted)">' + hourLabel(hours[i].h) + '</text>';
+      if (i % 3 === 0) lab += '<text x="' + (i === 0 ? x : x + 10) + '" y="132" text-anchor="' + (i === 0 ? 'start' : 'middle') + '" font-size="16" style="fill:var(--muted)">' + hourLabel(hours[i].h) + '</text>';
     }
     return '<svg width="360" height="138" viewBox="0 0 360 138">' + bars + '<path d="' + pts + '" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--fg)"/>' + lab + '</svg>';
   }
@@ -1535,7 +1648,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     var fresh = WX && Date.now() - WX.at < WX_STALE_MS && WX.days && WX.days.length;
     $('wx').className = fresh ? 'on' : '';
     $('p3').className = 'page' + (fresh ? '' : ' nodata');
-    if (!fresh) { $('wnone').textContent = WX ? 'Weather is out of date' : 'No weather yet'; return; }
+    if (!fresh) { $('wnone').textContent = WX ? 'Weather is out of date' : 'No weather yet'; fxUpdate(); return; }
     var today = WX.days[0], alert = rainAlert();
     // clock page strip: normal, or the rain alert (cloud with falling drops, and the two lines top left)
     initRain();
@@ -1560,6 +1673,82 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
       html += '<div class="wk"><div class="n">' + name + '</div><div class="i">' + wic(d.code, true) + '</div><div class="t">' + deg(d.hi) + ' <span>' + deg(d.lo) + '</span></div></div>';
     }
     $('wweek').innerHTML = html;
+    fxUpdate();
+  }
+
+  // ----- weather animation: layers chosen from the weather code, day or night and the wind; built once per change, paused on pages not showing -----
+  var FXHOSTS = [['p0', 0], ['pd', 5], ['p3', 4]], FXSIG = '#';
+  function fxRng(seed) { return function () { seed = (seed + 0x6D2B79F5) | 0; var t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function fxLayers(code, night, wind) {
+    var L = [], sky = night ? ['moon', 'stars'] : ['sun'];
+    if (code === 0) L = sky;
+    else if (code === 1) L = sky.concat('cloudsFew');
+    else if (code === 2) L = sky.concat('clouds');
+    else if (code === 3) L = ['overcast'];
+    else if (code === 45 || code === 48) L = ['overcast', 'fog'];
+    else if (code >= 51 && code <= 55) L = ['overcast', 'drizzle'];
+    else if (code === 56 || code === 57) L = ['overcast', 'drizzle', 'ice'];
+    else if (code === 61 || code === 80) L = ['overcast', 'rain1'];
+    else if (code === 63 || code === 81) L = ['overcast', 'rain2'];
+    else if (code === 65 || code === 82) L = ['overcast', 'rain3'];
+    else if (code === 66 || code === 67) L = ['overcast', 'rain2', 'ice'];
+    else if (code === 71 || code === 77) L = ['overcast', 'snow1'];
+    else if (code === 73 || code === 85) L = ['overcast', 'snow2'];
+    else if (code === 75 || code === 86) L = ['overcast', 'snow3'];
+    else if (code === 95) L = ['overcast', 'rain2', 'flash'];
+    else if (code === 96 || code === 99) L = ['overcast', 'rain3', 'ice', 'flash'];
+    else L = sky.concat('clouds');
+    if (wind >= 22) L.push('gust');
+    return L;
+  }
+  function fxHtml(L) {
+    var r = fxRng(L.join('|').length * 977 + 7), h = '', i, n, x;
+    function R(a, b) { return a + (b - a) * r(); }
+    function rain(cnt, hmin, hmax, dmin, dmax) { for (i = 0; i < cnt; i++) h += '<i class="rn pt" style="left:' + Math.round(R(-40, 860)) + 'px;height:' + Math.round(R(hmin, hmax)) + 'px;animation-duration:' + R(dmin, dmax).toFixed(2) + 's;animation-delay:-' + R(0, 2.5).toFixed(2) + 's"></i>'; }
+    function snow(cnt, smin, smax) { for (i = 0; i < cnt; i++) { var sz = R(smin, smax).toFixed(1); h += '<i class="sn pt" style="left:' + Math.round(R(0, 800)) + 'px;animation-duration:' + R(7, 12).toFixed(1) + 's;animation-delay:-' + R(0, 10).toFixed(1) + 's"><b style="width:' + sz + 'px;height:' + sz + 'px;animation-duration:' + R(2.4, 4.2).toFixed(1) + 's;animation-delay:-' + R(0, 3).toFixed(1) + 's"></b></i>'; } }
+    function clouds(cnt, big) { for (i = 0; i < cnt; i++) h += '<i class="cl' + (big ? ' big' : '') + '" style="top:' + Math.round(R(-10, big ? 150 : 230)) + 'px;animation-duration:' + Math.round(R(90, 150)) + 's;animation-delay:-' + Math.round(R(0, 120)) + 's"></i>'; }
+    for (x = 0; x < L.length; x++) {
+      var k = L[x];
+      if (k === 'sun') h += '<i class="rays"></i><i class="glow"></i>';
+      else if (k === 'moon') h += '<i class="moonglow"></i><i class="moon"></i>';
+      else if (k === 'stars') for (i = 0; i < 24; i++) h += '<i class="star pt" style="left:' + Math.round(R(10, 790)) + 'px;top:' + Math.round(R(8, 300)) + 'px;animation-duration:' + R(2.2, 5).toFixed(1) + 's;animation-delay:-' + R(0, 5).toFixed(1) + 's"></i>';
+      else if (k === 'cloudsFew') clouds(2, false);
+      else if (k === 'clouds') clouds(3, false);
+      else if (k === 'overcast') { h += '<i class="ov"></i>'; clouds(4, true); }
+      else if (k === 'fog') for (i = 0; i < 3; i++) h += '<i class="fog" style="top:' + (110 + i * 110) + 'px;animation-duration:' + (26 + i * 9) + 's;animation-delay:-' + (i * 7) + 's"></i>';
+      else if (k === 'drizzle') rain(16, 10, 16, 1.7, 2.5);
+      else if (k === 'rain1') rain(22, 20, 26, 1.1, 1.5);
+      else if (k === 'rain2') rain(34, 24, 32, .9, 1.2);
+      else if (k === 'rain3') rain(48, 30, 38, .7, 1.0);
+      else if (k === 'ice') for (i = 0; i < 12; i++) h += '<i class="pel pt" style="left:' + Math.round(R(0, 840)) + 'px;animation-duration:' + R(1.6, 2.6).toFixed(1) + 's;animation-delay:-' + R(0, 2.5).toFixed(1) + 's"></i>';
+      else if (k === 'snow1') snow(18, 3, 5.5);
+      else if (k === 'snow2') snow(28, 3.5, 6.5);
+      else if (k === 'snow3') snow(40, 4, 8);
+      else if (k === 'flash') h += '<i class="fl pt"></i>';
+      else if (k === 'gust') for (i = 0; i < 7; i++) h += '<i class="gu pt" style="top:' + Math.round(R(30, 440)) + 'px;width:' + Math.round(R(110, 230)) + 'px;animation-duration:' + R(1.1, 2.2).toFixed(2) + 's;animation-delay:-' + R(0, 2).toFixed(2) + 's"></i>';
+    }
+    return h;
+  }
+  function fxSync() {
+    for (var i = 0; i < FXHOSTS.length; i++) {
+      var el = document.querySelector('#' + FXHOSTS[i][0] + ' > .wxfx'); if (!el) continue;
+      var paused = page !== FXHOSTS[i][1] || !!document.querySelector('#voice.open, #logview.open');
+      if (el.getAttribute('data-p') !== (paused ? '1' : '0')) { el.setAttribute('data-p', paused ? '1' : '0'); el.className = el.className.replace(' paused', '') + (paused ? ' paused' : ''); }
+    }
+  }
+  function fxUpdate() {
+    var night = document.documentElement.getAttribute('data-theme') === 'night';
+    var L = wxFreshNow() ? fxLayers(WX.code, night, WX.wind || 0) : [];
+    var sig = L.join(',') + (night ? '|n' : '|d');
+    if (sig === FXSIG) { fxSync(); return; }
+    FXSIG = sig;
+    var html = fxHtml(L), ice = L.indexOf('ice') >= 0;
+    for (var i = 0; i < FXHOSTS.length; i++) {
+      var host = $(FXHOSTS[i][0]), el = host.querySelector(':scope > .wxfx');
+      if (!el) { el = document.createElement('div'); el.className = 'wxfx'; host.insertBefore(el, host.firstChild); }
+      el.className = 'wxfx' + (ice ? ' ice' : ''); el.removeAttribute('data-p'); el.innerHTML = html; el.setAttribute('data-k', L.join(' '));
+    }
+    fxSync();
   }
   window.__weather = function (o) { WX = o; renderWeather(); renderClock(false); if (typeof renderDeckHeader === 'function') renderDeckHeader(); };      // new sun times: the day or night look may change at once
   (function () {      // initial data: the shell's cached copy, or sample data in a browser preview (?wx=none for the empty state)
@@ -1571,12 +1760,169 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     var rain = {state: 'none'};
     if (rp === 'soon') rain = {state: 'soon', startMin: 25, word: 'Heavy', peakAt: '4 pm', peakP: 90};
     if (rp === 'now') rain = {state: 'now', endsAt: '3 am'};
-    WX = {at: Date.now(), place: Q.get('place') === '0' ? '' : 'Home', t: 14.2, feels: 12.1, code: Q.get('code') ? +Q.get('code') : 2, day: !night, wind: 11, dir: 'NW', rain: rain, hours: hours, sun: {rise: '06:58', set: '18:10'},
+    WX = {at: Date.now(), place: Q.get('place') === '0' ? '' : 'Home', t: 14.2, feels: 12.1, code: Q.get('code') ? +Q.get('code') : 2, day: !night, wind: Q.get('wind') ? +Q.get('wind') : 11, dir: 'NW', rain: rain, hours: hours, sun: {rise: '06:58', set: '18:10'},
       days: [{date: '2026-10-01', code: 2, hi: 17.4, lo: 9.2, rain: 20}, {date: '2026-10-02', code: 0, hi: 17.1, lo: 8.3, rain: 5}, {date: '2026-10-03', code: 61, hi: 13.4, lo: 9.1, rain: 80},
         {date: '2026-10-04', code: 3, hi: 12.2, lo: 7.4, rain: 30}, {date: '2026-10-05', code: 1, hi: 15.3, lo: 6.2, rain: 10}, {date: '2026-10-06', code: 2, hi: 16.0, lo: 8.0, rain: 15},
         {date: '2026-10-07', code: 2, hi: 14.0, lo: 7.0, rain: 15}, {date: '2026-10-08', code: 61, hi: 13.0, lo: 9.0, rain: 70}]};
   })();
   setInterval(renderWeather, 30000);
+  setInterval(function () { if (typeof renderFootball === 'function') renderFootball(); }, 30000);
+
+  // ----- football: the shell hands over RAW answers (ESPN results / fixtures / table JSON, a news RSS); everything is parsed here, defensively -----
+  var FB = null, FBTAB = 'match', FB_STALE_MS = 8 * 3600 * 1000;
+  function fbJ(s) { try { return typeof s === 'string' ? JSON.parse(s) : (s || null); } catch (e) { return null; } }
+  function fbNum(c) {
+    var s = c && c.score; if (s === undefined || s === null) return null;
+    if (typeof s === 'object') s = s.displayValue !== undefined ? s.displayValue : s.value;
+    var n = parseInt(s, 10); return isNaN(n) ? null : n;
+  }
+  function fbSide(c) {
+    var t = (c && c.team) || {}, nm = t.displayName || t.shortDisplayName || t.name || t.location || '';
+    return {id: String(t.id || (c && c.id) || ''), n: nm, s: t.shortDisplayName || t.name || nm, a: (t.abbreviation || nm.slice(0, 3)).toUpperCase().slice(0, 4), sc: fbNum(c)};
+  }
+  function fbMatches(rawList) {
+    var out = {}, k, i, j, ev;
+    for (k = 0; k < rawList.length; k++) {
+      var d = fbJ(rawList[k]), evs = (d && (d.events || (d.schedule && d.schedule.events))) || [];
+      for (i = 0; i < evs.length; i++) {
+        ev = evs[i]; var comp = (ev.competitions || [])[0]; if (!comp) continue;
+        var cs = comp.competitors || []; if (cs.length < 2) continue;
+        var h = cs[0], a = cs[1]; for (j = 0; j < cs.length; j++) { if (cs[j].homeAway === 'home') h = cs[j]; else if (cs[j].homeAway === 'away') a = cs[j]; }
+        var stt = comp.status || ev.status || {}, ty = stt.type || {}, state = ty.state || (ty.completed ? 'post' : 'pre');
+        var m = {id: String(ev.id || comp.id || (ev.date + i)), at: Date.parse(ev.date || comp.date || ''), home: fbSide(h), away: fbSide(a), state: state,
+          clock: stt.displayClock || '', detail: ty.shortDetail || ty.detail || '', comp: (ev.league && (ev.league.name || ev.league.abbreviation)) || (ev.season && ev.season.displayName) || (comp.type && comp.type.text) || (ev.seasonType && ev.seasonType.name) || '',
+          venue: (comp.venue && comp.venue.fullName) || ''};
+        if (state === 'pre') { m.home.sc = null; m.away.sc = null; }
+        if (!isNaN(m.at)) out[m.id] = m;
+      }
+    }
+    var arr = []; for (k in out) arr.push(out[k]); arr.sort(function (x, y) { return x.at - y.at; }); return arr;
+  }
+  function fbTable(raw) {
+    var d = fbJ(raw); if (!d) return [];
+    var ent = null;
+    if (d.children && d.children[0] && d.children[0].standings) ent = d.children[0].standings.entries;
+    else if (d.standings && d.standings.entries) ent = d.standings.entries;
+    if (!ent) return [];
+    var rows = [], i, j;
+    for (i = 0; i < ent.length; i++) {
+      var st = {}, ss = ent[i].stats || []; for (j = 0; j < ss.length; j++) st[ss[j].name] = ss[j].value;
+      var t = ent[i].team || {};
+      rows.push({rank: st.rank !== undefined ? +st.rank : i + 1, id: String(t.id || ''), n: t.displayName || t.name || '', s: t.shortDisplayName || t.name || t.displayName || '', p: +st.gamesPlayed || 0, w: +st.wins || 0,
+        d: +(st.ties !== undefined ? st.ties : st.draws) || 0, l: +st.losses || 0, gd: +(st.pointDifferential !== undefined ? st.pointDifferential : st.goalDifference) || 0, pts: +st.points || 0});
+    }
+    rows.sort(function (x, y) { return x.rank - y.rank; }); return rows;
+  }
+  function fbNews(raw) {
+    var out = [];
+    if (!raw) return out;
+    try {
+      var doc = new DOMParser().parseFromString(raw, 'text/xml'), items = doc.getElementsByTagName('item');
+      for (var i = 0; i < items.length && out.length < 8; i++) {
+        var g = function (n) { var e = items[i].getElementsByTagName(n)[0]; return e ? e.textContent : ''; };
+        var title = g('title'), src = g('source');
+        if (src && title.slice(-(src.length + 3)) === ' - ' + src) title = title.slice(0, -(src.length + 3));
+        else { var q = title.lastIndexOf(' - '); if (q > 10 && !src) { src = title.slice(q + 3); title = title.slice(0, q); } }
+        out.push({t: title.trim(), s: src.trim(), at: Date.parse(g('pubDate'))});
+      }
+    } catch (e) {}
+    return out;
+  }
+  function fbParse(o) {
+    if (!o) return null;
+    var cfg = o.cfg || {}, m = fbMatches([o.sched, o.fixt]);
+    return {at: o.at || Date.now(), team: String(cfg.team || '357'), name: cfg.name || 'Leeds United', matches: m, table: fbTable(o.table), news: fbNews(o.news)};
+  }
+  function fbMine(m) { return m.home.id === FB.team ? 'home' : m.away.id === FB.team ? 'away' : ''; }
+  function fbLocal(ms) {   // wall-clock time of an instant in the configured zone, as a plain local Date
+    if (tzFmt) { var o = {}, ps = tzFmt.formatToParts(new Date(ms)); for (var i = 0; i < ps.length; i++) o[ps[i].type] = +ps[i].value; return new Date(o.year, o.month - 1, o.day, o.hour % 24, o.minute, 0); }
+    return new Date(ms);
+  }
+  function fbDay(ms) { var d = fbLocal(ms); return DAYS[d.getDay()].slice(0, 3) + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3); }
+  function fbTime(ms) { var d = fbLocal(ms); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function fbIn(ms) {
+    var m = Math.round((ms - Date.now()) / 60000);
+    if (m < 0) return ''; if (m < 90) return 'in ' + Math.max(1, m) + ' min'; if (m < 36 * 60) return 'in ' + Math.round(m / 60) + ' h';
+    var days = Math.round(m / 1440); return 'in ' + days + ' days';
+  }
+  function fbWL(m) {
+    var side = fbMine(m), us = side === 'home' ? m.home.sc : m.away.sc, them = side === 'home' ? m.away.sc : m.home.sc;
+    if (!side || us === null || them === null) return '';
+    return us > them ? 'W' : us < them ? 'L' : 'D';
+  }
+  function fbLive() { if (!FB) return null; for (var i = 0; i < FB.matches.length; i++) if (FB.matches[i].state === 'in') return FB.matches[i]; return null; }
+  function fbUpcoming() { var r = []; if (!FB) return r; for (var i = 0; i < FB.matches.length; i++) if (FB.matches[i].state === 'pre' && FB.matches[i].at > Date.now() - 3 * 3600 * 1000) r.push(FB.matches[i]); return r; }
+  function fbResults() { var r = []; if (!FB) return r; for (var i = FB.matches.length - 1; i >= 0; i--) if (FB.matches[i].state === 'post') r.push(FB.matches[i]); return r; }
+  function fbHero(m, kind) {
+    var live = kind === 'live', post = kind === 'post', us = fbMine(m);
+    var st = live ? '<span>LIVE · ' + esc(m.clock || m.detail || '') + '</span>' : post ? esc((m.detail && m.detail !== 'FT' ? m.detail : 'Full time') + ' · ' + fbDay(m.at)) : 'Next match · ' + esc(fbDay(m.at));
+    var mid = (live || post) ? '<div class="sc">' + (m.home.sc === null ? '-' : m.home.sc) + ' - ' + (m.away.sc === null ? '-' : m.away.sc) + '</div>'
+      : '<div class="ko">' + fbTime(m.at) + '</div><div class="when">' + esc(fbIn(m.at)) + '</div>';
+    function side(t) { return '<div class="side"><span class="ab">' + esc(t.a) + '</span><div class="nm">' + esc(t.s || t.n) + '</div></div>'; }
+    return '<div id="fbhero" class="' + (live ? 'live' : '') + '"><div class="st">' + st + (m.comp && !live ? ' · ' + esc(m.comp) : '') + '</div><div class="tm">' + side(m.home) + '<div class="mid">' + mid + '</div>' + side(m.away) + '</div>'
+      + (m.venue && !live ? '<div class="ft">' + esc(m.venue) + (us === 'home' ? ' (home)' : us === 'away' ? ' (away)' : '') + '</div>' : (live && m.comp ? '<div class="ft">' + esc(m.comp) + '</div>' : '')) + '</div>';
+  }
+  function fbOpp(m) { var us = fbMine(m); if (us === 'home') return esc(m.away.s || m.away.n) + ' <span>(H)</span>'; if (us === 'away') return esc(m.home.s || m.home.n) + ' <span>(A)</span>'; return esc((m.home.s || m.home.n) + ' v ' + (m.away.s || m.away.n)); }
+  function renderFootball() {
+    var body = $('fbbody'), tabs = document.querySelectorAll('.fbt'), i;
+    for (i = 0; i < tabs.length; i++) tabs[i].className = 'fbt' + (tabs[i].getAttribute('data-tab') === FBTAB ? ' on' : '');
+    if (!FB || (!FB.matches.length && !FB.table.length && !FB.news.length)) { body.innerHTML = '<div id="fbnone">' + (FB ? 'No football data yet' : 'Waiting for football data') + '</div>'; renderFbChip(); return; }
+    var h = '';
+    if (FBTAB === 'match') {
+      var lv = fbLive(), up = fbUpcoming(), rs = fbResults();
+      if (lv) h += fbHero(lv, 'live'); else if (up.length) h += fbHero(up[0], 'pre'); else if (rs.length) h += fbHero(rs[0], 'post');
+      var rest = lv ? up.slice(0, 2) : up.slice(1, 3);
+      if (rest.length) { h += '<div class="fbcard" style="margin-top:12px">'; for (i = 0; i < rest.length; i++) h += '<div class="fbrow"><div class="d">' + fbDay(rest[i].at) + '</div><div class="o">' + fbOpp(rest[i]) + '</div><div class="r">' + fbTime(rest[i].at) + '</div></div>'; h += '</div>'; }
+      if (!lv && rs.length && up.length) { h += '<div class="fbcard" style="margin-top:12px"><div class="fbrow"><div class="d">' + fbDay(rs[0].at) + '</div><div class="o">' + fbOpp(rs[0]) + '</div><div class="r">' + (rs[0].home.sc !== null ? rs[0].home.sc + '-' + rs[0].away.sc : '') + '</div>' + (fbWL(rs[0]) ? '<div class="w ' + fbWL(rs[0]) + '">' + fbWL(rs[0]) + '</div>' : '') + '</div></div>'; }
+    } else if (FBTAB === 'results') {
+      var r6 = fbResults().slice(0, 6);
+      if (!r6.length) h = '<div id="fbnone">No results yet</div>';
+      else { h = '<div class="fbcard">'; for (i = 0; i < r6.length; i++) { var m = r6[i], wl = fbWL(m); h += '<div class="fbrow"><div class="d">' + fbDay(m.at) + '</div><div class="o">' + fbOpp(m) + '</div><div class="r">' + (m.home.sc === null ? '' : m.home.sc + '-' + m.away.sc) + '</div>' + (wl ? '<div class="w ' + wl + '">' + wl + '</div>' : '') + '</div>'; } h += '</div>'; }
+    } else if (FBTAB === 'table') {
+      var t = FB.table, me = -1; for (i = 0; i < t.length; i++) if (t[i].id === FB.team) me = i;
+      if (!t.length) h = '<div id="fbnone">No table yet</div>';
+      else {
+        var from = Math.max(0, Math.min(t.length - 7, (me < 0 ? 0 : me - 3))), rows = t.slice(from, from + 7);
+        h = '<div class="fbcard"><div class="fbrow tb hd"><div class="p">#</div><div class="n">Team</div><div class="c">P</div><div class="c">GD</div><div class="c pt">Pts</div></div>';
+        for (i = 0; i < rows.length; i++) { var r = rows[i]; h += '<div class="fbrow tb' + (r.id === FB.team ? ' me' : '') + '" style="height:44px"><div class="p">' + r.rank + '</div><div class="n">' + esc(r.s || r.n) + '</div><div class="c">' + r.p + '</div><div class="c">' + (r.gd > 0 ? '+' : '') + r.gd + '</div><div class="c pt">' + r.pts + '</div></div>'; }
+        h += '</div>';
+      }
+    } else {
+      var nw = FB.news.slice(0, 4);
+      if (!nw.length) h = '<div id="fbnone">No news yet</div>';
+      else { h = '<div class="fbcard">'; for (i = 0; i < nw.length; i++) h += '<div class="fbnews"><div class="h">' + esc(nw[i].t) + '</div><div class="m">' + esc(nw[i].s) + (isNaN(nw[i].at) ? '' : ' · ' + ago(Date.now() - nw[i].at)) + '</div></div>'; h += '</div>'; }
+    }
+    body.innerHTML = h; renderFbChip();
+  }
+  function renderFbChip() {      // a live score on the clock page (the focus timer's chip has the spot when it is showing)
+    var lv = fbLive(), el = $('fbchip');
+    if (!lv || !FB || Date.now() - FB.at > FB_STALE_MS || $('fchip').className === 'on') { el.className = ''; return; }
+    el.innerHTML = '<span><i></i>' + esc(lv.home.a) + ' ' + (lv.home.sc === null ? 0 : lv.home.sc) + '-' + (lv.away.sc === null ? 0 : lv.away.sc) + ' ' + esc(lv.away.a) + ' · ' + esc(lv.clock || '') + '</span>';
+    el.className = 'on';
+  }
+  document.querySelector('#fbtabs').addEventListener('click', function (e) {
+    var el = e.target; while (el && el !== this && !(el.getAttribute && el.getAttribute('data-tab'))) el = el.parentNode;
+    if (!el || el === this) return; FBTAB = el.getAttribute('data-tab'); renderFootball();
+  });
+  window.__football = function (o) { FB = fbParse(o); renderFootball(); };
+  (function () {      // initial data: the shell's cached answers, or a made-up sample in a browser preview (?fbnone=1 for the empty state, ?fblive=1 for a live match)
+    var q = Q.get('fbtab'); if (q === 'results' || q === 'table' || q === 'news') FBTAB = q;
+    if (NATIVE) { try { var j = Android.football(); if (j) FB = fbParse(JSON.parse(j)); } catch (e) {} return; }
+    if (Q.get('fbnone') === '1') return;
+    var T0 = (function () { var b = new Date(); b.setHours(15, 0, 0, 0); return b.getTime(); })(), D = 86400000, live = Q.get('fblive') === '1';
+    function side(id, n, s, a, sc) { return {id: id, n: n, s: s, a: a, sc: sc}; }
+    var LU = ['357', 'Leeds United', 'Leeds', 'LEE'], mk = function (id, at, h, a, st, hs, as, extra) { var x = {id: id, at: at, home: side(h[0], h[1], h[2], h[3], hs), away: side(a[0], a[1], a[2], a[3], as), state: st, clock: '', detail: st === 'post' ? 'FT' : '', comp: 'Premier League', venue: ''}; for (var k in extra) x[k] = extra[k]; return x; };
+    var ARS = ['359', 'Arsenal', 'Arsenal', 'ARS'], BUR = ['379', 'Burnley', 'Burnley', 'BUR'], BHA = ['331', 'Brighton & Hove Albion', 'Brighton', 'BHA'], TOT = ['367', 'Tottenham Hotspur', 'Spurs', 'TOT'], EVE = ['368', 'Everton', 'Everton', 'EVE'], NEW = ['361', 'Newcastle United', 'Newcastle', 'NEW'], WHU = ['371', 'West Ham United', 'West Ham', 'WHU'], FUL = ['370', 'Fulham', 'Fulham', 'FUL'];
+    var ms = [mk('r1', T0 - 36 * D, LU, TOT, 'post', 2, 1, {venue: 'Elland Road'}), mk('r2', T0 - 29 * D, NEW, LU, 'post', 1, 1, {venue: "St James' Park"}), mk('r3', T0 - 22 * D, LU, EVE, 'post', 0, 2, {venue: 'Elland Road'}),
+      mk('r4', T0 - 15 * D, WHU, LU, 'post', 0, 3, {venue: 'London Stadium'}), mk('r5', T0 - 8 * D, LU, FUL, 'post', 1, 0, {venue: 'Elland Road'}), mk('r6', T0 - 2 * D - 3600000, BHA, LU, 'post', 2, 2, {venue: 'Amex Stadium', comp: 'EFL Cup'}),
+      mk('f1', T0 + 3 * D + 5400000, LU, ARS, 'pre', null, null, {venue: 'Elland Road'}), mk('f2', T0 + 10 * D, BUR, LU, 'pre', null, null, {venue: 'Turf Moor'}), mk('f3', T0 + 17 * D, LU, BHA, 'pre', null, null, {venue: 'Elland Road'})];
+    if (live) { ms[6] = mk('f1', T0 - 4000000, LU, ARS, 'in', 1, 0, {clock: "63'", detail: "63'", venue: 'Elland Road'}); }
+    var names = [['359', 'Arsenal'], ['364', 'Liverpool'], ['382', 'Manchester City'], ['361', 'Newcastle United'], ['349', 'AFC Bournemouth'], ['357', 'Leeds United'], ['331', 'Brighton'], ['360', 'Manchester United'], ['367', 'Tottenham'], ['363', 'Chelsea'], ['371', 'West Ham'], ['368', 'Everton']], tb = [];
+    for (var i = 0; i < names.length; i++) tb.push({rank: i + 1, id: names[i][0], n: names[i][1], s: names[i][1], p: 8, w: 6 - (i >> 1), d: 1 + (i % 3), l: (i >> 1), gd: 12 - 2 * i, pts: 22 - 2 * i});
+    var nws = [['Elland Road hero rates side after hard-fought point at the Amex', 'Yorkshire Evening Post', 3 * 3600000], ['Farke gives team news ahead of Arsenal visit with two doubts', 'BBC Sport', 7 * 3600000],
+      ['Leeds youngster signs new long-term contract at the club', 'Leeds United', 26 * 3600000], ['Opposition view: what Arsenal make of travelling to Elland Road', 'The Guardian', 30 * 3600000]];
+    FB = {at: Date.now(), team: '357', name: 'Leeds United', matches: ms, table: tb, news: nws.map(function (x) { return {t: x[0], s: x[1], at: T0 - x[2]}; })};
+  })();
 
   // ----- native bridge: the shell pushes Spotify state in here -----
   var lastActive = Date.now(), wasPlaying = false;
@@ -2020,10 +2366,10 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
       cpTile('wake', 'Wake word', CP.wake ? 'on' : 'off', CP_ICON.mic, CP.wake ? 'on' : '') +
       cpTile('theme', look === 'night' ? 'Night' : 'Day', THEME_FORCE ? 'tap: auto' : 'auto', look === 'night' ? CP_ICON.moon : CP_ICON.sun, THEME_FORCE ? 'on' : '') +
       cpTile('tint', 'Night tint', TINT === 'amber' ? 'amber' : 'white', CP_ICON.drop, TINT === 'amber' ? 'on' : '') +
-      cpTile('mic', muted ? 'Mic muted' : 'Mac mic', micOk ? dkCap(t) : 'no Mac docked', CP_ICON.laptop, (muted ? 'on' : '') + (micOk ? '' : ' off')) +
+      cpTile('mic', muted ? 'Mic muted' : 'Mac mic', micOk ? dkCap(t) : 'no Mac', CP_ICON.laptop, (muted ? 'on' : '') + (micOk ? '' : ' off')) +
       cpTile('style', 'Style', styleName(STYLE), CP_ICON.style, '') +
       cpTile('log', 'Log', 'open', CP_ICON.log, '') +
-      cpTile('upd', 'Updates', 'check now', CP_ICON.down, '');
+      cpTile('upd', 'Updates', 'check', CP_ICON.down, '');
   }
   $('cptiles').addEventListener('click', function (e) {
     var el = e.target; while (el && el !== this && !(el.getAttribute && el.getAttribute('data-t'))) el = el.parentNode;
@@ -2062,7 +2408,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     }
     $('stlist').innerHTML = h;
     $('stfx').className = FX ? 'on' : '';
-    $('stfx').innerHTML = '<div>Reduce effects<small>flat tinted glass without blur; try it if the display feels slow</small></div><b>' + (FX ? 'On' : 'Off') + '</b>';
+    $('stfx').innerHTML = '<div>Reduce effects<small>flat glass, no blur, no animation</small></div><b>' + (FX ? 'On' : 'Off') + '</b>';
   }
   function openStyleSheet() { CP.last = Date.now(); closeCP(); renderStyleSheet(); $('stsheet').className = 'open'; }
   function saveStyle() { if (NATIVE && Android.setStyle) { try { Android.setStyle(STYLE, FX); } catch (x) {} } }
@@ -2076,15 +2422,24 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   $('stfx').addEventListener('click', function () { FX = FX ? '' : 'lite'; setStyleAttrs(); saveStyle(); renderStyleSheet(); });
   $('stsheet').addEventListener('click', function (e) { if (e.target === this) this.className = ''; });
   // once a second: end overrides at the next sunrise/sunset or after an hour without any touch; keep an open panel fresh; close it when idle
+  // burn-in guard: every two minutes the whole page moves by a pixel or two along a small loop (the panel keeps one picture for hours)
+  var BURN = [[0, 0], [1, 1], [2, 0], [1, -1], [0, -2], [-1, -1], [-2, 0], [-1, 1]], burnAt = -1;
+  function burnTick() {
+    if (window.__noBurn) return;           // (tests)
+    var i = Math.floor(Date.now() / 120000) % BURN.length;
+    if (i === burnAt) return; burnAt = i;
+    var de = document.documentElement.style; de.setProperty('--bx', BURN[i][0] + 'px'); de.setProperty('--by', BURN[i][1] + 'px');
+  }
   function cpTick() {
     var t = Date.now();
+    burnTick(); fxUpdate(); renderFbChip();
     if (BR.ovr !== null && (t - touchAt > OVR_IDLE_MS || isNight(now()) !== BR.phase)) { BR.ovr = null; nativeBr(-1); }
     if (THEME_FORCE && (t - touchAt > OVR_IDLE_MS || isNight(now()) !== THEME_PHASE)) { THEME_FORCE = ''; renderClock(false); }
     if (CP.open) { if (t - CP.last > CP_IDLE_MS) closeCP(); else { cpPollWifi(); cpRender(); } }
   }
   if (Q.get('chooser') === '1') setTimeout(openStyleSheet, 300);                // desktop preview / screenshots
   if (Q.get('panel') === '1') setTimeout(openCP, 300);                          // desktop preview / screenshots
-  buildDots(); renderNow(); renderClock(false); renderWeather(); renderFocus(); renderDeck(); showPage(page, false);
+  buildDots(); renderNow(); renderClock(false); renderWeather(); renderFocus(); renderDeck(); renderFootball(); showPage(page, false);
   if (Q.get('sheet') === '1') { renderSheet(); $('sheet').className = 'open'; }
   if (Q.get('sheet') === 'queue') { renderQueue(); $('qsheet').className = 'open'; }
   if (!Q.get('frozen')) {

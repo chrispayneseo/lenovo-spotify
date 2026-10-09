@@ -10,7 +10,7 @@ chrome = (glob.glob("/opt/pw-browsers/chromium-*/chrome-linux*/chrome") or [None
 MM = 4 * 25.4 * 800 / math.hypot(800, 480) / 800           # millimetres per CSS pixel on a 4" 800x480 panel
 PAGES = [("clock-flip", "page=clock&frozen=1&focus=run&fleft=848&ftotal=20&rain=soon"), ("now-playing", "page=now&frozen=1&t=235&art=2"), ("lyrics", "page=lyrics&frozen=1&t=72&art=1"),
          ("focus", "page=focus&frozen=1"), ("weather", "page=weather&frozen=1"), ("deck", "page=deck&frozen=1&dock=personal"), ("panel", "page=clock&frozen=1&panel=1"),
-         ("devices-sheet", "page=now&frozen=1&t=71&art=2&sheet=1"), ("queue-sheet", "page=now&frozen=1&t=71&art=2&sheet=queue")]
+         ("football", "page=football&frozen=1"), ("devices-sheet", "page=now&frozen=1&t=71&art=2&sheet=1"), ("queue-sheet", "page=now&frozen=1&t=71&art=2&sheet=queue")]
 JS = r"""() => {
   function vis(e) { var r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05 && r.right > 0 && r.left < 800 && r.bottom > 0 && r.top < 480; }
   var texts = [], taps = [];
@@ -22,6 +22,9 @@ JS = r"""() => {
     if (own.length > 1 && !e.closest('#logview')) { var par = e; var vo = 1; while (par && par !== document.body) { vo *= +getComputedStyle(par).opacity; par = par.parentElement; }
       texts.push({t: own.slice(0, 28), px: parseFloat(s.fontSize), w: +s.fontWeight, id: e.id || e.className || e.tagName, op: +vo.toFixed(2)}); }
     var sel = e.matches('button,.dev,.qr,.fp,.dkb,.cpt,.cpa,.fb,.btn,#vslider,.cps,#prog,#micbtn,#devbtn,#qbtn,#dots');
+    var ex = {t: 0, b: 0, l: 0, r: 0}, ps = getComputedStyle(e, '::before');      // an invisible ::before that grows the touchable area
+    if (ps.content !== 'none' && ps.position === 'absolute') { ex.t = -Math.min(0, parseFloat(ps.top) || 0); ex.b = -Math.min(0, parseFloat(ps.bottom) || 0); ex.l = -Math.min(0, parseFloat(ps.left) || 0); ex.r = -Math.min(0, parseFloat(ps.right) || 0); }
+    r = {width: r.width + ex.l + ex.r, height: r.height + ex.t + ex.b};
     if (sel && !e.closest('#logview') && !/^log/.test(e.id)) taps.push({id: e.id || e.className || e.tagName, w: Math.round(r.width), h: Math.round(r.height), label: (e.textContent || '').trim().slice(0, 18)});
   });
   return {texts: texts, taps: taps};
