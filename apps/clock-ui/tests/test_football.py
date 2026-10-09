@@ -87,7 +87,7 @@ with sync_playwright() as p:
         check("football data" in body(pg) or "No " in body(pg), "bad data (%s): the page says there is nothing, no crash" % name); pg.close()
     # position among the pages
     pg = load("page=clock&theme=day&frozen=1&fbnone=1"); pg.evaluate("window.__state({idle: true})"); pg.wait_for_timeout(1300)
-    check(pg.evaluate("document.querySelectorAll('#dots i').length") == 4, "four dots with nothing playing and no Mac: clock, focus, weather, football")
+    check(pg.evaluate("document.querySelectorAll('#dots i').length") == 5, "five dots with nothing playing and no Mac: clock, agenda, focus, weather, football")
     pg.close()
     check(not errs, "no page errors %s" % errs)
 print("RESULT: " + ("all checks passed" if not fails else "%d FAILED" % len(fails)))

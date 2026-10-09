@@ -14,7 +14,7 @@ button{outline:none;-webkit-appearance:none;appearance:none}
 *{touch-action:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg);color:var(--fg);
   font-family:Roboto,"Helvetica Neue",Arial,sans-serif;transition:background-color .6s,color .6s}
-#track{position:absolute;top:var(--by,0px);left:var(--bx,0px);width:5600px;height:480px;display:flex;will-change:transform;
+#track{position:absolute;top:var(--by,0px);left:var(--bx,0px);width:6400px;height:480px;display:flex;will-change:transform;
   transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .page{width:800px;height:480px;position:relative;flex:none;overflow:hidden;color:var(--fg)}
 #status{display:none;position:absolute;left:10px;right:10px;bottom:5px;font-size:10px;line-height:12px;color:rgba(128,128,128,.9);z-index:6;max-height:38px;overflow:hidden}
@@ -302,6 +302,48 @@ html[data-theme=day] .dkb svg.logo{color:var(--bc)}                  /* brand co
 .dkb.busy{animation:dkpulse .9s ease-in-out infinite}
 @keyframes dkpulse{0%,100%{opacity:1}50%{opacity:.45}}
 
+/* ----- agenda page (p7) ----- */
+#agtabs{position:absolute;left:30px;top:14px;width:520px;height:60px;display:flex}
+.agt{flex:1;margin-right:12px;height:60px;border-radius:30px;border:2px solid var(--fg);background:none;color:var(--fg);font:600 19px Roboto,"Helvetica Neue",Arial,sans-serif;padding:0}
+.agt:last-child{margin-right:0}
+.agt.on{background:var(--fg);color:var(--bg)}
+#agleg{position:absolute;left:566px;top:12px;width:204px;font-size:16px;line-height:23px;color:var(--muted);text-align:right}
+#agleg i,.agrow i,.agchips i{display:inline-block;width:12px;height:12px;margin:0 8px 0 0;vertical-align:middle;flex:none}
+#agleg i{margin:0 0 0 0;margin-right:8px}
+i.cd0{border-radius:50%;background:var(--c,#3b82f6)}
+i.cd1{border-radius:50%;box-shadow:inset 0 0 0 3px var(--c,#f59e0b)}
+i.cd2{border-radius:2px;background:var(--c,#22a06b)}
+i.cd3{border-radius:2px;box-shadow:inset 0 0 0 3px var(--c,#a855f7)}
+html[data-theme=night][data-tint=amber] i.cd0,html[data-theme=night][data-tint=amber] i.cd2{background:var(--fg)}
+html[data-theme=night][data-tint=amber] i.cd1,html[data-theme=night][data-tint=amber] i.cd3{box-shadow:inset 0 0 0 3px var(--fg)}
+#agbody{position:absolute;left:30px;top:90px;width:740px;height:356px;overflow:hidden}
+.agchips{height:34px;margin-bottom:8px;white-space:nowrap;overflow:hidden}
+.agchips span{display:inline-block;height:34px;line-height:34px;padding:0 14px;margin-right:8px;border-radius:17px;background:var(--tile);font-size:17px;max-width:360px;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
+#aghero{position:relative;height:150px;border-radius:22px;background:var(--tile);padding:14px 24px 0 28px;margin-bottom:12px;display:flex;overflow:hidden}
+#aghero:before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--c)}
+#aghero .main{flex:1;min-width:0}
+#aghero .lab{font-size:16px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);height:22px;white-space:nowrap}
+#aghero.now .lab{color:var(--fg);font-weight:700}
+#aghero .ti{font-size:28px;font-weight:700;line-height:33px;margin-top:6px;height:66px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#aghero .wh{font-size:18px;color:var(--muted);height:24px;line-height:24px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aghero .cd{width:170px;flex:none;text-align:right;padding-top:8px}
+#aghero .big{font-family:"Roboto Condensed",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:700;font-size:64px;line-height:68px;font-variant-numeric:tabular-nums}
+#aghero .un{font-size:18px;color:var(--muted)}
+#aghero .pr{position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--line)}
+#aghero .pr div{height:100%;background:var(--c)}
+.agcard{border-radius:22px;background:var(--tile);overflow:hidden}
+.agrow{display:flex;align-items:center;height:48px;padding:0 20px;border-bottom:1px solid var(--line);font-size:19px;white-space:nowrap}
+.agrow:last-child{border-bottom:0}
+.agrow .t{width:76px;font-weight:600;font-variant-numeric:tabular-nums;flex:none}
+.agrow .o{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.agrow .r{margin-left:12px;color:var(--muted);font-size:17px;flex:none}
+.agrow.free .o,.agrow.free .t{opacity:.55}
+.agrow.more{color:var(--muted)}
+.agrow.wkd .t{width:96px}
+.agrow.wkd .n{width:100px;color:var(--muted);font-size:18px;flex:none}
+.agrow.wkd.today{background:var(--tile2);font-weight:700}
+#agnone{padding-top:110px;text-align:center;font-size:26px;color:var(--muted)}
+#agnone2{margin-top:10px;text-align:center;font-size:18px;color:var(--muted)}
 /* ----- football page (p6) and the live chip on the clock page ----- */
 #fbtabs{position:absolute;left:30px;top:14px;width:740px;height:60px;display:flex}
 .fbt{flex:1;margin-right:12px;height:60px;border-radius:30px;border:2px solid var(--fg);background:none;color:var(--fg);font:600 19px Roboto,"Helvetica Neue",Arial,sans-serif;padding:0}
@@ -497,11 +539,13 @@ html[data-style=aurora],html[data-style=aurora] body{font-family:var(--font);bac
 html[data-style=aurora] .page{color:var(--ink)}
 html[data-style=aurora] button{font-family:var(--font)}
 html[data-style=aurora] *{letter-spacing:0}
-html[data-style=aurora] .fp,html[data-style=aurora] .dkb,html[data-style=aurora] .cpt,html[data-style=aurora] #devbtn,html[data-style=aurora] #qbtn,html[data-style=aurora] .btn,html[data-style=aurora] #fchip span,html[data-style=aurora] #fbchip span,html[data-style=aurora] #wtoast,html[data-style=aurora] .fb,html[data-style=aurora] #dkpick button,html[data-style=aurora] #micbtn,html[data-style=aurora] #wweek,html[data-style=aurora] #whours,html[data-style=aurora] .cpa,html[data-style=aurora] .fbt,html[data-style=aurora] #fbhero,html[data-style=aurora] .fbcard{background:var(--glass);border:1px solid var(--glass-brd);color:var(--ink);
+html[data-style=aurora] .fp,html[data-style=aurora] .dkb,html[data-style=aurora] .cpt,html[data-style=aurora] #devbtn,html[data-style=aurora] #qbtn,html[data-style=aurora] .btn,html[data-style=aurora] #fchip span,html[data-style=aurora] #fbchip span,html[data-style=aurora] #wtoast,html[data-style=aurora] .fb,html[data-style=aurora] #dkpick button,html[data-style=aurora] #micbtn,html[data-style=aurora] #wweek,html[data-style=aurora] #whours,html[data-style=aurora] .cpa,html[data-style=aurora] .fbt,html[data-style=aurora] #fbhero,html[data-style=aurora] .fbcard,html[data-style=aurora] .agt,html[data-style=aurora] #aghero,html[data-style=aurora] .agcard{background:var(--glass);border:1px solid var(--glass-brd);color:var(--ink);
   box-shadow:inset 0 1px 0 var(--glass-hi),var(--shadow);
   -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));backdrop-filter:blur(var(--blur)) saturate(var(--sat))}
-html[data-style=aurora] .fp,html[data-style=aurora] .dkb,html[data-style=aurora] #fbhero,html[data-style=aurora] .fbcard{border-radius:var(--r)}
-html[data-style=aurora] .fbt{border-radius:30px}
+html[data-style=aurora] .fp,html[data-style=aurora] .dkb,html[data-style=aurora] #fbhero,html[data-style=aurora] .fbcard,html[data-style=aurora] #aghero,html[data-style=aurora] .agcard{border-radius:var(--r)}
+html[data-style=aurora] .fbt,html[data-style=aurora] .agt{border-radius:30px}
+html[data-style=aurora] .agrow{border-bottom-color:var(--glass-brd)}
+html[data-style=aurora] .agrow.wkd.today{background:var(--glass-strong)}
 html[data-style=aurora] .fbrow,html[data-style=aurora] .fbnews{border-bottom-color:var(--glass-brd)}
 html[data-style=aurora] .fbrow.me{background:var(--glass-strong)}
 html[data-style=aurora] .bd b{background:var(--glass-strong)}
@@ -509,7 +553,7 @@ html[data-style=aurora] #fbhero.live .st{color:var(--accent)}
 html[data-style=aurora] #fbchip span{border-radius:22px;height:42px}
 html[data-style=aurora] .cpt{border-radius:20px}
 html[data-style=aurora] .fp:active,html[data-style=aurora] .dkb:active,html[data-style=aurora] .cpt:active,html[data-style=aurora] .btn:active,html[data-style=aurora] .fb:active{background:var(--glass-strong)}
-html[data-style=aurora] .fp.last,html[data-style=aurora] .dkb.on,html[data-style=aurora] .cpt.on,html[data-style=aurora] .fb.on,html[data-style=aurora] .btn.big,html[data-style=aurora] .cpa.on,html[data-style=aurora] #dkpick button.on,html[data-style=aurora] .fbt.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border-color:transparent;
+html[data-style=aurora] .fp.last,html[data-style=aurora] .dkb.on,html[data-style=aurora] .cpt.on,html[data-style=aurora] .fb.on,html[data-style=aurora] .btn.big,html[data-style=aurora] .cpa.on,html[data-style=aurora] #dkpick button.on,html[data-style=aurora] .fbt.on,html[data-style=aurora] .agt.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border-color:transparent;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 28px rgba(0,0,0,.28)}
 html[data-style=aurora] .fp.last span{color:var(--on-accent);opacity:.8}
 html[data-style=aurora] .dkb.off,html[data-style=aurora] .cpt.off{opacity:.34}
@@ -634,11 +678,13 @@ html[data-style=prism],html[data-style=prism] body{font-family:var(--font);backg
 html[data-style=prism] .page{color:var(--ink)}
 html[data-style=prism] button{font-family:var(--font)}
 html[data-style=prism] *{letter-spacing:0}
-html[data-style=prism] .fp,html[data-style=prism] .dkb,html[data-style=prism] .cpt,html[data-style=prism] #devbtn,html[data-style=prism] #qbtn,html[data-style=prism] .btn,html[data-style=prism] #fchip span,html[data-style=prism] #fbchip span,html[data-style=prism] #wtoast,html[data-style=prism] .fb,html[data-style=prism] #dkpick button,html[data-style=prism] #micbtn,html[data-style=prism] #wweek,html[data-style=prism] #whours,html[data-style=prism] .cpa,html[data-style=prism] .fbt,html[data-style=prism] #fbhero,html[data-style=prism] .fbcard{background:var(--glass);border:1px solid var(--glass-brd);color:var(--ink);
+html[data-style=prism] .fp,html[data-style=prism] .dkb,html[data-style=prism] .cpt,html[data-style=prism] #devbtn,html[data-style=prism] #qbtn,html[data-style=prism] .btn,html[data-style=prism] #fchip span,html[data-style=prism] #fbchip span,html[data-style=prism] #wtoast,html[data-style=prism] .fb,html[data-style=prism] #dkpick button,html[data-style=prism] #micbtn,html[data-style=prism] #wweek,html[data-style=prism] #whours,html[data-style=prism] .cpa,html[data-style=prism] .fbt,html[data-style=prism] #fbhero,html[data-style=prism] .fbcard,html[data-style=prism] .agt,html[data-style=prism] #aghero,html[data-style=prism] .agcard{background:var(--glass);border:1px solid var(--glass-brd);color:var(--ink);
   box-shadow:inset 0 1px 0 var(--glass-hi),var(--shadow);
   -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));backdrop-filter:blur(var(--blur)) saturate(var(--sat))}
-html[data-style=prism] .fp,html[data-style=prism] .dkb,html[data-style=prism] #fbhero,html[data-style=prism] .fbcard{border-radius:var(--r)}
-html[data-style=prism] .fbt{border-radius:30px}
+html[data-style=prism] .fp,html[data-style=prism] .dkb,html[data-style=prism] #fbhero,html[data-style=prism] .fbcard,html[data-style=prism] #aghero,html[data-style=prism] .agcard{border-radius:var(--r)}
+html[data-style=prism] .fbt,html[data-style=prism] .agt{border-radius:30px}
+html[data-style=prism] .agrow{border-bottom-color:var(--glass-brd)}
+html[data-style=prism] .agrow.wkd.today{background:var(--glass-strong)}
 html[data-style=prism] .fbrow,html[data-style=prism] .fbnews{border-bottom-color:var(--glass-brd)}
 html[data-style=prism] .fbrow.me{background:var(--glass-strong)}
 html[data-style=prism] .bd b{background:var(--glass-strong)}
@@ -646,7 +692,7 @@ html[data-style=prism] #fbhero.live .st{color:var(--accent)}
 html[data-style=prism] #fbchip span{border-radius:22px;height:42px}
 html[data-style=prism] .cpt{border-radius:20px}
 html[data-style=prism] .fp:active,html[data-style=prism] .dkb:active,html[data-style=prism] .cpt:active,html[data-style=prism] .btn:active,html[data-style=prism] .fb:active{background:var(--glass-strong)}
-html[data-style=prism] .fp.last,html[data-style=prism] .dkb.on,html[data-style=prism] .cpt.on,html[data-style=prism] .fb.on,html[data-style=prism] .btn.big,html[data-style=prism] .cpa.on,html[data-style=prism] #dkpick button.on,html[data-style=prism] .fbt.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border-color:transparent;
+html[data-style=prism] .fp.last,html[data-style=prism] .dkb.on,html[data-style=prism] .cpt.on,html[data-style=prism] .fb.on,html[data-style=prism] .btn.big,html[data-style=prism] .cpa.on,html[data-style=prism] #dkpick button.on,html[data-style=prism] .fbt.on,html[data-style=prism] .agt.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border-color:transparent;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 28px rgba(0,0,0,.28)}
 html[data-style=prism] .fp.last span{color:var(--on-accent);opacity:.8}
 html[data-style=prism] .dkb.off,html[data-style=prism] .cpt.off{opacity:.34}
@@ -787,11 +833,13 @@ html[data-style=obsidian],html[data-style=obsidian] body{font-family:var(--font)
 html[data-style=obsidian] .page{color:var(--ink)}
 html[data-style=obsidian] button{font-family:var(--font)}
 html[data-style=obsidian] *{letter-spacing:0}
-html[data-style=obsidian] .fp,html[data-style=obsidian] .dkb,html[data-style=obsidian] .cpt,html[data-style=obsidian] #devbtn,html[data-style=obsidian] #qbtn,html[data-style=obsidian] .btn,html[data-style=obsidian] #fchip span,html[data-style=obsidian] #fbchip span,html[data-style=obsidian] #wtoast,html[data-style=obsidian] .fb,html[data-style=obsidian] #dkpick button,html[data-style=obsidian] #micbtn,html[data-style=obsidian] #wweek,html[data-style=obsidian] #whours,html[data-style=obsidian] .cpa,html[data-style=obsidian] .fbt,html[data-style=obsidian] #fbhero,html[data-style=obsidian] .fbcard{background:var(--glass);border:1px solid var(--glass-brd);color:var(--ink);
+html[data-style=obsidian] .fp,html[data-style=obsidian] .dkb,html[data-style=obsidian] .cpt,html[data-style=obsidian] #devbtn,html[data-style=obsidian] #qbtn,html[data-style=obsidian] .btn,html[data-style=obsidian] #fchip span,html[data-style=obsidian] #fbchip span,html[data-style=obsidian] #wtoast,html[data-style=obsidian] .fb,html[data-style=obsidian] #dkpick button,html[data-style=obsidian] #micbtn,html[data-style=obsidian] #wweek,html[data-style=obsidian] #whours,html[data-style=obsidian] .cpa,html[data-style=obsidian] .fbt,html[data-style=obsidian] #fbhero,html[data-style=obsidian] .fbcard,html[data-style=obsidian] .agt,html[data-style=obsidian] #aghero,html[data-style=obsidian] .agcard{background:var(--glass);border:1px solid var(--glass-brd);color:var(--ink);
   box-shadow:inset 0 1px 0 var(--glass-hi),var(--shadow);
   -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));backdrop-filter:blur(var(--blur)) saturate(var(--sat))}
-html[data-style=obsidian] .fp,html[data-style=obsidian] .dkb,html[data-style=obsidian] #fbhero,html[data-style=obsidian] .fbcard{border-radius:var(--r)}
-html[data-style=obsidian] .fbt{border-radius:30px}
+html[data-style=obsidian] .fp,html[data-style=obsidian] .dkb,html[data-style=obsidian] #fbhero,html[data-style=obsidian] .fbcard,html[data-style=obsidian] #aghero,html[data-style=obsidian] .agcard{border-radius:var(--r)}
+html[data-style=obsidian] .fbt,html[data-style=obsidian] .agt{border-radius:30px}
+html[data-style=obsidian] .agrow{border-bottom-color:var(--glass-brd)}
+html[data-style=obsidian] .agrow.wkd.today{background:var(--glass-strong)}
 html[data-style=obsidian] .fbrow,html[data-style=obsidian] .fbnews{border-bottom-color:var(--glass-brd)}
 html[data-style=obsidian] .fbrow.me{background:var(--glass-strong)}
 html[data-style=obsidian] .bd b{background:var(--glass-strong)}
@@ -799,7 +847,7 @@ html[data-style=obsidian] #fbhero.live .st{color:var(--accent)}
 html[data-style=obsidian] #fbchip span{border-radius:22px;height:42px}
 html[data-style=obsidian] .cpt{border-radius:20px}
 html[data-style=obsidian] .fp:active,html[data-style=obsidian] .dkb:active,html[data-style=obsidian] .cpt:active,html[data-style=obsidian] .btn:active,html[data-style=obsidian] .fb:active{background:var(--glass-strong)}
-html[data-style=obsidian] .fp.last,html[data-style=obsidian] .dkb.on,html[data-style=obsidian] .cpt.on,html[data-style=obsidian] .fb.on,html[data-style=obsidian] .btn.big,html[data-style=obsidian] .cpa.on,html[data-style=obsidian] #dkpick button.on,html[data-style=obsidian] .fbt.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border-color:transparent;
+html[data-style=obsidian] .fp.last,html[data-style=obsidian] .dkb.on,html[data-style=obsidian] .cpt.on,html[data-style=obsidian] .fb.on,html[data-style=obsidian] .btn.big,html[data-style=obsidian] .cpa.on,html[data-style=obsidian] #dkpick button.on,html[data-style=obsidian] .fbt.on,html[data-style=obsidian] .agt.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border-color:transparent;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 28px rgba(0,0,0,.28)}
 html[data-style=obsidian] .fp.last span{color:var(--on-accent);opacity:.8}
 html[data-style=obsidian] .dkb.off,html[data-style=obsidian] .cpt.off{opacity:.34}
@@ -970,6 +1018,11 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     <div id="dkgrid"></div>
   </div>
   <!-- page 1: now playing -->
+  <div class="page" id="p7">
+    <div id="agtabs"><button class="agt on" data-ag="today">Today</button><button class="agt" data-ag="tomorrow">Tomorrow</button><button class="agt" data-ag="week">Week</button></div>
+    <div id="agleg"></div>
+    <div id="agbody"></div>
+  </div>
   <div class="page" id="p1" style="display:none">
     <div class="tbg"></div><div class="tbg"></div>
     <div id="art"><img id="artimg" alt="">
@@ -1540,19 +1593,19 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   var page = 0, track = $('track'), dotsEl = $('dots');
   var nowShown = false, lyricsShown = false, lastPlayingAt = Q.get('playing') === '0' ? 0 : Date.now(), LYRICS_GRACE_MS = 60000;
   var want = Q.get('page');
-  if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'focus' || want === '3') page = 3; else if (want === 'weather' || want === '4') page = 4; else if (want === 'football' || want === '6') page = 6; else if (want === 'deck' || want === '5') page = 5;
+  if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'focus' || want === '3') page = 3; else if (want === 'weather' || want === '4') page = 4; else if (want === 'football' || want === '6') page = 6; else if (want === 'agenda' || want === '7') page = 7; else if (want === 'deck' || want === '5') page = 5;
   var homePage = 0;            // where the clock settles: the clock face, or the Stream Deck once you rest on it
   function homeSlot() { return (homePage === 5 && deckShown) ? 5 : 0; }
   var deckShown = false;       // page 5, the Stream Deck: only once a Mac is set up (or in the desktop preview with ?page=deck)
   function pageVisible(p) { return p === 1 ? nowShown : p === 2 ? lyricsShown : p === 5 ? deckShown : true; }
   // swipe order (also the order of the pages in the track): clock, Stream Deck, now playing, lyrics, focus, weather
-  var ORDER = [0, 5, 1, 2, 3, 4, 6];
+  var ORDER = [0, 5, 7, 1, 2, 3, 4, 6];
   function slotOf(p) { var n = 0; for (var i = 0; i < ORDER.length && ORDER[i] !== p; i++) if (pageVisible(ORDER[i])) n++; return n; }
-  function pageCount() { return 4 + (nowShown ? 1 : 0) + (lyricsShown ? 1 : 0) + (deckShown ? 1 : 0); }
+  function pageCount() { return 5 + (nowShown ? 1 : 0) + (lyricsShown ? 1 : 0) + (deckShown ? 1 : 0); }
   function stepPage(p, dir) { var i = ORDER.indexOf(p) + dir; while (i >= 0 && i < ORDER.length && !pageVisible(ORDER[i])) i += dir; return (i < 0 || i >= ORDER.length) ? p : ORDER[i]; }
   function buildDots() { var h = ''; for (var i = 0; i < pageCount(); i++) h += '<i></i>'; dotsEl.innerHTML = h; }
   function showPage(p, animate) {
-    p = Math.max(0, Math.min(6, p));
+    p = Math.max(0, Math.min(7, p));
     if (!pageVisible(p)) p = (p === 2 && nowShown) ? 1 : 0;
     page = p;
     if (p === 5) homePage = 5; else if (p === 0) homePage = 0;
@@ -1947,6 +2000,254 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
       ['Leeds youngster signs new long-term contract at the club', 'Leeds United', 26 * 3600000], ['Opposition view: what Arsenal make of travelling to Elland Road', 'The Guardian', 30 * 3600000]];
     FB = {at: Date.now(), team: '357', name: 'Leeds United', matches: ms, table: tb, news: nws.map(function (x) { return {t: x[0], s: x[1], at: T0 - x[2]}; })};
   })();
+
+  // ----- agenda: the shell hands over the RAW .ics text of up to four calendars (Google "secret address in iCal format"); parsed and expanded here -----
+  var AG = null, AGTAB = 'today', AG_STALE_MS = 2 * 3600 * 1000, AG_COLOURS = {blue: '#3b82f6', orange: '#f59e0b', green: '#22a06b', purple: '#a855f7', red: '#e5484d', teal: '#14b8a6'}, AG_DEF = ['blue', 'orange', 'green', 'purple'];
+  var agFmt = {};
+  function agZoneOff(zone, ms) {        // offset (ms) of a zone from UTC at an instant
+    var f = agFmt[zone];
+    if (!f) f = agFmt[zone] = new Intl.DateTimeFormat('en-GB', {timeZone: zone, hour12: false, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric'});
+    var o = {}, ps = f.formatToParts(new Date(ms)); for (var i = 0; i < ps.length; i++) o[ps[i].type] = +ps[i].value;
+    return Date.UTC(o.year, o.month - 1, o.day, o.hour % 24, o.minute, o.second) - Math.floor(ms / 1000) * 1000;
+  }
+  function agWall(zone, y, m, d, h, mi, s) {      // wall-clock time in a zone ('' = this device's own zone) -> instant
+    if (!zone) return new Date(y, m - 1, d, h, mi, s).getTime();
+    var g = Date.UTC(y, m - 1, d, h, mi, s), off, t;
+    try { off = agZoneOff(zone, g); t = g - off; var off2 = agZoneOff(zone, t); if (off2 !== off) t = g - off2; return t; } catch (e) { return new Date(y, m - 1, d, h, mi, s).getTime(); }
+  }
+  function agUnfold(t) { return t.replace(/\r?\n[ \t]/g, '').split(/\r?\n/); }
+  function agUnesc(s) { return s.replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1'); }
+  function agProp(line) {      // "NAME;P=V;P2=V2:value" -> {n, p:{}, v}
+    var q = false, i, c, colon = -1;
+    for (i = 0; i < line.length; i++) { c = line.charAt(i); if (c === '"') q = !q; else if (c === ':' && !q) { colon = i; break; } }
+    if (colon < 0) return null;
+    var head = line.slice(0, colon), parts = head.split(';'), p = {};
+    for (i = 1; i < parts.length; i++) { var kv = parts[i].split('='); if (kv.length > 1) p[kv[0].toUpperCase()] = kv.slice(1).join('=').replace(/"/g, ''); }
+    return {n: parts[0].toUpperCase(), p: p, v: line.slice(colon + 1)};
+  }
+  function agDt(v, p, defZone) {      // a DTSTART-like value -> {wall:[y,m,d,h,mi,s], zone, allDay, ms}
+    var m = /^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?(Z)?)?$/.exec(v.trim()); if (!m) return null;
+    var y = +m[1], mo = +m[2], d = +m[3], allDay = m[4] === undefined, h = +(m[4] || 0), mi = +(m[5] || 0), s = +(m[6] || 0), zone = '';
+    if (!allDay && m[7]) zone = 'UTC'; else if (p && p.TZID) zone = p.TZID; else zone = defZone;
+    if (zone === 'UTC') return {wall: [y, mo, d, h, mi, s], zone: 'UTC', allDay: allDay, ms: Date.UTC(y, mo - 1, d, h, mi, s)};
+    var z = zone; if (z) { try { agZoneOff(z, 0); } catch (e) { z = defZone; } }
+    return {wall: [y, mo, d, h, mi, s], zone: z, allDay: allDay, ms: agWall(z, y, mo, d, h, mi, s)};
+  }
+  function agDur(v) { var m = /^(-)?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(v.trim()); if (!m) return 0; var t = ((+m[2] || 0) * 7 + (+m[3] || 0)) * 86400 + (+m[4] || 0) * 3600 + (+m[5] || 0) * 60 + (+m[6] || 0); return (m[1] ? -t : t) * 1000; }
+  var AG_DOW = {SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6};
+  function agRule(v, defZone) {
+    var r = {}, ps = v.split(';'), i; for (i = 0; i < ps.length; i++) { var kv = ps[i].split('='); r[kv[0].toUpperCase()] = kv[1]; }
+    var o = {freq: r.FREQ, interval: Math.max(1, +r.INTERVAL || 1), count: r.COUNT ? +r.COUNT : 0, until: null, byday: [], bymd: [], bymon: []};
+    if (r.UNTIL) { var u = agDt(r.UNTIL, null, defZone); if (u) o.until = u.allDay ? agWall(defZone, u.wall[0], u.wall[1], u.wall[2], 23, 59, 59) : u.ms; }
+    if (r.BYDAY) r.BYDAY.split(',').forEach(function (x) { var m = /^([+-]?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/.exec(x.trim()); if (m) o.byday.push({n: m[1] ? +m[1] : 0, d: AG_DOW[m[2]]}); });
+    if (r.BYMONTHDAY) o.bymd = r.BYMONTHDAY.split(',').map(Number);
+    if (r.BYMONTH) o.bymon = r.BYMONTH.split(',').map(Number);
+    return o;
+  }
+  function agParse(ics, defZone) {      // -> {singles:[ev], masters:[ev], over:{uid: [{orig, key}]}}
+    var lines = agUnfold(ics), evs = [], cur = null, i, pr;
+    for (i = 0; i < lines.length; i++) {
+      var ln = lines[i]; if (!ln) continue;
+      if (ln === 'BEGIN:VEVENT') { cur = {ex: [], raw: {}}; continue; }
+      if (ln === 'END:VEVENT') { if (cur) evs.push(cur); cur = null; continue; }
+      if (!cur) continue;
+      pr = agProp(ln); if (!pr) continue;
+      if (pr.n === 'EXDATE') { pr.v.split(',').forEach(function (x) { var d = agDt(x, pr.p, defZone); if (d) cur.ex.push(d); }); }
+      else if (pr.n === 'DESCRIPTION' || pr.n === 'LOCATION' || pr.n === 'SUMMARY' || pr.n === 'UID' || pr.n === 'STATUS' || pr.n === 'TRANSP' || pr.n === 'RRULE' || pr.n === 'DTSTART' || pr.n === 'DTEND' || pr.n === 'DURATION' || pr.n === 'RECURRENCE-ID' || pr.n === 'X-GOOGLE-CONFERENCE') cur.raw[pr.n] = pr;
+    }
+    var out = {all: []};
+    evs.forEach(function (e) {
+      var r = e.raw; if (!r.DTSTART) return;
+      var st = r.DTSTART ? agDt(r.DTSTART.v, r.DTSTART.p, defZone) : null; if (!st) return;
+      var dur;
+      if (r.DTEND) { var en = agDt(r.DTEND.v, r.DTEND.p, defZone); dur = en ? en.ms - st.ms : 0; }
+      else if (r.DURATION) dur = agDur(r.DURATION.v); else dur = st.allDay ? 86400000 : 0;
+      if (dur < 0) dur = 0;
+      var desc = r.DESCRIPTION ? agUnesc(r.DESCRIPTION.v) : '', loc = r.LOCATION ? agUnesc(r.LOCATION.v) : '';
+      var where = /meet\.google\.com/i.test(desc + loc) || r['X-GOOGLE-CONFERENCE'] ? 'Google Meet' : /zoom\.us/i.test(desc + loc) ? 'Zoom' : /teams\.microsoft\.com|teams\.live\.com/i.test(desc + loc) ? 'Teams' : '';
+      if (/^https?:\/\//i.test(loc)) loc = '';
+      var cancelled = !!(r.STATUS && /cancel/i.test(r.STATUS.v)), rid = r['RECURRENCE-ID'] ? agDt(r['RECURRENCE-ID'].v, r['RECURRENCE-ID'].p, defZone) : null;
+      out.all.push({uid: r.UID ? r.UID.v : '', st: st, dur: dur, title: r.SUMMARY ? agUnesc(r.SUMMARY.v).replace(/\n/g, ' ') : '(no title)', loc: loc.replace(/\n/g, ', '), where: where, free: !!(r.TRANSP && /TRANSPARENT/i.test(r.TRANSP.v)),
+        cancelled: cancelled, rule: r.RRULE ? agRule(r.RRULE.v, st.zone || defZone) : null, ex: e.ex, rid: rid});
+    });
+    return out;
+  }
+  function agDays(y, m, d, add) { return new Date(Date.UTC(y, m - 1, d + add)); }
+  function agNth(y, m, dow, n) {      // the n-th (or -1 = last) given weekday of a month -> day of month, or 0
+    var first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    if (n > 0) { var d = 1 + ((dow - first + 7) % 7) + (n - 1) * 7; return d <= last ? d : 0; }
+    var lastDow = new Date(Date.UTC(y, m - 1, last)).getUTCDay(); var d2 = last - ((lastDow - dow + 7) % 7) - (-n - 1) * 7; return d2 >= 1 ? d2 : 0;
+  }
+  function agKey(st, y, m, d, t) { return st.allDay ? 'D' + y + '-' + m + '-' + d : t; }
+  function agOccurrences(e, winS, winE) {      // [{t: start instant, key}] of an event (or each repeat of it) overlapping the window
+    var st = e.st, res = [], w = st.wall;
+    function inWin(t) { return t + Math.max(e.dur, 1) > winS && t < winE; }
+    if (!e.rule) { if (inWin(st.ms)) res.push({t: st.ms, key: agKey(st, w[0], w[1], w[2], st.ms)}); return res; }
+    var R = e.rule, z = st.zone, n = 0, k, base = agDays(w[0], w[1], w[2], 0);
+    function at(y, m, d) { return st.allDay ? agWall(z === 'UTC' ? '' : z, y, m, d, 0, 0, 0) : (z === 'UTC' ? Date.UTC(y, m - 1, d, w[3], w[4], w[5]) : agWall(z, y, m, d, w[3], w[4], w[5])); }
+    function take(y, m, d) {      // false = stop
+      var t = at(y, m, d);
+      if (t < st.ms) return true;
+      if (R.until !== null && t > R.until) return false;
+      n++; if (R.count && n > R.count) return false;
+      if (t >= winE) return false;
+      for (var i = 0; i < e.ex.length; i++) { var x = e.ex[i]; if (st.allDay ? (x.wall[0] === y && x.wall[1] === m && x.wall[2] === d) : x.ms === t) return true; }
+      if (inWin(t)) res.push({t: t, key: agKey(st, y, m, d, t)});
+      return true;
+    }
+    var span = Math.max(0, winS - st.ms);
+    if (R.freq === 'DAILY') {
+      for (k = R.count ? 0 : Math.max(0, Math.floor(span / (86400000 * R.interval)) - 2); k < 5000; k++) {
+        var dd = agDays(w[0], w[1], w[2], k * R.interval);
+        if (R.byday.length && !R.byday.some(function (b) { return b.d === dd.getUTCDay(); })) continue;
+        if (!take(dd.getUTCFullYear(), dd.getUTCMonth() + 1, dd.getUTCDate())) break;
+      }
+    } else if (R.freq === 'WEEKLY') {
+      var dows = R.byday.length ? R.byday.map(function (b) { return b.d; }) : [base.getUTCDay()], mon = (base.getUTCDay() + 6) % 7;
+      dows.sort(function (a, b) { return ((a + 6) % 7) - ((b + 6) % 7); });
+      outer: for (k = R.count ? 0 : Math.max(0, Math.floor(span / (604800000 * R.interval)) - 2); k < 2000; k++) {
+        for (var j = 0; j < dows.length; j++) {
+          var d3 = agDays(w[0], w[1], w[2], -mon + k * 7 * R.interval + ((dows[j] + 6) % 7));
+          if (d3.getTime() < base.getTime()) continue;
+          if (!take(d3.getUTCFullYear(), d3.getUTCMonth() + 1, d3.getUTCDate())) break outer;
+        }
+      }
+    } else if (R.freq === 'MONTHLY' || R.freq === 'YEARLY') {
+      var yearly = R.freq === 'YEARLY';
+      outer2: for (k = 0; k < 700; k++) {
+        var y, mm;
+        if (yearly) { y = w[0] + k * R.interval; mm = R.bymon.length ? R.bymon : [w[1]]; }
+        else { y = w[0] + Math.floor((w[1] - 1 + k * R.interval) / 12); mm = [((w[1] - 1 + k * R.interval) % 12) + 1]; }
+        for (var q = 0; q < mm.length; q++) {
+          var days = [], last = new Date(Date.UTC(y, mm[q], 0)).getUTCDate();
+          if (R.bymd.length) R.bymd.forEach(function (x) { days.push(x > 0 ? x : last + 1 + x); });
+          else if (R.byday.length) R.byday.forEach(function (b) { if (b.n) { var dn = agNth(y, mm[q], b.d, b.n); if (dn) days.push(dn); } else for (var d4 = 1; d4 <= last; d4++) if (new Date(Date.UTC(y, mm[q] - 1, d4)).getUTCDay() === b.d) days.push(d4); });
+          else days.push(w[2]);
+          days = days.filter(function (x) { return x >= 1 && x <= last; }).sort(function (a, b) { return a - b; });
+          for (var u = 0; u < days.length; u++) if (!take(y, mm[q], days[u])) break outer2;
+        }
+      }
+    }
+    return res;
+  }
+  function agPrune(p) {      // keep what can matter for the next weeks, so a large calendar stays small in memory
+    var n = agNowMs(), lo = n - 3 * 86400000, hi = n + 45 * 86400000;
+    p.all = p.all.filter(function (e) { if (e.rule) return !(e.rule.until !== null && e.rule.until < lo) && e.st.ms < hi; return e.st.ms + e.dur > lo && e.st.ms < hi; });
+    return p;
+  }
+  function agColour(c, i) { return AG_COLOURS[c.colour] ? c.colour : AG_DEF[i % AG_DEF.length]; }
+  function agBuild(o) {      // pushed object -> {at, cals:[{name, colour, hide, at, parsed}]}
+    if (!o || !o.cals) return null;
+    var zone = TZ || '', cals = [];
+    for (var i = 0; i < o.cals.length; i++) {
+      var c = o.cals[i], parsed = null; try { if (c.ics) parsed = agPrune(agParse(c.ics, zone)); } catch (e) {}
+      cals.push({name: c.name || ('Calendar ' + (i + 1)), colour: agColour(c, i), hide: !!c.hide, at: c.at || 0, parsed: parsed, ok: !!parsed});
+    }
+    return {at: o.at || Date.now(), cals: cals, cache: null};
+  }
+  function agNowMs() { return overrideT ? agWall(TZ || '', now().getFullYear(), now().getMonth() + 1, now().getDate(), now().getHours(), now().getMinutes(), now().getSeconds()) : Date.now(); }
+  function agMidnight(ms, plusDays) { var d = fbLocal(ms); return agWall(TZ || '', d.getFullYear(), d.getMonth() + 1, d.getDate() + plusDays, 0, 0, 0); }
+  function agEvents() {      // all occurrences from yesterday to a week ahead, sorted
+    var nowMs = agNowMs(), key = agMidnight(nowMs, 0);
+    if (AG.cache && AG.cache.key === key) return AG.cache.list;
+    var winS = agMidnight(nowMs, -1), winE = agMidnight(nowMs, 8), list = [];
+    AG.cals.forEach(function (c, ci) {
+      if (!c.parsed) return;
+      var over = {};
+      c.parsed.all.forEach(function (e) { if (e.rid) over[e.uid + '|' + agKey(e.rid, e.rid.wall[0], e.rid.wall[1], e.rid.wall[2], e.rid.ms)] = true; });
+      c.parsed.all.forEach(function (e) {
+        if (e.cancelled) return;
+        var occ = agOccurrences(e.rid ? {st: e.st, dur: e.dur, rule: null, ex: []} : e, winS, winE);
+        occ.forEach(function (o) {
+          if (!e.rid && e.rule && over[e.uid + '|' + o.key]) return;      // this repeat was moved or cancelled by an exception
+          list.push({s: o.t, e: o.t + e.dur, allDay: e.st.allDay, title: c.hide ? 'Busy' : e.title, loc: c.hide ? '' : e.loc, where: c.hide ? '' : e.where, free: e.free, cal: ci});
+        });
+      });
+    });
+    list.sort(function (a, b) { return a.s - b.s || a.e - b.e; });
+    AG.cache = {key: key, list: list}; return list;
+  }
+  window.__agParse = function (ics, zone, nowMs, hide) {      // test hook: occurrences of one calendar around a fixed "now"
+    var saveAG = AG, saveNow = agNowMs; agNowMs = function () { return nowMs; };
+    AG = agBuild({at: nowMs, cals: [{name: 'T', ics: ics, hide: !!hide, at: nowMs}]}); var l = agEvents(); AG = saveAG; agNowMs = saveNow; return l;
+  };
+  function agDurText(ms) { var m = Math.round(ms / 60000); if (m < 1) return ''; if (m < 60) return m + ' min'; var h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + r : ''); }
+  function agCd(ms) {      // time until/left -> {big, unit}
+    var m = Math.max(0, Math.ceil(ms / 60000));
+    if (m < 60) return {big: String(m), unit: 'min'};
+    var h = Math.floor(m / 60), r = m % 60; if (h < 24) return {big: h + ':' + ('0' + r).slice(-2), unit: 'hours'};
+    return {big: String(Math.round(h / 24)), unit: 'days'};
+  }
+  function agRange(e) { return fbTime(e.s) + (e.e > e.s ? ' – ' + fbTime(e.e) : ''); }
+  function agDot(i) { return '<i class="cd' + (i % 4) + '" style="--c:' + AG_COLOURS[AG.cals[i].colour] + '"></i>'; }
+  function agWhere(e) { return esc([e.where, e.loc].filter(function (x) { return x; }).join(' · ')); }
+  function agRow(e, nowMs) { return '<div class="agrow' + (e.free ? ' free' : '') + '"><div class="t">' + fbTime(e.s) + '</div>' + agDot(e.cal) + '<div class="o">' + esc(e.title) + '</div><div class="r">' + (e.e > e.s ? agDurText(e.e - e.s) : '') + '</div></div>'; }
+  function agChips(list) { if (!list.length) return ''; var h = '<div class="agchips">'; list.slice(0, 3).forEach(function (e) { h += '<span>' + agDot(e.cal) + esc(e.title) + '</span>'; }); if (list.length > 3) h += '<span>+' + (list.length - 3) + '</span>'; return h + '</div>'; }
+  function agHero(e, kind, nowMs) {
+    var cd = kind === 'now' ? agCd(e.e - nowMs) : agCd(e.s - nowMs), pct = kind === 'now' && e.e > e.s ? Math.max(0, Math.min(100, (nowMs - e.s) / (e.e - e.s) * 100)) : 0;
+    return '<div id="aghero" class="' + kind + '" style="--c:' + AG_COLOURS[AG.cals[e.cal].colour] + '"><div class="main"><div class="lab">' + (kind === 'now' ? 'Now' : 'Next') + ' · ' + agRange(e) + '</div><div class="ti">' + esc(e.title) + '</div><div class="wh">' + (agWhere(e) || '&nbsp;') + '</div></div>'
+      + '<div class="cd"><div class="big">' + cd.big + '</div><div class="un">' + (kind === 'now' ? cd.unit + ' left' : 'until start') + '</div></div>' + (kind === 'now' ? '<div class="pr"><div style="width:' + pct.toFixed(0) + '%"></div></div>' : '') + '</div>';
+  }
+  function renderAgenda() {
+    var body = $('agbody'), tabs = document.querySelectorAll('.agt'), i;
+    for (i = 0; i < tabs.length; i++) tabs[i].className = 'agt' + (tabs[i].getAttribute('data-ag') === AGTAB ? ' on' : '');
+    if (!AG || !AG.cals.length) { $('agleg').innerHTML = ''; body.innerHTML = '<div id="agnone">' + (AG ? 'No calendars set up yet' : 'Waiting for calendar data') + '</div>' + (AG ? '<div id="agnone2">Add them from the Dell, see OPERATIONS.md (Agenda)</div>' : ''); return; }
+    var leg = ''; AG.cals.forEach(function (c, k) { leg += '<div>' + agDot(k) + esc(c.name) + (c.ok ? '' : ' (no data)') + '</div>'; });
+    var stale = Date.now() - AG.at > AG_STALE_MS; $('agleg').innerHTML = stale ? '<div>Out of date</div>' : leg;
+    var all = agEvents(), nowMs = agNowMs(), d0 = agMidnight(nowMs, 0), d1 = agMidnight(nowMs, 1), h = '';
+    function dayList(a, b) { return all.filter(function (e) { return !e.allDay && e.s < b && Math.max(e.e, e.s + 900000) > a; }); }
+    function dayAll(a, b) { return all.filter(function (e) { return e.allDay && e.s < b && e.e > a; }); }
+    if (AGTAB === 'today') {
+      var chips = dayAll(d0, d1), evs = dayList(d0, d1).filter(function (e) { return Math.max(e.e, e.s + 900000) > nowMs; }), cur = null, nxt = null;
+      for (i = 0; i < evs.length; i++) { if (evs[i].s <= nowMs && !cur) cur = evs[i]; else if (evs[i].s > nowMs && !nxt) nxt = evs[i]; }
+      var hero = cur || nxt;
+      h += agChips(chips);
+      if (hero) {
+        h += agHero(hero, cur ? 'now' : 'next', nowMs);
+        var rest = evs.filter(function (e) { return e !== hero; }), max = chips.length ? 3 : 4;
+        if (rest.length) { h += '<div class="agcard">'; rest.slice(0, max).forEach(function (e) { h += agRow(e, nowMs); }); if (rest.length > max) h += '<div class="agrow more"><div class="o">+' + (rest.length - max) + ' more today</div></div>'; h += '</div>'; }
+      } else {
+        var tm = dayList(d1, agMidnight(nowMs, 2))[0];
+        h += '<div id="agnone">Nothing more today</div>' + (tm ? '<div id="agnone2">Tomorrow: ' + fbTime(tm.s) + ' ' + esc(tm.title) + '</div>' : '<div id="agnone2">Nothing tomorrow either</div>');
+      }
+    } else if (AGTAB === 'tomorrow') {
+      var a = d1, b = agMidnight(nowMs, 2), ev2 = dayList(a, b), ch2 = dayAll(a, b);
+      h += agChips(ch2);
+      if (!ev2.length) h += '<div id="agnone">Nothing tomorrow</div>';
+      else { h += '<div class="agcard">'; var m2 = ch2.length ? 6 : 7; ev2.slice(0, m2).forEach(function (e) { h += agRow(e, nowMs); }); if (ev2.length > m2) h += '<div class="agrow more"><div class="o">+' + (ev2.length - m2) + ' more</div></div>'; h += '</div>'; }
+    } else {
+      h += '<div class="agcard">';
+      for (i = 0; i < 7; i++) {
+        var da = agMidnight(nowMs, i), db = agMidnight(nowMs, i + 1), dt = fbLocal(da), el = dayList(da, db).filter(function (e) { return i > 0 || Math.max(e.e, e.s + 900000) > nowMs; }), al = dayAll(da, db);
+        var first = el[0] ? fbTime(el[0].s) + ' ' + el[0].title : (al[0] ? al[0].title : '');
+        h += '<div class="agrow wkd' + (i === 0 ? ' today' : '') + '"><div class="t">' + (i === 0 ? 'Today' : DAYS[dt.getDay()].slice(0, 3) + ' ' + dt.getDate()) + '</div><div class="n">' + (el.length ? el.length + (el.length === 1 ? ' event' : ' events') : 'Free') + '</div><div class="o">' + esc(first) + '</div></div>';
+      }
+      h += '</div>';
+    }
+    body.innerHTML = h;
+  }
+  document.querySelector('#agtabs').addEventListener('click', function (e) {
+    var el = e.target; while (el && el !== this && !(el.getAttribute && el.getAttribute('data-ag'))) el = el.parentNode;
+    if (!el || el === this) return; AGTAB = el.getAttribute('data-ag'); renderAgenda();
+  });
+  window.__agenda = function (o) { AG = agBuild(o); renderAgenda(); };
+  (function () {      // initial data: the shell's cached copy, or a made-up sample in a browser preview (?agnone=1 for the empty state)
+    var q = Q.get('agtab'); if (q === 'tomorrow' || q === 'week') AGTAB = q;
+    if (NATIVE) { try { var j = Android.agenda(); if (j) AG = agBuild(JSON.parse(j)); } catch (e) {} return; }
+    if (Q.get('agnone') === '1') return;
+    function p2(n) { return ('0' + n).slice(-2); }
+    function stamp(dayAdd, hh, mm) { var d = agDays(now().getFullYear(), now().getMonth() + 1, now().getDate(), dayAdd); return d.getUTCFullYear() + p2(d.getUTCMonth() + 1) + p2(d.getUTCDate()) + 'T' + p2(hh) + p2(mm) + '00'; }
+    function ev(uid, dayAdd, h1, m1, h2, m2, title, extra) { return 'BEGIN:VEVENT\r\nUID:' + uid + '\r\nDTSTART:' + stamp(dayAdd, h1, m1) + '\r\nDTEND:' + stamp(dayAdd, h2, m2) + '\r\nSUMMARY:' + title + '\r\n' + (extra || '') + 'END:VEVENT\r\n'; }
+    var nw = now(), nh = nw.getHours(), nm = nw.getMinutes(), soon = nh * 60 + nm + 25, later = nh * 60 + nm + 150;
+    function hm(t) { t = Math.min(t, 23 * 60 + 30); return [Math.floor(t / 60), t % 60]; }
+    var A = hm(soon), B = hm(soon + 45), C = hm(later), D = hm(later + 60);
+    var work = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\n' + ev('w1', 0, A[0], A[1], B[0], B[1], 'Weekly SEO stand-up', 'LOCATION:https://meet.google.com/abc-defg-hij\r\nDESCRIPTION:Join: https://meet.google.com/abc-defg-hij\r\n')
+      + ev('w2', 0, C[0], C[1], D[0], D[1], 'Content roadmap review with the team', 'LOCATION:Meeting room 4\r\n') + ev('w3', 1, 9, 30, 10, 0, 'Client call: technical audit', 'DESCRIPTION:zoom.us/j/123\r\n') + ev('w4', 1, 14, 0, 15, 30, 'Planning session')
+      + ev('w5', 2, 11, 0, 11, 30, '1:1') + 'BEGIN:VEVENT\r\nUID:w6\r\nDTSTART;VALUE=DATE:' + stamp(2, 0, 0).slice(0, 8) + '\r\nSUMMARY:Team away day\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n';
+    var pers = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\n' + ev('p1', 0, 17, 45, 18, 30, 'Gym') + ev('p2', 1, 19, 45, 21, 45, 'Leeds United v Arsenal', 'LOCATION:Elland Road\r\n') + ev('p3', 3, 12, 30, 13, 30, 'Lunch with Sam', 'LOCATION:The Corner Cafe\r\n') + 'END:VCALENDAR\r\n';
+    AG = agBuild({at: Date.now(), cals: [{name: 'Personal', colour: 'blue', ics: pers, at: Date.now()}, {name: 'Work', colour: 'orange', ics: work, at: Date.now()}]});
+  })();
+  setInterval(function () { if (typeof renderAgenda === 'function') renderAgenda(); }, 30000);
 
   // ----- native bridge: the shell pushes Spotify state in here -----
   var lastActive = Date.now(), wasPlaying = false;
@@ -2463,7 +2764,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   }
   if (Q.get('chooser') === '1') setTimeout(openStyleSheet, 300);                // desktop preview / screenshots
   if (Q.get('panel') === '1') setTimeout(openCP, 300);                          // desktop preview / screenshots
-  buildDots(); renderNow(); renderClock(false); renderWeather(); renderFocus(); renderDeck(); renderFootball(); showPage(page, false);
+  buildDots(); renderNow(); renderClock(false); renderWeather(); renderFocus(); renderDeck(); renderFootball(); renderAgenda(); showPage(page, false);
   if (Q.get('sheet') === '1') { renderSheet(); $('sheet').className = 'open'; }
   if (Q.get('sheet') === 'queue') { renderQueue(); $('qsheet').className = 'open'; }
   if (!Q.get('frozen')) {

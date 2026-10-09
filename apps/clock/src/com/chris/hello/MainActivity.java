@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
     private Updater updater;
     private Weather weather;
     private Football football;
+    private Agenda agenda;
     private Deck deck;
     private static volatile MainActivity live;
     private Voice voice;
@@ -148,6 +149,10 @@ public class MainActivity extends Activity {
             js("window.__football&&window.__football(" + json + ")");
         }});
         football.start();
+        agenda = new Agenda(this, new Agenda.Sink() { @Override public void data(String json) {
+            js("window.__agenda&&window.__agenda(" + json + ")");
+        }});
+        agenda.start();
         deck = new Deck(this, new Deck.Sink() { @Override public void push(String json) { js("window.__deck&&window.__deck(" + json + ")"); } });
         deck.start();
         live = this;
@@ -627,6 +632,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String weather() { return weather == null ? "" : weather.cached(); }
         /** Football page: the last raw answers (ESPN results, fixtures, table, news RSS) as one JSON object, "" when there is none yet; pushes arrive through window.__football. */
         @JavascriptInterface public String football() { return football == null ? "" : football.cached(); }
+        /** Agenda page: the raw calendars (.ics text) as {at, cals:[{name, colour, hide, ics, at}]} without their secret addresses, "" when none; pushes arrive through window.__agenda. */
+        @JavascriptInterface public String agenda() { return agenda == null ? "" : agenda.pageJson(); }
         @JavascriptInterface public boolean footballOn() { return football != null && football.enabled(); }
         /** Stream Deck page: configured?, the Mac names, the newest verified state of each, and sending a command (returns its id, "" on refusal). */
         @JavascriptInterface public boolean deckConfigured() { return deck != null && deck.configured(); }
@@ -634,7 +641,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String deckSnapshot() { return deck == null ? "[]" : deck.snapshot(); }
         @JavascriptInterface public String deckSend(String mac, String action, String arg) { return deck == null ? "" : deck.send(mac, action, arg); }
 
-        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (football == null ? "" : football.status() + "\n") + (deck == null ? "" : deck.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (podcasts == null ? "" : podcasts.status() + "\nPHONE PODCAST " + remoteStatus + "\n") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
+        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (football == null ? "" : football.status() + "\n") + (agenda == null ? "" : agenda.status() + "\n") + (deck == null ? "" : deck.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (podcasts == null ? "" : podcasts.status() + "\nPHONE PODCAST " + remoteStatus + "\n") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
         @JavascriptInterface public void checkUpdate() { updater.checkSoon(); logSystemDiag(); }
         @JavascriptInterface public void micTest() { runMicTest(); }
         @JavascriptInterface public void voiceStart() {

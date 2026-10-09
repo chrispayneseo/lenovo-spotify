@@ -18,12 +18,14 @@ button{font-family:var(--font)}
 *{letter-spacing:0}
 
 /* ---- glass surface: every tile, pill and round button ---- */
-.fp,.dkb,.cpt,#devbtn,#qbtn,.btn,#fchip span,#fbchip span,#wtoast,.fb,#dkpick button,#micbtn,#wweek,#whours,.cpa,.fbt,#fbhero,.fbcard{
+.fp,.dkb,.cpt,#devbtn,#qbtn,.btn,#fchip span,#fbchip span,#wtoast,.fb,#dkpick button,#micbtn,#wweek,#whours,.cpa,.fbt,#fbhero,.fbcard,.agt,#aghero,.agcard{
   background:var(--glass);border:1px solid var(--glass-brd);color:var(--ink);
   box-shadow:inset 0 1px 0 var(--glass-hi),var(--shadow);
   -webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));backdrop-filter:blur(var(--blur)) saturate(var(--sat))}
-.fp,.dkb,#fbhero,.fbcard{border-radius:var(--r)}
-.fbt{border-radius:30px}
+.fp,.dkb,#fbhero,.fbcard,#aghero,.agcard{border-radius:var(--r)}
+.fbt,.agt{border-radius:30px}
+.agrow{border-bottom-color:var(--glass-brd)}
+.agrow.wkd.today{background:var(--glass-strong)}
 .fbrow,.fbnews{border-bottom-color:var(--glass-brd)}
 .fbrow.me{background:var(--glass-strong)}
 .bd b{background:var(--glass-strong)}
@@ -32,7 +34,7 @@ button{font-family:var(--font)}
 .cpt{border-radius:20px}
 .fp:active,.dkb:active,.cpt:active,.btn:active,.fb:active{background:var(--glass-strong)}
 /* the "on" / primary state: the accent */
-.fp.last,.dkb.on,.cpt.on,.fb.on,.btn.big,.cpa.on,#dkpick button.on,.fbt.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border-color:transparent;
+.fp.last,.dkb.on,.cpt.on,.fb.on,.btn.big,.cpa.on,#dkpick button.on,.fbt.on,.agt.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border-color:transparent;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 28px rgba(0,0,0,.28)}
 .fp.last span{color:var(--on-accent);opacity:.8}
 .dkb.off,.cpt.off{opacity:.34}

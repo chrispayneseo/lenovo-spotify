@@ -46,8 +46,8 @@ with sync_playwright() as p:
 
     # ---- not set up: no page ----
     pg = load([], "theme=day")
-    check(pg.evaluate("document.getElementById('dots').children.length") == 4 and pg.evaluate("getComputedStyle(document.getElementById('pd')).display") == 'none',
-          "no Mac set up: no deck page, still 4 dots")
+    check(pg.evaluate("document.getElementById('dots').children.length") == 5 and pg.evaluate("getComputedStyle(document.getElementById('pd')).display") == 'none',
+          "no Mac set up: no deck page, still 5 dots")
     pg.close()
 
     # ---- set up, nothing heard yet ----
@@ -58,7 +58,7 @@ with sync_playwright() as p:
     on = lambda: [a for a, c, t in btns() if 'off' not in c.split()]
     push = lambda o: (pg.evaluate("o => window.__deck(o)", o), pg.wait_for_timeout(80))
     advance = lambda s: (pg.evaluate("s => { window.__t += s * 1000; }", s), pg.wait_for_timeout(1300))
-    check(dots() == 5, "set up: the deck adds a 5th dot")
+    check(dots() == 6, "set up: the deck adds a 6th dot")
     check(pg.evaluate("Math.round(document.getElementById('pd').getBoundingClientRect().left)") == 0, "?page=deck opens on the deck")
     check(txt('dkname') == 'No Mac docked' and 'Personal: no news yet' in txt('dksub') and 'Work: no news yet' in txt('dksub'), "nothing heard: 'No Mac docked' and what is missing")
     check(len(btns()) == 8 and on() == [], "8 buttons, all greyed out")
@@ -132,13 +132,15 @@ with sync_playwright() as p:
     swipe(300, 650)
     check(left('p0') == 0 and len(pg.evaluate("window.__sent")) == n, "a swipe that starts on a button goes back to the clock and presses nothing")
     swipe(600, 250); swipe(600, 250)
-    check(left('pf') == 0, "the next page after the deck is the focus timer (clock, deck, focus, weather, football)")
+    check(left('p7') == 0, "the next page after the deck is the agenda")
+    swipe(600, 250)
+    check(left('pf') == 0, "then the focus timer (clock, deck, agenda, focus, weather, football)")
     swipe(600, 250)
     check(left('p3') == 0, "then weather")
     swipe(600, 250)
     check(left('p6') == 0, "then football, the last page")
     swipe(600, 250)
-    check(left('p6') == 0 and pg.evaluate("document.getElementById('dots').children.length") == 5, "nothing after football: 5 dots")
+    check(left('p6') == 0 and pg.evaluate("document.getElementById('dots').children.length") == 6, "nothing after football: 6 dots")
     pg.close()
 
     # ---- the deck stays put; other pages still drift back to the clock ----
@@ -270,13 +272,13 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500)
         check(lf('p1') == 0, "%s: music starts and the clock jumps to Now Playing" % label)
         music(pg, playing=False); settle(pg, 90)
-        check(lf(home) == 0 and pg.evaluate("document.getElementById('dots').children.length") == 5, "%s: the music stopped for over a minute: back to the %s, not to the other one" % (label, label))
+        check(lf(home) == 0 and pg.evaluate("document.getElementById('dots').children.length") == 6, "%s: the music stopped for over a minute: back to the %s, not to the other one" % (label, label))
         pg.close()
     # already playing when you swipe to the deck: no jump
     pg = load(['personal'], "theme=day&page=clock"); music(pg)
     pg.evaluate("o => window.__deck(o)", state('personal')); pg.wait_for_timeout(100)
     swp = lambda x0, x1: (pg.mouse.move(x0, 200), pg.mouse.down(), pg.mouse.move(x1, 205, steps=8), pg.mouse.up(), pg.evaluate('window.__t += 1000'), pg.wait_for_timeout(600))
-    swp(250, 600)   # it jumped to Now Playing when the music started; one page back is the deck
+    swp(250, 600); swp(250, 600)   # it jumped to Now Playing when the music started; two pages back is the deck (the agenda is between)
     check(pg.evaluate("Math.round(document.getElementById('pd').getBoundingClientRect().left)") == 0, "music already playing: swiping to the deck stays on the deck")
     settle(pg, 5)
     check(pg.evaluate("Math.round(document.getElementById('pd').getBoundingClientRect().left)") == 0, "and the playing music does not pull it away again")
