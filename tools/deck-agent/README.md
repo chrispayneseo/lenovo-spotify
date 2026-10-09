@@ -69,6 +69,9 @@ launchctl kickstart -k gui/$(id -u)/com.chris.deck-agent
 ```
 The clock sends only the target's *name* (`ssh_connect` + `alfred`); the agent writes `~/.config/deck-agent/ssh/<name>.command` (mode 700, just `exec ssh user@host`) and opens it in Terminal, so no Automation permission is needed. Names are `[a-z0-9_]`, users/hosts letters, digits and `. _ -` only (no leading dash, no spaces), so nothing from the clock or the config can add ssh options or shell syntax. With several hosts the clock shows a picker. Your ssh keys/passwords stay on the Mac; the first connection to a new host asks for the host key as usual. The state message now carries `ssh: [names]` so the clock knows what to offer.
 
+## Networks that block live connections (company proxies)
+The agent normally holds a live (streaming) connection to ntfy for commands. Some company proxies hold the response back, so the agent can send its state but never hears a command (the clock then says "No answer from ..."). At start the agent checks this (it logs `live connection to ntfy works` or `... is blocked on this network; polling every 5 s instead`) and falls back to polling with ordinary requests every 5 s; commands then take up to about 5 s. Force it with `python3 deck_agent.py set-option poll_seconds 5` (2 to 60; ntfy.sh allows about one request every 5 s over time, so a 429 slows it down). The clock waits 12 s (was 6) for the answer since v49.
+
 ## Work Mac
 Do not install until IT policy is checked. Use a separate `mac:"work"` config with a different `topic_prefix` and `secret`, and a short `actions` list (no `open_alfred`).
 

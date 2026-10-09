@@ -281,6 +281,21 @@ got = []; stop = threading.Event()
 t = threading.Thread(target=da.subscribe, args=(fc, "pfx-personal-cmd", 0, lambda m: (got.append(m), stop.set()), stop), daemon=True); t.start()
 t.join(5)
 check("subscribe delivers the command from the stream", len(got) == 1 and got[0]["id"] == "s1")
+# polling (for networks whose proxy holds live streams back)
+polled = []
+class HP(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        polled.append(self.path); self.send_response(200); self.end_headers()
+        if "since=m0" in self.path: return                       # nothing new after the first message
+        self.wfile.write(json.dumps({"id": "m0", "event": "message", "message": json.dumps(cmd(mid="p1"))}).encode() + b"\n")
+srvp = http.server.HTTPServer(("127.0.0.1", 0), HP); threading.Thread(target=srvp.serve_forever, daemon=True).start()
+pc = dict(cfg, ntfy_base="http://127.0.0.1:%d" % srvp.server_port)
+got2 = []; stop2 = threading.Event()
+tp = threading.Thread(target=da.poll_subscribe, args=(pc, "pfx-personal-cmd", 0, lambda m: got2.append(m), stop2, 2), daemon=True); tp.start()
+time.sleep(4.6); stop2.set(); tp.join(3)
+check("polling delivers the command once and then asks only for newer messages", [m["id"] for m in got2] == ["p1"] and "poll=1&since=0" in polled[0] and any("since=m0" in x for x in polled[1:]))
+check("streaming probe: true when the first line arrives, false when nothing does", da.streaming_works(fc) is True and da.streaming_works(dict(cfg, ntfy_base="http://127.0.0.1:1"), 1) is False)
 st = da.state_message(dict(cfg), dock.DockState(), now)
 check("state message is signed and lists actions", da.verify(SECRET, st) and st["actions"] and st["docked"] is False)
 

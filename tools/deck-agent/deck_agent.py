@@ -275,6 +275,49 @@ def subscribe(cfg, topic, since, on_msg, stop):
         stop.wait(delay); delay = min(delay * 2, 60)
 
 
+def streaming_works(cfg, timeout=8):
+    """True when a live ntfy stream delivers its first line (the 'open' event) quickly. Some company proxies hold the response back until
+    it ends, so nothing ever arrives: then the agent polls instead."""
+    try:
+        url = "%s/probe-%s/json" % (cfg["ntfy_base"], uuid.uuid4().hex[:12])
+        with urllib.request.urlopen(url, timeout=timeout) as r:
+            return bool(r.readline())
+    except (OSError, ValueError):
+        return False
+
+
+def poll_subscribe(cfg, topic, since, on_msg, stop, interval=5):
+    """Like subscribe(), but with ordinary requests (poll=1) every `interval` seconds: works through proxies that break live streams.
+    ntfy.sh allows about one request every 5 s over time, so a 429 slows it down and it speeds up again afterwards."""
+    last, wait = None, max(2, int(interval))
+    while not stop.is_set():
+        try:
+            url = "%s/%s/json?poll=1&since=%s" % (cfg["ntfy_base"], topic, last if last else since)
+            with urllib.request.urlopen(url, timeout=15) as r:
+                for raw in r:
+                    line = raw.decode("utf-8", "replace")
+                    try: ev = json.loads(line)
+                    except ValueError: continue
+                    if isinstance(ev, dict) and ev.get("event") == "message" and ev.get("id"): last = ev["id"]
+                    m = parse_ntfy_line(line)
+                    if m: on_msg(m)
+            wait = max(2, int(interval))
+        except urllib.error.HTTPError as e:
+            if e.code == 429: wait = min(wait * 2, 30)
+        except (OSError, ValueError):
+            pass
+        stop.wait(wait)
+
+
+def subscribe_auto(cfg, topic, since, on_msg, stop, log=lambda s: None):
+    """Live stream when it works; otherwise (or with "poll_seconds" in the config) polling."""
+    n = int(cfg.get("poll_seconds") or 0)
+    if n: log("polling every %d s (poll_seconds in the config)" % n); return poll_subscribe(cfg, topic, since, on_msg, stop, n)
+    if streaming_works(cfg): log("live connection to ntfy works"); return subscribe(cfg, topic, since, on_msg, stop)
+    log("live connection to ntfy is blocked on this network; polling every 5 s instead (commands may take a few seconds longer)")
+    return poll_subscribe(cfg, topic, since, on_msg, stop, 5)
+
+
 # ---- main loop -----------------------------------------------------------
 def state_message(cfg, ds, now):
     return signed(cfg["secret"], {"type": "state", "v": 1, "mac": cfg["mac"], "docked": ds.docked,
@@ -304,7 +347,7 @@ def run(cfg):
         except OSError: pass
         send_state()
 
-    threading.Thread(target=subscribe, args=(cfg, cmd_topic, int(time.time()), on_cmd, stop), daemon=True).start()
+    threading.Thread(target=subscribe_auto, args=(cfg, cmd_topic, int(time.time()), on_cmd, stop, log), daemon=True).start()
 
     def bye(*_):
         stop.set()
@@ -396,7 +439,7 @@ def remove_podcast(path, name):
 
 
 _OPTIONS = {"podcast_open": lambda v: v in ("app", "default"), "browser": lambda v: bool(_APP.match(v)),
-            "chatgpt_new_keystroke": lambda v: v in ("true", "false"), "podcast_url": lambda v: "{uuid}" in v and bool(_LINK.match(v.replace("{uuid}", "00000000")))}
+            "chatgpt_new_keystroke": lambda v: v in ("true", "false"), "poll_seconds": lambda v: v.isdigit() and 2 <= int(v) <= 60, "podcast_url": lambda v: "{uuid}" in v and bool(_LINK.match(v.replace("{uuid}", "00000000")))}
 
 
 def set_option(path, key, value):
@@ -404,7 +447,7 @@ def set_option(path, key, value):
     if key not in _OPTIONS: raise SystemExit("unknown option; allowed: " + ", ".join(sorted(_OPTIONS)))
     if not _OPTIONS[key](value): raise SystemExit("not an allowed value for %s" % key)
     cfg = load_config(path)
-    cfg[key] = (value == "true") if key == "chatgpt_new_keystroke" else value
+    cfg[key] = (value == "true") if key == "chatgpt_new_keystroke" else (int(value) if key == "poll_seconds" else value)
     _write_config(path, cfg)
 
 
@@ -457,7 +500,7 @@ def main(argv):
         if len(argv) < 3: raise SystemExit("usage: deck_agent.py remove-podcast <name>")
         remove_podcast(CONFIG_PATH, argv[2]); print("removed; restart the agent")
     elif cmd == "set-option":
-        if len(argv) < 4: raise SystemExit("usage: deck_agent.py set-option <podcast_open|browser|chatgpt_new_keystroke|podcast_url> <value>")
+        if len(argv) < 4: raise SystemExit("usage: deck_agent.py set-option <podcast_open|browser|chatgpt_new_keystroke|poll_seconds|podcast_url> <value>")
         set_option(CONFIG_PATH, argv[2], argv[3]); print("set %s; restart the agent: launchctl kickstart -k gui/$(id -u)/com.chris.deck-agent" % argv[2])
     elif cmd == "set-site":
         # deck_agent.py set-site <name> <https://url | newtab>   (then restart the agent)

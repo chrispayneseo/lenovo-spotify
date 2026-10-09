@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.chris.hello"
-    android:versionCode="48"
-    android:versionName="10.8-diag-status">
+    android:versionCode="49"
+    android:versionName="10.9-deck-ack-wait">
 
     <uses-sdk android:minSdkVersion="27" android:targetSdkVersion="27" />
 

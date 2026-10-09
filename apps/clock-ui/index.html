@@ -2522,7 +2522,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     var id = ''; try { id = Android.deckSend(t, a, arg || ''); } catch (x) {}
     if (!id) { wtoast('Not sent'); return; }
     DK.pending[id] = {a: shown || a, mac: t, at: Date.now()}; DK.sig = ''; renderDeck();
-    setTimeout(function () { if (DK.pending[id]) { delete DK.pending[id]; DK.sig = ''; wtoast('No answer from ' + dkCap(t)); renderDeck(); } }, 6000);
+    setTimeout(function () { if (DK.pending[id]) { delete DK.pending[id]; DK.sig = ''; wtoast('No answer from ' + dkCap(t)); renderDeck(); } }, 12000);
   }
   // long-press Terminal (0.6 s): open Terminal and ssh to the Mac's configured host; with several hosts, ask which
   var dkLP = null, dkLong = false;

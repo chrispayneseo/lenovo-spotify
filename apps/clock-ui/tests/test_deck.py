@@ -106,8 +106,8 @@ with sync_playwright() as p:
     check(len(pg.evaluate("window.__sent")) == n, "tapping a greyed-out button sends nothing")
 
     # ---- no answer ----
-    pg.click("[data-a=open_spotify]"); pg.wait_for_timeout(6400)
-    check('No answer from Work' in txt('wtoast') and 'busy' not in pg.evaluate("document.querySelector('[data-a=open_spotify]').className"), "no ack in 6 s: a message and the busy look clears")
+    pg.click("[data-a=open_spotify]"); pg.wait_for_timeout(12400)
+    check('No answer from Work' in txt('wtoast') and 'busy' not in pg.evaluate("document.querySelector('[data-a=open_spotify]').className"), "no ack in 12 s: a message and the busy look clears")
 
     # ---- stale ----
     advance(40 * 60)
