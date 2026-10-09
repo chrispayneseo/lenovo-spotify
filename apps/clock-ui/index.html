@@ -160,12 +160,13 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 #whours{position:absolute;left:410px;top:32px;width:360px}
 #whl{font-size:16px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
 #wchart svg{display:block}
-#whl span{display:inline-block;padding:8px 14px 8px 0;opacity:.55}
-#whl span.on{opacity:1;color:var(--fg)}
-#wair{display:none;height:138px}
+#whl{display:flex;margin-bottom:8px}
+#whl span{display:block;height:44px;line-height:40px;padding:0 18px;margin-right:8px;border-radius:22px;border:2px solid var(--line);color:var(--fg);font-size:15px;white-space:nowrap}
+#whl span.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+#wair{display:none;height:170px}
 #whours.air #wchart{display:none}
 #whours.air #wair{display:block}
-.wa{display:flex;align-items:center;height:44px;border-bottom:1px solid var(--line);font-size:21px}
+.wa{display:flex;align-items:center;height:56px;border-bottom:1px solid var(--line);font-size:21px}
 .wa:last-child{border-bottom:0}
 .wa .k{width:96px;font-size:15px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
 .wa .v{font-weight:700;margin-right:10px;min-width:44px}
@@ -173,6 +174,8 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 .wa i{display:inline-block;width:12px;height:12px;border-radius:6px;margin-right:10px;flex:none}
 #sunline{opacity:.8}
 html[data-face=ring] #sunline{display:none}
+#pgname{position:absolute;left:0;right:0;bottom:40px;text-align:center;font-size:17px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}
+#pgname.on{opacity:1}
 #goalbn{display:none;position:absolute;left:100px;right:100px;top:150px;padding:22px 20px;border-radius:26px;text-align:center;background:var(--panel);color:var(--fg);z-index:9;box-shadow:0 8px 40px rgba(0,0,0,.5)}
 #goalbn.on{display:block}
 #goalbn b{display:block;font-size:46px;letter-spacing:2px}
@@ -202,12 +205,21 @@ html[data-face=ring] #sunline{display:none}
 #np{position:absolute;left:452px;top:40px;width:324px;height:400px}
 #title{font-size:33px;font-weight:700;line-height:1.12;max-height:76px;overflow:hidden}
 #artist{margin-top:8px;font-size:22px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#album{margin-top:3px;font-size:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+#album{margin-top:3px;font-size:18px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #prog{position:absolute;left:0;top:122px;width:324px;padding-top:20px}
 .bar{position:relative;height:6px;border-radius:3px;background:var(--line)}
 .bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--accent,var(--fg))}
 .times{display:flex;justify-content:space-between;margin-top:8px;font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
-#ctrl{position:absolute;left:0;top:188px;width:324px;display:flex;justify-content:space-between;align-items:center;padding:0 22px}
+#ctrl{position:absolute;left:0;top:188px;width:324px;display:flex;justify-content:space-between;align-items:center;padding:0 2px}
+#ctrl .btn{width:60px;height:60px}
+#ctrl .btn.big{width:92px;height:92px}
+#ctrl .btn svg{width:30px;height:30px}
+#ctrl .btn.big svg{width:44px;height:44px}
+#ctrl .btn.sm{width:48px;height:48px;background:none;position:relative}
+#ctrl .btn.sm svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
+#ctrl .btn.sm.on svg{opacity:1}
+#ctrl .btn.sm.on:after{content:"";position:absolute;bottom:2px;left:50%;margin-left:-3px;width:6px;height:6px;border-radius:3px;background:currentColor}
+#np.pod #bshuf,#np.pod #brep{visibility:hidden}
 .btn{width:76px;height:76px;border-radius:50%;border:0;background:var(--panel);color:var(--fg);display:flex;align-items:center;justify-content:center;padding:0}
 .btn.big{width:92px;height:92px;background:var(--fg);color:var(--bg)}
 .btn svg{width:36px;height:36px;fill:currentColor}
@@ -279,9 +291,9 @@ html[data-face=ring] #sunline{display:none}
 .dev.sel:after{content:"";width:10px;height:10px;border-radius:50%;background:var(--fg);margin-left:10px}
 
 /* ---------- lyrics ---------- */
-#lyhead{position:absolute;left:44px;top:24px;right:44px;font-size:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lyhead{position:absolute;left:44px;top:22px;right:44px;font-size:18px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lylines{position:absolute;left:44px;right:44px;top:56px;height:380px;overflow:hidden}
-.ln{position:absolute;left:0;right:0;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .4s,font-size .4s;font-weight:700;line-height:1.18;opacity:.28;transform-origin:0 50%}
+.ln{position:absolute;left:0;right:0;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .4s,font-size .4s;font-weight:700;line-height:1.18;opacity:.45;transform-origin:0 50%}
 .ln.cur{opacity:1}
 .ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lylines.plain,#lylines.plain *{touch-action:pan-y}
@@ -313,19 +325,20 @@ html[data-face=ring] #sunline{display:none}
 .dkb svg.logo{fill:currentColor;stroke:none}
 html[data-theme=day] .dkb svg.logo{color:var(--bc)}
 html[data-theme=day] .dkb svg.logo.multi path{fill:var(--pc)}                  /* brand colours by day; at night the logos follow the (dimmed or amber) text colour */
-.dkb small{display:block;height:20px;margin-top:2px;font-size:16px;font-weight:400;opacity:.8;white-space:nowrap}
+.dkb small{display:block;height:22px;margin-top:2px;font-size:17px;font-weight:400;opacity:.8;white-space:nowrap}
 .dkb:active{background:var(--tile2)}
-.dkb.off{opacity:.25}
+.dkb.off{opacity:.38}
 .dkb.on{background:var(--fg);color:var(--bg)}
 .dkb.busy{animation:dkpulse .9s ease-in-out infinite}
 @keyframes dkpulse{0%,100%{opacity:1}50%{opacity:.45}}
 
 /* ----- agenda page (p7) ----- */
-#agtabs{position:absolute;left:30px;top:14px;width:520px;height:60px;display:flex}
-.agt{flex:1;margin-right:12px;height:60px;border-radius:30px;border:2px solid var(--fg);background:none;color:var(--fg);font:600 19px Roboto,"Helvetica Neue",Arial,sans-serif;padding:0}
+#agtabs{position:absolute;left:30px;top:14px;width:520px;height:48px;display:flex}
+.agt{flex:1;margin-right:12px;height:48px;border-radius:24px;border:2px solid var(--fg);background:none;color:var(--fg);font:600 19px Roboto,"Helvetica Neue",Arial,sans-serif;padding:0}
 .agt:last-child{margin-right:0}
 .agt.on{background:var(--fg);color:var(--bg)}
-#agleg{position:absolute;left:566px;top:12px;width:204px;font-size:16px;line-height:23px;color:var(--muted);text-align:right}
+#agbody .aglh{font-size:16px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);height:34px;line-height:34px;padding-left:6px}
+#agleg{position:absolute;left:566px;top:10px;width:204px;font-size:18px;line-height:26px;color:var(--muted);text-align:right}
 #agleg i,.agrow i,.agchips i{display:inline-block;width:12px;height:12px;margin:0 8px 0 0;vertical-align:middle;flex:none}
 #agleg i{margin:0 0 0 0;margin-right:8px}
 i.cd0{border-radius:50%;background:var(--c,#3b82f6)}
@@ -334,7 +347,7 @@ i.cd2{border-radius:2px;background:var(--c,#22a06b)}
 i.cd3{border-radius:2px;box-shadow:inset 0 0 0 3px var(--c,#a855f7)}
 html[data-theme=night][data-tint=amber] i.cd0,html[data-theme=night][data-tint=amber] i.cd2{background:var(--fg)}
 html[data-theme=night][data-tint=amber] i.cd1,html[data-theme=night][data-tint=amber] i.cd3{box-shadow:inset 0 0 0 3px var(--fg)}
-#agbody{position:absolute;left:30px;top:90px;width:740px;height:356px;overflow:hidden}
+#agbody{position:absolute;left:30px;top:76px;width:740px;height:372px;overflow:hidden}
 .agchips{height:34px;margin-bottom:8px;white-space:nowrap;overflow:hidden}
 .agchips span{display:inline-block;height:34px;line-height:34px;padding:0 14px;margin-right:8px;border-radius:17px;background:var(--tile);font-size:17px;max-width:360px;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
 #aghero{position:relative;height:150px;border-radius:22px;background:var(--tile);padding:14px 24px 0 28px;margin-bottom:12px;display:flex;overflow:hidden}
@@ -363,11 +376,11 @@ html[data-theme=night][data-tint=amber] i.cd1,html[data-theme=night][data-tint=a
 #agnone{padding-top:110px;text-align:center;font-size:26px;color:var(--muted)}
 #agnone2{margin-top:10px;text-align:center;font-size:18px;color:var(--muted)}
 /* ----- football page (p6) and the live chip on the clock page ----- */
-#fbtabs{position:absolute;left:30px;top:14px;width:740px;height:60px;display:flex}
-.fbt{flex:1;margin-right:12px;height:60px;border-radius:30px;border:2px solid var(--fg);background:none;color:var(--fg);font:600 19px Roboto,"Helvetica Neue",Arial,sans-serif;padding:0}
+#fbtabs{position:absolute;left:30px;top:14px;width:740px;height:48px;display:flex}
+.fbt{flex:1;margin-right:12px;height:48px;border-radius:24px;border:2px solid var(--fg);background:none;color:var(--fg);font:600 19px Roboto,"Helvetica Neue",Arial,sans-serif;padding:0}
 .fbt:last-child{margin-right:0}
 .fbt.on{background:var(--fg);color:var(--bg)}
-#fbbody{position:absolute;left:30px;top:90px;width:740px;height:356px;overflow:hidden}
+#fbbody{position:absolute;left:30px;top:76px;width:740px;height:372px;overflow:hidden}
 #fbhero{position:relative;height:178px;border-radius:22px;background:var(--tile);padding:14px 22px 0}
 #fbhero .st{font-size:16px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fbhero.live .st{color:var(--fg);font-weight:700}
@@ -426,7 +439,8 @@ html[data-face=ring] #fbchip{top:332px}
 /* ----- weather animation (behind the clock, deck and weather pages) ----- */
 .page{isolation:isolate}
 .wxfx{position:absolute;left:0;top:0;width:800px;height:480px;overflow:hidden;pointer-events:none;z-index:-1;
-  --fxa:rgba(40,95,175,.72);--fxb:rgba(95,115,150,.30);--fxg:rgba(255,185,30,.34);--fxs:rgba(70,100,150,.75)}
+  --fxa:rgba(40,95,175,.72);--fxb:rgba(120,135,165,.17);--fxg:rgba(255,185,30,.34);--fxs:rgba(70,100,150,.75)}
+html[data-theme=night] #date{color:#a8a8a8}
 html[data-theme=night] .wxfx{--fxa:rgba(150,190,255,.7);--fxb:rgba(200,215,255,.14);--fxg:rgba(215,228,255,.22);--fxs:rgba(255,255,255,.85)}
 html[data-theme=night][data-tint=amber] .wxfx{--fxa:rgba(200,120,30,.6);--fxb:rgba(192,115,28,.10);--fxg:rgba(192,115,28,.2);--fxs:rgba(225,150,50,.85)}
 html[data-style=prism][data-theme=day] .wxfx{--fxa:rgba(255,255,255,.65);--fxb:rgba(255,255,255,.2);--fxg:rgba(255,230,120,.45);--fxs:rgba(255,255,255,.85)}
@@ -439,7 +453,9 @@ html[data-style=aurora][data-theme=day] .wxfx{--fxa:rgba(110,90,230,.45);--fxb:r
 .wxfx .moon{left:566px;top:14px;width:62px;height:62px;overflow:visible;animation:fxbreathe 10s ease-in-out infinite}
 .wxfx .moon circle{fill:var(--fxs);fill-opacity:.13}
 .wxfx .moon path{fill:var(--fxs)}
+.wxfx .moon.new circle{fill:none;stroke:var(--fxs);stroke-opacity:.28;stroke-width:1.5}
 .wxfx .moonglow{left:512px;top:-40px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,var(--fxg) 0,transparent 68%)}
+#pd .wxfx .cl,#p3 .wxfx .cl,#p7 .wxfx .cl,#p6 .wxfx .cl{opacity:.6}
 #pd .wxfx .moon,#pd .wxfx .moonglow,#p3 .wxfx .moon,#p3 .wxfx .moonglow{opacity:.4}
 .wxfx .star{width:3px;height:3px;border-radius:50%;background:var(--fxs);animation:fxtw 3s ease-in-out infinite}
 .wxfx .cl{width:440px;height:150px;-webkit-mask-image:radial-gradient(ellipse at center,#000 35%,transparent 72%);mask-image:radial-gradient(ellipse at center,#000 35%,transparent 72%);background:radial-gradient(circle at 26% 62%,var(--fxb) 0,transparent 36%),radial-gradient(circle at 50% 40%,var(--fxb) 0,transparent 46%),radial-gradient(circle at 76% 64%,var(--fxb) 0,transparent 38%),radial-gradient(circle at 58% 70%,var(--fxb) 0,transparent 40%);animation:fxdrift linear infinite}
@@ -479,8 +495,8 @@ html[data-fx=lite] .wxfx .pt{display:none}
 .cps{position:absolute;left:160px;width:420px;height:44px}
 .cps .bar{position:absolute;left:0;right:0;top:19px;height:6px}
 .cps .knob{position:absolute;top:8px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:var(--fg);box-shadow:0 2px 6px rgba(0,0,0,.35)}
-.cps.auto .knob{opacity:.4}
-.cps.auto .fill{opacity:.18}
+.cps.auto .knob{opacity:.75}
+.cps.auto .fill{opacity:.3}
 .cps.off{opacity:.3}
 .cpv{position:absolute;left:588px;width:78px;height:44px;line-height:44px;text-align:right;font-size:17px;color:var(--muted);font-variant-numeric:tabular-nums}
 .cpa{position:absolute;left:676px;top:2px;width:94px;height:52px;border-radius:26px;border:2px solid var(--fg);background:none;color:var(--fg);font:500 17px Roboto,"Helvetica Neue",Arial,sans-serif;padding:0}
@@ -496,7 +512,7 @@ html[data-fx=lite] .wxfx .pt{display:none}
 .cpt.off{opacity:.28}
 #cpnote{position:absolute;left:30px;right:30px;top:310px;height:22px;font-size:16px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cphandle{position:absolute;left:300px;top:336px;width:200px;height:30px}
-#cphandle i{position:absolute;left:70px;top:12px;width:60px;height:5px;border-radius:3px;background:var(--line)}
+#cphandle i{position:absolute;left:60px;top:11px;width:80px;height:7px;border-radius:3px;background:var(--line)}
 
 /* ----- style chooser (control panel > Style) ----- */
 #stsheet{position:absolute;left:0;top:0;width:800px;height:480px;z-index:9;display:none;background:rgba(0,0,0,.55)}
@@ -1054,9 +1070,11 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
       <div id="prog" data-noswipe><div class="bar"><div class="fill" id="pfill"></div></div>
         <div class="times"><span id="tcur">0:00</span><span id="tdur">0:00</span></div></div>
       <div id="ctrl" data-noswipe>
+        <button class="btn sm" id="bshuf" aria-label="Shuffle"><svg viewBox="0 0 24 24"><path d="M3 7h3.5c5 0 5 10 10 10H21M3 17h3.5c1.6 0 2.7-.9 3.6-2.2M13.9 9.2C14.8 7.9 15.9 7 17.5 7H21M18.5 4.5L21 7l-2.5 2.5M18.5 14.5L21 17l-2.5 2.5"/></svg></button>
         <button class="btn" id="bprev"><svg viewBox="0 0 24 24"><path d="M6 6h2.5v12H6zM20 6v12L10.5 12z"/></svg></button>
         <button class="btn big" id="bplay"></button>
         <button class="btn" id="bnext"><svg viewBox="0 0 24 24"><path d="M15.5 6H18v12h-2.5zM4 6l9.5 6L4 18z"/></svg></button>
+        <button class="btn sm" id="brep" aria-label="Repeat"></button>
       </div>
       <div id="vol" data-noswipe>
         <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
@@ -1107,7 +1125,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
  </div>
  <div id="status" data-noswipe></div>
  <button id="micbtn" data-noswipe><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg></button>
- <div id="wakedot"></div><div id="wtoast"></div><div id="goalbn"></div>
+ <div id="wakedot"></div><div id="wtoast"></div><div id="goalbn"></div><div id="pgname"></div>
  <div id="voice" data-noswipe><div class="dot"></div><div class="vs" id="vstate"></div><div class="vt" id="vtext"></div><div class="vbar"><i></i></div><div class="vh" id="vhint">tap anywhere to cancel</div></div>
  <pre id="logview" data-noswipe></pre><button id="logclose" data-noswipe>close</button><button id="logupd" data-noswipe>check update</button><button id="logmic" data-noswipe>mic test</button><button id="logloop" data-noswipe>record+play</button>
  <div id="dots"></div>
@@ -1118,7 +1136,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     <div class="cplab" style="top:50px">Brightness</div>
     <div class="cps cpi" id="cpbs" style="top:50px"><div class="bar"><div class="fill" id="cpbf"></div></div><div class="knob" id="cpbknob"></div></div>
     <div class="cpv" id="cpbv" style="top:50px"></div>
-    <button class="cpa cpi" id="cpauto" style="top:46px">Auto</button>
+    <button class="cpa cpi" id="cpauto" style="top:46px" aria-label="Automatic brightness">Auto</button>
     <div class="cpn" id="cpbn" style="top:100px"></div>
     <div class="cplab" style="top:124px">Volume</div>
     <div class="cps cpi" id="cpvs" style="top:124px"><div class="bar"><div class="fill" id="cpvf"></div></div><div class="knob" id="cpvknob"></div></div>
@@ -1434,6 +1452,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   // ----- now playing -----
   var PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
   var PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+  function REPEATI(one) { return '<svg viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/>' + (one ? '<path d="M11 10.5l1.5-1v6"/>' : '') + '</svg>'; }
   function renderNow() {
     $('title').textContent = S.title; $('artist').textContent = S.artist; $('album').textContent = S.album;
     $('bplay').innerHTML = S.playing ? PAUSE : PLAY;
@@ -1450,7 +1469,10 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     $('vnote').textContent = showNote ? 'Volume can’t be set on this device' : '';
     $('vnote').style.display = showNote ? 'block' : 'none';
     if (S.art !== shownArt) { shownArt = S.art; setArt(S.art); }
-    $('np').className = S.kind === 'remote' ? 'remote' : '';
+    $('np').className = S.kind === 'remote' ? 'remote' : S.kind === 'podcast' ? 'pod' : '';
+    $('bshuf').className = 'btn sm' + (S.shuffle ? ' on' : '');
+    $('brep').className = 'btn sm' + (S.repeat === 'context' || S.repeat === 'track' ? ' on' : '');
+    $('brep').innerHTML = REPEATI(S.repeat === 'track');
     var dsc = S.desc || '';
     if ($('desc').getAttribute('data-for') !== S.id + '|' + dsc.length) { $('desc').textContent = dsc; $('desc').scrollTop = 0; $('desc').setAttribute('data-for', S.id + '|' + dsc.length); }
     var pk = S.kind === 'podcast' ? 'pod' : 'std';
@@ -1584,6 +1606,8 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     S.playing = !S.playing; renderNow();
     if (NATIVE) Android.cmd(S.playing ? 'play' : 'pause');
   });
+  $('bshuf').addEventListener('click', function () { S.shuffle = !S.shuffle; if (NATIVE) Android.cmd(S.shuffle ? 'shuffle_on' : 'shuffle_off'); renderNow(); });
+  $('brep').addEventListener('click', function () { S.repeat = S.repeat === 'off' || !S.repeat ? 'context' : S.repeat === 'context' ? 'track' : 'off'; if (NATIVE) Android.cmd('repeat_' + S.repeat); renderNow(); });
   $('bnext').addEventListener('click', function () { if (NATIVE) Android.cmd('next'); else { loadTrack(trackIdx + 1); renderNow(); } });
   $('bprev').addEventListener('click', function () { if (NATIVE) Android.cmd('prev'); else { loadTrack(trackIdx - 1); renderNow(); } });
   function volFromX(x) {
@@ -1632,9 +1656,13 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   function pageCount() { return 5 + (nowShown ? 1 : 0) + (lyricsShown ? 1 : 0) + (deckShown ? 1 : 0); }
   function stepPage(p, dir) { var i = ORDER.indexOf(p) + dir; while (i >= 0 && i < ORDER.length && !pageVisible(ORDER[i])) i += dir; return (i < 0 || i >= ORDER.length) ? p : ORDER[i]; }
   function buildDots() { var h = ''; for (var i = 0; i < pageCount(); i++) h += '<i></i>'; dotsEl.innerHTML = h; }
+  var PGNAMES = ['Clock', 'Now playing', 'Lyrics', 'Focus timer', 'Weather', 'Stream Deck', 'Football', 'Agenda'], pgTimer = 0;
   function showPage(p, animate) {
     p = Math.max(0, Math.min(7, p));
     if (!pageVisible(p)) p = (p === 2 && nowShown) ? 1 : 0;
+    if (p !== page && typeof lastTouch === 'number' && Date.now() - lastTouch < 2500) {      // a page you moved to yourself: say which one, briefly
+      var pn = $('pgname'); pn.textContent = PGNAMES[p]; pn.className = 'on'; clearTimeout(pgTimer); pgTimer = setTimeout(function () { pn.className = ''; }, 1300);
+    }
     page = p;
     if (p === 5) homePage = 5; else if (p === 0) homePage = 0;
     var slot = slotOf(page);
@@ -1727,17 +1755,21 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     $('wxrain').innerHTML = h;
   }
   function hourLabel(h) { return (h % 12 === 0 ? 12 : h % 12) + (h < 12 ? ' am' : ' pm'); }
-  function chartSvg(hours) {
-    var n = hours.length, i, tmin = 99, tmax = -99, bars = '', pts = '', lab = '';
-    for (i = 0; i < n; i++) { tmin = Math.min(tmin, hours[i].t); tmax = Math.max(tmax, hours[i].t); }
-    var span = Math.max(3, tmax - tmin);
+  function chartSvg(hours) {      // rain bars along the bottom (percent under the likely ones), the temperature line above with its high and low written on it
+    var n = hours.length, i, tmin = 99, tmax = -99, imin = 0, imax = 0, bars = '', pts = '', lab = '', pct = '';
+    for (i = 0; i < n; i++) { if (hours[i].t < tmin) { tmin = hours[i].t; imin = i; } if (hours[i].t > tmax) { tmax = hours[i].t; imax = i; } }
+    var span = Math.max(3, tmax - tmin), ys = [];
     for (i = 0; i < n; i++) {
-      var x = 6 + i * 30, hh = Math.min(100, hours[i].p) * 0.8, y = 56 - (hours[i].t - tmin) / span * 42;
-      bars += '<rect x="' + x + '" y="' + (112 - hh).toFixed(1) + '" width="20" height="' + hh.toFixed(1) + '" rx="4" style="fill:var(--fg)" opacity="' + (hours[i].p >= 50 ? '.9' : '.26') + '"/>';
+      var x = 6 + i * 30, hh = Math.min(100, hours[i].p) * 0.5, y = 62 - (hours[i].t - tmin) / span * 34;
+      ys.push(y);
+      bars += '<rect x="' + x + '" y="' + (120 - hh).toFixed(1) + '" width="20" height="' + hh.toFixed(1) + '" rx="4" style="fill:var(--fg)" opacity="' + (hours[i].p >= 50 ? '.9' : '.26') + '"/>';
       pts += (i ? ' L' : 'M') + (x + 10) + ' ' + y.toFixed(1);
-      if (i % 3 === 0) lab += '<text x="' + (i === 0 ? x : x + 10) + '" y="132" text-anchor="' + (i === 0 ? 'start' : 'middle') + '" font-size="16" style="fill:var(--muted)">' + hourLabel(hours[i].h) + '</text>';
+      if (i % 3 === 0) lab += '<text x="' + (i === 0 ? x : x + 10) + '" y="142" text-anchor="' + (i === 0 ? 'start' : 'middle') + '" font-size="16" style="fill:var(--muted)">' + hourLabel(hours[i].h) + '</text>';
+      if (hours[i].p >= 50) pct += '<text x="' + (x + 10) + '" y="162" text-anchor="middle" font-size="12" style="fill:var(--muted)">' + Math.round(hours[i].p) + '%</text>';
     }
-    return '<svg width="360" height="138" viewBox="0 0 360 138">' + bars + '<path d="' + pts + '" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--fg)"/>' + lab + '</svg>';
+    function tl(i, up) { var x = Math.max(14, Math.min(346, 16 + i * 30)); return '<text x="' + x + '" y="' + (ys[i] + (up ? -9 : 22)).toFixed(1) + '" text-anchor="middle" font-size="17" font-weight="700" style="fill:var(--fg)">' + Math.round(hours[i].t) + '°</text>'; }
+    var tt = tl(imax, true) + (tmax - tmin >= 1 && Math.abs(imin - imax) > 1 ? tl(imin, true) : '');
+    return '<svg width="360" height="170" viewBox="0 0 360 170">' + bars + '<path d="' + pts + '" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--fg)"/>' + tt + lab + pct + '</svg>';
   }
   var WXV = 'hours';
   function uvLevel(u) { return u < 3 ? ['Low', '#4caf50'] : u < 6 ? ['Moderate', '#fbc02d'] : u < 8 ? ['High', '#fb8c00'] : u < 11 ? ['Very high', '#e53935'] : ['Extreme', '#8e24aa']; }
@@ -1828,7 +1860,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   }
   function moonHtml() {
     var p = moonNow(), lit = (1 - Math.cos(2 * Math.PI * p)) / 2;
-    return '<i class="moonglow" style="opacity:' + (0.25 + 0.75 * lit).toFixed(2) + '"></i><svg class="moon" viewBox="-31 -31 62 62"><circle r="30"/>' + (lit > 0.02 ? '<path d="' + moonPath(p) + '"/>' : '') + '</svg>';
+    return '<i class="moonglow" style="opacity:' + (0.25 + 0.75 * lit).toFixed(2) + '"></i><svg class="moon' + (lit < 0.06 ? ' new' : '') + '" viewBox="-31 -31 62 62"><circle r="30"/>' + (lit > 0.02 ? '<path d="' + moonPath(p) + '"/>' : '') + '</svg>';
   }
   window.__moon = {phase: moonPhase, path: moonPath};      // test hook
   function fxHtml(L) {
@@ -2013,7 +2045,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
       if (lv) h += fbHero(lv, 'live'); else if (up.length) h += fbHero(up[0], 'pre'); else if (rs.length) h += fbHero(rs[0], 'post');
       var rest = lv ? up.slice(0, 2) : up.slice(1, 3);
       if (rest.length) { h += '<div class="fbcard" style="margin-top:12px">'; for (i = 0; i < rest.length; i++) h += '<div class="fbrow"><div class="d">' + fbDay(rest[i].at) + '</div><div class="o">' + fbOpp(rest[i]) + '</div><div class="r">' + fbTime(rest[i].at) + '</div></div>'; h += '</div>'; }
-      if (!lv && rs.length && up.length) { h += '<div class="fbcard" style="margin-top:12px"><div class="fbrow"><div class="d">' + fbDay(rs[0].at) + '</div><div class="o">' + fbOpp(rs[0]) + '</div><div class="r">' + (rs[0].home.sc !== null ? rs[0].home.sc + '-' + rs[0].away.sc : '') + '</div>' + (fbWL(rs[0]) ? '<div class="w ' + fbWL(rs[0]) + '">' + fbWL(rs[0]) + '</div>' : '') + '</div></div>'; }
+      if (rs.length && (lv || up.length)) { h += '<div class="fbcard" style="margin-top:12px"><div class="fbrow"><div class="d">' + fbDay(rs[0].at) + '</div><div class="o">' + fbOpp(rs[0]) + '</div><div class="r">' + (rs[0].home.sc !== null ? rs[0].home.sc + '-' + rs[0].away.sc : '') + '</div>' + (fbWL(rs[0]) ? '<div class="w ' + fbWL(rs[0]) + '">' + fbWL(rs[0]) + '</div>' : '') + '</div></div>'; }
     } else if (FBTAB === 'results') {
       var r6 = fbResults().slice(0, 6);
       if (!r6.length) h = '<div id="fbnone">No results yet</div>';
@@ -2290,6 +2322,15 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
         var tm = dayList(d1, agMidnight(nowMs, 2))[0];
         h += '<div id="agnone">Nothing more today</div>' + (tm ? '<div id="agnone2">Tomorrow: ' + fbTime(tm.s) + ' ' + esc(tm.title) + '</div>' : '<div id="agnone2">Nothing tomorrow either</div>');
       }
+      if (hero) {      // room left under the day's list: what is coming on later days
+        var room = Math.floor((372 - 162 - Math.min(rest.length, max) * 48 - (rest.length ? 12 : 0) - (rest.length > max ? 48 : 0) - 12 - 34) / 48);
+        var later = all.filter(function (e) { return !e.allDay && e.s >= d1; }).sort(function (x, y) { return x.s - y.s; }).slice(0, Math.min(3, room));
+        if (later.length) {
+          h += '<div class="aglh">Coming up</div><div class="agcard">';
+          later.forEach(function (e) { var ld = fbLocal(e.s); h += '<div class="agrow">' + '<div class="t" style="width:96px">' + DAYS[ld.getDay()].slice(0, 3) + ' ' + ld.getDate() + '</div>' + agDot(e.cal) + '<div class="o">' + fbTime(e.s) + ' ' + esc(e.title) + '</div></div>'; });
+          h += '</div>';
+        }
+      }
     } else if (AGTAB === 'tomorrow') {
       var a = d1, b = agMidnight(nowMs, 2), ev2 = dayList(a, b), ch2 = dayAll(a, b);
       h += agChips(ch2);
@@ -2343,6 +2384,8 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     } else {
       S.idle = false; S.id = o.id || ''; S.title = o.title; S.artist = o.artist; S.album = o.album || '';
       S.duration = Math.max(1, o.duration); S.playing = !!o.playing;
+      if (o.shuffle !== undefined) S.shuffle = !!o.shuffle;
+      if (o.repeat !== undefined) S.repeat = o.repeat;
       if (!seeking && Date.now() - seekHold > 2500) S.progress = o.progress;
       if (changed) { S.lyrics = []; buildLyrics(); }
     }
@@ -2588,7 +2631,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
       }
       var ic = slack ? '<svg class="logo multi" viewBox="0 0 24 24">' + DK_SLACK.map(function (p) { return '<path style="--pc:' + p[0] + '" d="' + p[1] + '"/>'; }).join('') + '</svg>' : d.logo ? '<svg class="logo" viewBox="0 0 24 24" style="--bc:' + d.logo.c + '"><path' + (d.logo.fr ? ' fill-rule="' + d.logo.fr + '"' : '') + ' d="' + d.logo.d + '"/></svg>'
                       : '<svg viewBox="0 0 24 24"><path d="' + dpath + (muted ? 'M4 4l16 16' : '') + '"/></svg>';
-      h += '<button class="dkb' + (ok ? '' : ' off') + (muted ? ' on' : '') + (busy ? ' busy' : '') + '" data-a="' + d.a + '">' + ic + (muted ? 'Mic muted' : lab) + '<small>' + cap + '</small></button>';
+      h += '<button class="dkb' + (ok ? '' : ' off') + (muted ? ' on' : '') + (busy ? ' busy' : '') + '" data-a="' + d.a + '">' + ic + (muted ? 'Mic muted' : lab) + '<small>' + (cap || (!ok && t ? 'not on this Mac' : '')) + '</small></button>';
     }
     $('dkgrid').innerHTML = h;
   }
@@ -2790,12 +2833,12 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     if (sig === CPSIG) return; CPSIG = sig;
     $('cptiles').innerHTML =
       cpTile('wake', 'Wake word', CP.wake ? 'on' : 'off', CP_ICON.mic, CP.wake ? 'on' : '') +
-      cpTile('theme', look === 'night' ? 'Night' : 'Day', THEME_FORCE ? 'tap: auto' : 'auto', look === 'night' ? CP_ICON.moon : CP_ICON.sun, THEME_FORCE ? 'on' : '') +
-      cpTile('tint', 'Night tint', TINT === 'amber' ? 'amber' : 'white', CP_ICON.drop, TINT === 'amber' ? 'on' : '') +
+      cpTile('theme', look === 'night' ? 'Night look' : 'Day look', THEME_FORCE ? 'locked' : 'automatic', look === 'night' ? CP_ICON.moon : CP_ICON.sun, THEME_FORCE ? 'on' : '') +
+      cpTile('tint', 'Night glow', TINT === 'amber' ? 'amber' : 'white', CP_ICON.drop, TINT === 'amber' ? 'on' : '') +
       cpTile('mic', muted ? 'Mic muted' : 'Mac mic', micOk ? dkCap(t) : 'no Mac', CP_ICON.laptop, (muted ? 'on' : '') + (micOk ? '' : ' off')) +
       cpTile('style', 'Style', styleName(STYLE), CP_ICON.style, '') +
-      cpTile('log', 'Log', 'open', CP_ICON.log, '') +
-      cpTile('upd', 'Updates', 'check', CP_ICON.down, '');
+      cpTile('log', 'Log', 'show', CP_ICON.log, '') +
+      cpTile('upd', 'Update', 'check now', CP_ICON.down, '');
   }
   $('cptiles').addEventListener('click', function (e) {
     var el = e.target; while (el && el !== this && !(el.getAttribute && el.getAttribute('data-t'))) el = el.parentNode;
