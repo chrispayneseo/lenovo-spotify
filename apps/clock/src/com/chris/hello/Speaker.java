@@ -261,7 +261,7 @@ final class Speaker {
             while ((line = r.readLine()) != null) {
                 Log.i(TAG, line);
                 // keep only real log lines (they start with '['): drops the multi-line account dump; drop TRACE and anything with tokens
-                if (line.startsWith("[") && !line.contains("TRACE") && !line.contains("oken") && !line.contains("access_")) log(line.replaceFirst("^\\[[^ ]+ ", "["));
+                if (line.startsWith("[") && !line.contains("TRACE") && !line.contains("oken") && !line.contains("access_") && !line.toLowerCase().contains("authenticated")) log(line.replaceFirst("^\\[[^ ]+ ", "["));
                 // keep the last line that says something useful (login / errors)
                 if (line.contains("Authenticated") || line.contains("ERROR") || line.contains("WARN") || line.contains("Connected")
                         || line.contains("Loading") || line.contains("panicked")) {

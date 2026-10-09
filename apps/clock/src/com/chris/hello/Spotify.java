@@ -32,6 +32,10 @@ final class Spotify {
     private long accessExpiresAt;
     /** Epoch millis before which no API call should be made (429 Retry-After). */
     long backoffUntil;
+    /** Set when Spotify says the login is no longer valid (invalid_grant): stop asking for a while instead of hitting the token endpoint every poll. */
+    private long authDeadUntil;
+    private static final long AUTH_RETRY_MS = 10 * 60 * 1000L;
+    private static final int MAX_BODY = 4 * 1024 * 1024;
 
     Spotify(Context ctx, String clientId, String seedRefreshToken) {
         this.prefs = ctx.getSharedPreferences("spotify", Context.MODE_PRIVATE);
@@ -54,7 +58,7 @@ final class Spotify {
         if (in == null) return new byte[0];
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] b = new byte[8192]; int n;
-        while ((n = in.read(b)) > 0) out.write(b, 0, n);
+        while ((n = in.read(b)) > 0) { out.write(b, 0, n); if (out.size() > MAX_BODY) { in.close(); throw new Exception("response too large"); } }
         in.close();
         return out.toByteArray();
     }
@@ -88,7 +92,11 @@ final class Spotify {
         String form = "grant_type=refresh_token&client_id=" + URLEncoder.encode(clientId, "UTF-8")
                 + "&refresh_token=" + URLEncoder.encode(refreshToken, "UTF-8");
         Resp r = http("POST", TOKEN_URL, "application/x-www-form-urlencoded", form.getBytes("UTF-8"), null);
-        if (r.code != 200) throw new Exception("token refresh HTTP " + r.code + " " + r.body);
+        if (r.code != 200) {
+            if (isRevoked(r.code, r.body)) { authDeadUntil = System.currentTimeMillis() + AUTH_RETRY_MS; throw new Exception("login revoked, reconnect Spotify (token HTTP " + r.code + ")"); }
+            throw new Exception("token refresh HTTP " + r.code);
+        }
+        authDeadUntil = 0;
         JSONObject j = new JSONObject(r.body);
         accessToken = j.getString("access_token");
         accessExpiresAt = System.currentTimeMillis() + (j.optLong("expires_in", 3600) - 60) * 1000L;
@@ -99,7 +107,14 @@ final class Spotify {
         }
     }
 
+    /** Spotify answers 400/401 with error "invalid_grant" (or "invalid_client") when the refresh token was revoked or the app removed. */
+    static boolean isRevoked(int code, String body) {
+        return (code == 400 || code == 401) && body != null && (body.contains("invalid_grant") || body.contains("invalid_client"));
+    }
+
     private String token() throws Exception {
+        long dead = authDeadUntil - System.currentTimeMillis();
+        if (dead > 0) throw new Exception("login revoked, reconnect Spotify (next try in " + (dead / 1000) + "s)");
         if (accessToken == null || System.currentTimeMillis() >= accessExpiresAt) refresh();
         return accessToken;
     }
@@ -250,8 +265,8 @@ final class Spotify {
     // ---- lyrics (LRCLIB, unofficial community service; synced lines only) ----
     private static final Map<String, JSONArray> lyricCache = new HashMap<String, JSONArray>();
 
-    static synchronized JSONArray lyrics(String id, String title, String artist, String album, double duration) {
-        if (lyricCache.containsKey(id)) return lyricCache.get(id);
+    static JSONArray lyrics(String id, String title, String artist, String album, double duration) {
+        synchronized (lyricCache) { if (lyricCache.containsKey(id)) return lyricCache.get(id); }       // the lock covers the cache only, never the network calls
         JSONArray lines = new JSONArray();
         try {
             String q = "track_name=" + URLEncoder.encode(title, "UTF-8") + "&artist_name=" + URLEncoder.encode(artist.split(", ")[0], "UTF-8")
@@ -278,8 +293,7 @@ final class Spotify {
             if (synced != null && synced.length() > 0) lines = parseLrc(synced);
             if (lines.length() == 0 && plain != null && plain.length() > 0) lines = parsePlain(plain);   // time -1 = not synced
         } catch (Exception e) { return null; }     // network error: do not cache, try again next time
-        if (lyricCache.size() > 40) lyricCache.clear();
-        lyricCache.put(id, lines);
+        synchronized (lyricCache) { if (lyricCache.size() > 40) lyricCache.clear(); lyricCache.put(id, lines); }
         return lines;
     }
 

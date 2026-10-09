@@ -80,6 +80,7 @@ def flush_print(msg):
 def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_print, pocketcasts=None, watch=None):
     class H(BaseHTTPRequestHandler):
         server_version = "ClockVoice"
+        timeout = 40                      # a stalled or slow client frees its thread after 40 s (a 30 s phrase uploads well inside that)
         def log_message(self, *a): pass
 
         def reply(self, code, obj):

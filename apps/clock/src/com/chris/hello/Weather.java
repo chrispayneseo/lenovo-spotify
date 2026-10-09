@@ -66,6 +66,12 @@ final class Weather {
         status = "waiting for Wi-Fi";
     }
 
+    /** Ends the refresh thread (the Activity is going away; a new Weather starts its own). */
+    void stop() {
+        if (current == this) current = null;
+        try { if (h != null) h.removeCallbacksAndMessages(null); thread.quit(); } catch (Exception e) { Log.w(TAG, "stop: " + e); }
+    }
+
     String cached() { return cached; }
     String status() { return "WEATHER " + status; }
 
@@ -104,7 +110,7 @@ final class Weather {
                 Log.w(TAG, status);
                 next = RETRY_MS;
             }
-            h.postDelayed(this, next);
+            if (current == Weather.this) h.postDelayed(this, next);
         }
     };
 
@@ -148,7 +154,7 @@ final class Weather {
             InputStream in = c.getInputStream();
             ByteArrayOutputStream bo = new ByteArrayOutputStream();
             byte[] b = new byte[8192]; int n;
-            while ((n = in.read(b)) > 0) bo.write(b, 0, n);
+            while ((n = in.read(b)) > 0) { bo.write(b, 0, n); if (bo.size() > 1024 * 1024) throw new Exception("response too large"); }
             return bo.toString("UTF-8");
         } finally { c.disconnect(); }
     }

@@ -27,6 +27,8 @@ final class DellVoice {
     private final Voice.Sink sink;
     private volatile boolean cancel, busy;
     volatile WakeWord wake;          // lets go of the microphone before this session opens it
+    /** True when the wake word (not the mic button) started the session: the text then waits for a tap instead of sending itself, so TV or chatter after a false trigger is never filed unseen. */
+    volatile boolean confirmTap;
 
     DellVoice(Context ctx, Voice.Sink sink) { this.ctx = ctx; this.sink = sink; }
 
@@ -127,7 +129,7 @@ final class DellVoice {
             if (cancel) { sink.state("cancelled", ""); return; }
             String text = new JSONObject(new String(resp, "UTF-8")).optString("text", "").trim();
             if (text.length() == 0) sink.state("error", "I did not catch that.");
-            else { Log.i(TAG, "heard " + text.length() + " chars"); sink.state("heard", text); }
+            else { Log.i(TAG, "heard " + text.length() + " chars"); sink.state(confirmTap ? "heardtap" : "heard", text); }
         } catch (Throwable e) { fail(e);
         } finally { try { if (rec != null) { rec.stop(); rec.release(); } } catch (Exception e) { } }
     }

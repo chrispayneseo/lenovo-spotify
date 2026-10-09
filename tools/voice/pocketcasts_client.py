@@ -20,8 +20,11 @@ def default_http(method, url, headers, body):
     req = urllib.request.Request(url, data=body, method=method, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
-            raw = r.read()
-            return r.status, (json.loads(raw) if raw else None)
+            raw = r.read(8 * 1024 * 1024)
+            try:
+                return r.status, (json.loads(raw) if raw else None)
+            except ValueError:          # an HTML error page or a changed format: treat as "no usable answer", not a crash
+                return r.status, None
     except urllib.error.HTTPError as e:
         return e.code, None
 
@@ -90,9 +93,7 @@ class PocketCasts:
 
     def phone_head(self):
         """The episode at the top of Up Next (the one loaded in a Pocket Casts app) with its saved position, or None. Two light calls."""
-        raw = self._post("/up_next/list").get("episodes", [])
-        if isinstance(raw, dict):
-            raw = [dict(v, uuid=k) for k, v in raw.items()]
+        raw = _episodes(self._post("/up_next/list").get("episodes", []))
         if not raw:
             return None
         e = raw[0]
@@ -103,7 +104,7 @@ class PocketCasts:
                 return None
         pu = e.get("podcast") or e.get("podcastUuid") or ""
         pos = dur = 0
-        for x in self._post("/user/in_progress").get("episodes", []):
+        for x in _episodes(self._post("/user/in_progress").get("episodes", [])):
             if x.get("uuid") == e.get("uuid"):
                 pos, dur = _num(x.get("playedUpTo")), _num(x.get("duration"))
                 break
@@ -113,16 +114,14 @@ class PocketCasts:
     def _build(self):
         shows = self._shows(force=True)
         prog = []
-        for e in self._post("/user/in_progress").get("episodes", []):
+        for e in _episodes(self._post("/user/in_progress").get("episodes", [])):
             if e.get("playingStatus") == 3:
                 continue
             dur, pos = _num(e.get("duration")), _num(e.get("playedUpTo"))
             prog.append({"id": e.get("uuid", ""), "title": e.get("title", ""), "show": e.get("podcastTitle") or shows.get(e.get("podcastUuid"), ""),
                          "art": ART % e["podcastUuid"] if e.get("podcastUuid") else "", "pos": pos, "dur": dur,
                          "podcast": e.get("podcastUuid") or "", "url": e.get("url") or ""})
-        raw = self._post("/up_next/list").get("episodes", [])
-        if isinstance(raw, dict):
-            raw = [dict(v, uuid=k) for k, v in raw.items()]
+        raw = _episodes(self._post("/up_next/list").get("episodes", []))
         nxt = []
         seen = set(e["id"] for e in prog[:MAX_ROWS])        # the episode being listened to also sits at the top of Up Next: show it once
         for e in [x for x in raw if x.get("uuid") not in seen][:MAX_QUEUE]:
@@ -169,6 +168,13 @@ class PocketCasts:
     def _check(podcast, episode):
         if not (UUID.match(podcast or "") and UUID.match(episode or "")):
             raise ValueError("bad id")
+
+
+def _episodes(raw):
+    """Up Next arrives as a list or as {uuid: episode}; anything else (the format changed) is an empty list, and non-dict entries are dropped."""
+    if isinstance(raw, dict):
+        raw = [dict(v, uuid=k) for k, v in raw.items() if isinstance(v, dict)]
+    return [e for e in raw if isinstance(e, dict)] if isinstance(raw, list) else []
 
 
 def _num(v):

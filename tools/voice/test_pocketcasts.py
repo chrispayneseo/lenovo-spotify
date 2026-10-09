@@ -98,4 +98,15 @@ check("endpoint /podcasts/done", post(pp, "/podcasts/done", {"podcast": U2, "epi
 check("endpoint refuses bad ids and bad tokens", post(pp, "/podcasts/progress", {"podcast": "x y", "episode": U1, "position": 1})[0] == 400 and post(pp, "/podcasts/done", {"podcast": U2, "episode": U1}, tok="x")[0] == 401)
 check("endpoint /podcasts/url", get(pp, "/podcasts/url?uuid=" + U1) == (200, {"url": "https://cdn.example/ep.mp3", "podcast": "p1"}) and get(pp, "/podcasts/url?uuid=bad%20id")[0] == 400)
 check("write endpoints 404 when not set up", post(serve(pc.PocketCasts("", "")), "/podcasts/done", {"podcast": U2, "episode": U1})[0] == 404)
+# ---- the unofficial API changing under us: odd shapes must give a clean error or an empty list, never a crash ----
+import http.server
+class Odd(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_POST(self):
+        self.send_response(200); self.send_header("Content-Type", "text/html"); self.end_headers(); self.wfile.write(b"<html>maintenance</html>")
+oddsrv = http.server.HTTPServer(("127.0.0.1", 0), Odd); threading.Thread(target=oddsrv.serve_forever, daemon=True).start()
+st, data = pc.default_http("POST", "http://127.0.0.1:%d/x" % oddsrv.server_address[1], {}, b"")
+check("a 200 with an HTML body is (200, None), not a JSONDecodeError", (st, data) == (200, None))
+odd = pc.PocketCasts("a@b.c", "pw", http=lambda m, u, h, b: (200, {"token": "t"}) if u.endswith("/user/login") else (200, {"episodes": "not a list", "podcasts": None}))
+check("changed response shapes give no phone head and an empty snapshot instead of a crash", odd.phone_head() is None and odd.snapshot()["inProgress"] == [] and odd.snapshot()["upNext"] == [])
 print("pocketcasts tests ok:", ok)

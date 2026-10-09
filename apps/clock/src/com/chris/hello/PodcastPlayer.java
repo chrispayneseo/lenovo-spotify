@@ -264,6 +264,15 @@ final class PodcastPlayer {
         if (idleState) host.js("window.__state({idle:true})");
     }
 
+    /** The Activity is going away: save the place, let go of the player and end the threads. */
+    void shutdown() {
+        h.post(new Runnable() { @Override public void run() {
+            try { if (loaded) unload(false); else releasePlayer(); } catch (Exception e) { Log.w(TAG, "shutdown: " + e); }
+            ht.quitSafely();
+        } });
+        io.shutdown();
+    }
+
     /** Spotify (or anything else) started playing: stop here and keep the place. */
     void yieldToSpotify() { h.post(new Runnable() { @Override public void run() { if (loaded) unload(false); } }); }
 

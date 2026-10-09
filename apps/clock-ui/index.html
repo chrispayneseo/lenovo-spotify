@@ -1239,7 +1239,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
 
   // ----- helpers -----
   function $(id) { return document.getElementById(id); }
-  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function mmss(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + pad(s % 60); }
   var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -2433,19 +2433,25 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   $('micbtn').addEventListener('pointerdown', function () { wakeLong = false; wakeLP = setTimeout(function () { wakeLong = true; try { var on = Android.wakeToggle(); wtoast(on ? 'Wake word on: say "Alfred"' : 'Wake word off'); if (!on) window.__wake(false); } catch (e) {} }, 1000); });
   window.addEventListener('pointerup', function () { clearTimeout(wakeLP); });
   $('micbtn').addEventListener('click', function () { if (wakeLong) { wakeLong = false; return; } $('voice').className = 'open listen'; $('vstate').textContent = 'starting'; $('vtext').textContent = ''; $('vhint').textContent = 'tap anywhere to cancel'; Android.voiceStart(); });
-  $('voice').addEventListener('click', function () { try { Android.voiceCancel(); } catch (e) {} voiceClose(); });
+  var voiceNeedsTap = false;     // started by the wake word: the text is only sent when the person taps it
+  $('voice').addEventListener('click', function () {
+    if (voiceNeedsTap && voiceText) { voiceNeedsTap = false; voiceSendNow(); return; }
+    voiceNeedsTap = false; try { Android.voiceCancel(); } catch (e) {} voiceClose();
+  });
   function voiceSendNow() { clearTimeout(voiceTimer); var t = voiceText; voiceText = ''; $('voice').className = 'open'; $('vstate').textContent = 'sending'; $('vhint').textContent = ''; try { Android.voiceSend(t); } catch (e) {} }
-  // states from the shell: loading, listening, thinking, heard (text; sends itself after 4 s), sending, sent, error, cancelled
+  // states from the shell: loading, listening, thinking, heard (text; sends itself after 4 s), heardtap (wake word: sent only on a tap, dropped after 15 s), sending, sent, error, cancelled
   window.__voice = function (st, text) {
     var v = $('voice');
-    if (st === 'cancelled') { voiceClose(); return; }
+    if (st === 'cancelled') { voiceNeedsTap = false; voiceClose(); return; }
     clearTimeout(voiceTimer);
+    var tapMode = st === 'heardtap'; if (tapMode) st = 'heard'; else if (st !== 'sending') voiceNeedsTap = false;
     var cls = 'open' + (st === 'listening' || st === 'loading' || st === 'thinking' ? ' listen' : '') + (st === 'heard' ? ' confirm' : '') + (st === 'sent' ? ' sent' : '');
     v.className = cls;
     $('vstate').textContent = ({ listening: 'listening', loading: 'getting ready', thinking: 'thinking', heard: 'I heard', sending: 'sending', sent: 'sent to Alfred', error: 'problem' })[st] || st;
     $('vtext').textContent = st === 'heard' ? text : text || (st === 'listening' ? 'Speak now...' : '');
-    $('vhint').textContent = st === 'heard' ? 'sending to Alfred in 4 seconds, tap anywhere to cancel' : st === 'listening' ? 'stops by itself when you pause, tap to cancel' : st === 'sent' || st === 'sending' ? '' : 'tap anywhere to cancel';
-    if (st === 'heard') { voiceText = text; voiceTimer = setTimeout(voiceSendNow, 4000); }
+    $('vhint').textContent = st === 'heard' && tapMode ? 'tap here to send to Alfred, or wait to drop it' : st === 'heard' ? 'sending to Alfred in 4 seconds, tap anywhere to cancel' : st === 'listening' ? 'stops by itself when you pause, tap to cancel' : st === 'sent' || st === 'sending' ? '' : 'tap anywhere to cancel';
+    if (st === 'heard' && tapMode) { voiceText = text; voiceNeedsTap = true; voiceTimer = setTimeout(function () { voiceNeedsTap = false; try { Android.voiceCancel(); } catch (e) {} voiceClose(); }, 15000); }
+    else if (st === 'heard') { voiceText = text; voiceTimer = setTimeout(voiceSendNow, 4000); }
     else if (st === 'sent') voiceTimer = setTimeout(voiceClose, 2500);
     else if (st === 'error') voiceTimer = setTimeout(voiceClose, 5000);
   };

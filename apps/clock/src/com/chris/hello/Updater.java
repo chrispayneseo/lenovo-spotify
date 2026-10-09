@@ -27,6 +27,7 @@ final class Updater {
     private final Context ctx;
     private volatile String status = "waiting for the updater";
     private volatile boolean heard;
+    private BroadcastReceiver statusReceiver;
 
     Updater(Context ctx, JSONObject unusedConfig) { this.ctx = ctx; }
 
@@ -123,7 +124,7 @@ final class Updater {
             // No broadcastPermission here on purpose: the updater app DEFINES com.chris.updater.CONTROL but (in the system image built on 2026-10-06)
             // did not request it, so it does not hold it, and a receiver that demands the permission from the sender would drop every reply.
             // The updater's own protection (its receiver requires CONTROL from the sender) still keeps other apps from commanding it.
-            ctx.registerReceiver(new BroadcastReceiver() {
+            statusReceiver = new BroadcastReceiver() {
                 @Override public void onReceive(Context c, Intent i) {
                     heard = true;
                     String s = i.getStringExtra("status");
@@ -132,9 +133,16 @@ final class Updater {
                     if (url != null && url.startsWith(HINT_PREFIX) && sha != null && sha.matches("[0-9a-fA-F]{64}"))
                         ctx.getSharedPreferences("voice", Context.MODE_PRIVATE).edit().putString("model_url", url).putString("model_sha", sha).apply();
                 }
-            }, new IntentFilter("com.chris.hello.UPDATER_STATUS"));
+            };
+            ctx.registerReceiver(statusReceiver, new IntentFilter("com.chris.hello.UPDATER_STATUS"));
         } catch (Exception e) { Log.w(TAG, "receiver: " + e); }
         send("com.chris.updater.STATUS", -1);
+    }
+
+    /** Unregisters the status receiver (the Activity is going away). */
+    void stop() {
+        try { if (statusReceiver != null) ctx.unregisterReceiver(statusReceiver); } catch (Exception e) { }
+        statusReceiver = null;
     }
 
     void checkSoon() { status = "asking the updater"; send("com.chris.updater.CHECK", -1); }

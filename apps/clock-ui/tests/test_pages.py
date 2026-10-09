@@ -296,6 +296,24 @@ with sync_playwright() as p:
     pg.evaluate("window.__voice('error','The Dell is not reachable')")
     check(pg.evaluate("document.getElementById('vtext').textContent") == 'The Dell is not reachable', "error text is shown (Dell off)")
     pg.close()
+    # wake word started the session: the text waits for a tap (never sent unseen), and is dropped after 15 s
+    pg = load(); v = lambda: pg.evaluate("window.__v||[]"); cls = lambda i: pg.evaluate("document.getElementById('%s').className" % i)
+    pg.click('#micbtn'); pg.evaluate("window.__voice('heardtap','TV chatter')")
+    pg.wait_for_timeout(5500)
+    check(v() == ['start'] and 'confirm' in cls('voice') and 'tap here to send' in pg.evaluate("document.getElementById('vhint').textContent"), "wake word: text is NOT sent after 4 s, it waits for a tap (got %s)" % v())
+    pg.click('#voice', position={'x': 100, 'y': 300}); pg.wait_for_timeout(200)
+    check(v() == ['start', 'send:TV chatter'], "wake word: a tap sends it (got %s)" % v())
+    pg.close()
+    pg = load(); v = lambda: pg.evaluate("window.__v||[]")
+    pg.click('#micbtn'); pg.evaluate("window.__voice('heardtap','TV chatter')"); pg.wait_for_timeout(15500)
+    check(v() == ['start', 'cancel'] and pg.evaluate("document.getElementById('voice').className") == '', "wake word: untouched for 15 s, the text is dropped and never sent (got %s)" % v())
+    pg.close()
+    # hostile text from a service (device name, queue entry) is shown as text, never as markup
+    pg = load(); state = helpers(pg)
+    state()
+    pg.evaluate("""window.__devices([{id:'x', n:'Bad"><b id="pwn">hi</b>', t:"Spk'er", v:true, sel:false}])"""); pg.click('#devbtn'); pg.wait_for_timeout(200)
+    check(pg.evaluate("document.getElementById('pwn')") is None and 'Bad"><b id="pwn">hi</b>' in pg.evaluate("document.getElementById('devlist').textContent"), "a device name with markup and quotes is shown as plain text")
+    pg.close()
     # wake word: long-press the mic toggles it (and does not start a recording); the dot shows while armed
     pg = load(); v = lambda: pg.evaluate("window.__v||[]")
     box = pg.locator('#micbtn').bounding_box(); cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2

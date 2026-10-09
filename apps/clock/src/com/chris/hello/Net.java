@@ -21,6 +21,30 @@ final class Net {
         return false;
     }
 
+    /** True when the raw HTTP request carries the token as an "X-Token:" header or a "token=" query parameter (constant-time compare). */
+    static boolean requestHasToken(String request, String token) {
+        if (request == null || token == null || token.length() < 16) return false;
+        String found = null;
+        for (String line : request.split("\r?\n")) {
+            if (line.regionMatches(true, 0, "X-Token:", 0, 8)) { found = line.substring(8).trim(); break; }
+        }
+        if (found == null) {
+            int q = request.indexOf("token=");
+            if (q >= 0) { int e = q + 6; while (e < request.length() && "&# \r\n".indexOf(request.charAt(e)) < 0) e++; found = request.substring(q + 6, e); }
+        }
+        if (found == null) return false;
+        return java.security.MessageDigest.isEqual(found.getBytes(java.nio.charset.Charset.forName("UTF-8")), token.getBytes(java.nio.charset.Charset.forName("UTF-8")));
+    }
+
+    /** Share of /data that is free, 0-100, or -1 when it cannot be read. */
+    static int dataFreePercent() {
+        try {
+            android.os.StatFs st = new android.os.StatFs("/data");
+            long total = st.getBlockCountLong();
+            return total <= 0 ? -1 : (int) (st.getAvailableBlocksLong() * 100 / total);
+        } catch (Throwable t) { return -1; }
+    }
+
     static List<byte[]> localIpv4() {
         List<byte[]> out = new ArrayList<byte[]>();
         try {

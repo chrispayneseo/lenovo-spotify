@@ -113,7 +113,8 @@ final class UpdateWork {
         int pend = sp.getInt("pending_vc", 0);
         if (pend > 0) {
             if (have == pend && sp.getInt("good_vc", 0) >= pend) sp.edit().remove("pending_vc").commit();
-            else if (have == pend && System.currentTimeMillis() - sp.getLong("pending_at", 0) > HEALTH_WAIT_MS) {
+            else if (have == pend && HealthClock.awakeMs(sp.getLong("pending_at", 0), sp.getLong("pending_up", 0), System.currentTimeMillis(),
+                    android.os.SystemClock.elapsedRealtime()) > HEALTH_WAIT_MS) {         // powered-on time only: an evening with the clock unplugged does not count
                 rollback(c, pend, "v" + pend + " never reported healthy");
                 return;
             } else if (have != pend && have > 0) sp.edit().remove("pending_vc").commit();    // another version is running now
@@ -140,7 +141,7 @@ final class UpdateWork {
         String sha = UpdateVerify.sha256Hex(apk);
         if (!sha.equalsIgnoreCase(j.getString("apkSha256"))) { apk.delete(); setStatus(c, "REJECTED: apk hash mismatch"); return; }
         setStatus(c, "installing v" + want);
-        sp.edit().putInt("pending_vc", want).putLong("pending_at", System.currentTimeMillis()).commit();
+        sp.edit().putInt("pending_vc", want).putLong("pending_at", System.currentTimeMillis()).putLong("pending_up", android.os.SystemClock.elapsedRealtime()).commit();
         install(c, apk);
     }
 

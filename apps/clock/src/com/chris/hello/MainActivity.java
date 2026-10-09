@@ -50,9 +50,13 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private JSONObject config = new JSONObject();
-    private Spotify spotify;
+    private volatile Spotify spotify;
+    private BroadcastReceiver wifiReceiver;
+    private DiagServer diag;
     private final ScheduledExecutorService net = Executors.newSingleThreadScheduledExecutor();    // polling + commands, serial
     private final ScheduledExecutorService extras = Executors.newSingleThreadScheduledExecutor(); // covers + lyrics
+    private final ScheduledExecutorService aux = Executors.newSingleThreadScheduledExecutor();    // the Dell (podcast display): a slow or absent Dell must never delay Spotify
+    private final ScheduledExecutorService queueEx = Executors.newSingleThreadScheduledExecutor(); // up-next list: not stuck behind a slow lyrics download
     private volatile boolean active;
     private volatile boolean playing;
     private volatile String lastId = "";
@@ -84,7 +88,7 @@ public class MainActivity extends Activity {
     private PodcastPlayer podPlayer;
     private volatile boolean remoteShown;          // the page is showing a podcast that plays in another Pocket Casts app
     private String remoteId = "";
-    private int remoteFails;
+    private volatile int remoteFails;
     private volatile String testNote = "";
     private volatile String micNote = "";
     private volatile java.util.concurrent.CountDownLatch permLatch;
@@ -94,18 +98,21 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        MainActivity old = live;                                   // an earlier instance that was never torn down must not keep running beside this one
+        if (old != null && old != this) old.teardown();
         if (Updater.noteStart(this)) { Log.w(TAG, "rolling back a bad update"); }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
         loadConfig();
         IntentFilter f = new IntentFilter();
         f.addAction(WifiManager.SUPPLICANT_STATE_CHANGED_ACTION);
-        registerReceiver(new BroadcastReceiver() {
+        wifiReceiver = new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) {
                 SupplicantState st = i.getParcelableExtra(WifiManager.EXTRA_NEW_STATE);
                 int err = i.getIntExtra(WifiManager.EXTRA_SUPPLICANT_ERROR, 0);
                 supState = String.valueOf(st) + (err != 0 ? " err" + err : "");     // err1 = authentication failed (wrong password)
             }
-        }, f);
+        };
+        registerReceiver(wifiReceiver, f);
         nightBrightness = config.optDouble("nightBrightness", 0.12);
 
         createWebView();
@@ -123,13 +130,13 @@ public class MainActivity extends Activity {
         wake = new WakeWord(this, voice, new WakeWord.Host() {
             @Override public boolean sessionBusy() { return dellVoice.busy(); }
             @Override public boolean musicPlaying() { return playing || podPlayer != null && podPlayer.isPlaying(); }
-            @Override public void triggered() { if (speaker != null) speaker.duck(true); if (podPlayer != null) podPlayer.duck(true); dellVoice.start(); }       // music down at once, before the listening screen
+            @Override public void triggered() { if (speaker != null) speaker.duck(true); if (podPlayer != null) podPlayer.duck(true); dellVoice.confirmTap = true; dellVoice.start(); }       // music down at once, before the listening screen
             @Override public void armed(boolean on, String note) { js("window.__wake&&window.__wake(" + on + ")"); }
         });
         dellVoice.wake = wake;
         wake.startIfEnabled();
         podcasts = new Podcasts(this, new Podcasts.Sink() { @Override public void push(String json) { js("window.__podcasts&&window.__podcasts(" + json + ")"); } });
-        ui.postDelayed(new Runnable() { @Override public void run() { remoteTick(); ui.postDelayed(this, 15000); } }, 20000);       // is a podcast playing in another Pocket Casts app?
+        ui.postDelayed(new Runnable() { @Override public void run() { remoteTick(); ui.postDelayed(this, remoteFails >= 4 ? 120000 : 15000); } }, 20000);       // every 15 s; every 2 minutes while the Dell has been unreachable       // is a podcast playing in another Pocket Casts app?
         podPlayer = new PodcastPlayer(this, podcasts, new PodcastPlayer.Host() {
             @Override public void js(String script) { MainActivity.this.js(script); }
             @Override public void spotifyPause() { if (playing) command("pause", null, true); }
@@ -163,9 +170,10 @@ public class MainActivity extends Activity {
         if (ls != null && ls.optString("credentials").length() > 0) speaker = new Speaker(this, ls);
         if (speaker != null) speaker.log(updater.diag()); else Log.i(TAG, updater.diag());
         logSystemDiag();
-        new DiagServer(this, updater, speaker).extra(new DiagServer.Extra() { @Override public String lines() {
+        diag = new DiagServer(this, updater, speaker).extra(new DiagServer.Extra() { @Override public String lines() {
             return (weather == null ? "" : weather.status() + "\n") + (football == null ? "" : football.status() + "\n") + (agenda == null ? "" : agenda.status() + "\n") + (deck == null ? "" : deck.status() + "\n");
-        } }).start();                           // maintenance: curl http://<clock-ip>:5557/
+        } });                                       // maintenance: curl -H "X-Token: <token from the log view>" http://<clock-ip>:5557/
+        diag.start();
         hideSystemUi();
     }
 
@@ -270,7 +278,39 @@ public class MainActivity extends Activity {
 
     @Override protected void onStart() { DiagServer.event("clock activity onStart"); super.onStart(); ui.removeCallbacks(watchdog); ui.postDelayed(watchdog, 15000); active = true; gen++; net.execute(newLoop(gen)); }
     @Override protected void onStop() { DiagServer.event("clock activity onStop"); active = false; ui.removeCallbacks(watchdog); super.onStop(); }
-    @Override protected void onDestroy() { if (live == this) live = null; active = false; if (speaker != null) speaker.stop(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (live == this) live = null; teardown(); super.onDestroy(); }
+
+    private boolean tornDown;
+
+    /** Ends everything this instance started (threads, sockets, receivers, timers) so a re-created Activity does not run beside a leftover copy. */
+    private synchronized void teardown() {
+        if (tornDown) return;
+        tornDown = true; active = false; gen++;
+        ui.removeCallbacksAndMessages(null);
+        try { if (wifiReceiver != null) unregisterReceiver(wifiReceiver); } catch (Exception e) { }
+        if (weather != null) weather.stop();
+        if (updater != null) updater.stop();
+        if (diag != null) diag.stop();
+        if (wake != null) wake.stop();
+        if (podPlayer != null) podPlayer.shutdown();
+        if (speaker != null) speaker.stop();
+        net.shutdownNow(); extras.shutdownNow(); aux.shutdownNow(); queueEx.shutdownNow();
+    }
+
+    /** ProvisionReceiver changed the stored config (Wi-Fi, Spotify login, timezone, lyrics): apply it without a restart. */
+    static void reconfigure() {
+        final MainActivity a = live;
+        if (a == null) return;
+        a.ui.post(new Runnable() { @Override public void run() {
+            a.loadConfig();
+            a.nightBrightness = a.config.optDouble("nightBrightness", 0.12);
+            JSONObject sp = a.config.optJSONObject("spotify");
+            a.spotify = sp != null ? new Spotify(a, sp.optString("client_id"), sp.optString("refresh_token")) : null;
+            a.wifiAttempts = 0; a.lastWifiCheck = 0;              // the first attempt replaces the stored network, so a new password takes effect
+            a.failures = 0; a.spStatus = "starting";
+            if (a.web != null) a.web.reload();                    // the page reads the timezone again
+        } });
+    }
 
     // ------------------------------------------------------------------ polling
 
@@ -282,14 +322,15 @@ public class MainActivity extends Activity {
             try {
                 ensureWifi();
                 if (speaker != null && !speaker.isRunning() && online()) speaker.start();
-                if (spotify != null && spotify.configured() && online()) {
-                    JSONObject st = spotify.playerState();
+                Spotify sp = spotify;
+                if (sp != null && sp.configured() && online()) {
+                    JSONObject st = sp.playerState();
                     failures = 0; spStatus = st == null ? "ok, nothing playing" : "ok";
                     push(st);
                     delay = playing ? 3000 : 8000;
                 } else {
                     delay = 6000;
-                    spStatus = spotify == null || !spotify.configured() ? "no token in config" : "waiting for network";
+                    spStatus = sp == null || !sp.configured() ? "no token in config" : "waiting for network";
                 }
             } catch (Exception e) {
                 failures++; spStatus = "error: " + e.getMessage();
@@ -302,7 +343,7 @@ public class MainActivity extends Activity {
     }; }
 
     private void pollSoon(long ms) { net.schedule(new Runnable() { @Override public void run() {
-        try { if (spotify != null && spotify.configured() && online()) push(spotify.playerState()); } catch (Exception e) { Log.w(TAG, "poll: " + e); }
+        try { Spotify sp = spotify; if (sp != null && sp.configured() && online()) push(sp.playerState()); } catch (Exception e) { Log.w(TAG, "poll: " + e); }
     } }, ms, TimeUnit.MILLISECONDS); }
 
     private void push(final JSONObject st) throws Exception {
@@ -339,7 +380,7 @@ public class MainActivity extends Activity {
                 try { js("window.__art(" + jid + "," + JSONObject.quote(Spotify.coverDataUrl(artUrl)) + ")"); }
                 catch (Exception e) { Log.w(TAG, "cover: " + e); }
             } });
-            extras.execute(new Runnable() { @Override public void run() {
+            if (config.optBoolean("lyrics", true)) extras.execute(new Runnable() { @Override public void run() {      // "lyrics": false in the config keeps song names away from lrclib.net
                 JSONArray lines = Spotify.lyrics(id, title, artist, album, dur);
                 if (lines == null) { try { Thread.sleep(5000); } catch (InterruptedException e) { return; } lines = Spotify.lyrics(id, title, artist, album, dur); }
                 if (lines != null) js("window.__lyrics(" + jid + "," + lines.toString() + ")");
@@ -366,10 +407,11 @@ public class MainActivity extends Activity {
 
     /** Ask Spotify for the up-next list and hand it to the page, tagged with the song it belongs to (the page ignores stale lists). */
     private void fetchQueue(final String forId) {
-        if (spotify == null || forId == null || forId.length() == 0) return;
-        extras.execute(new Runnable() { @Override public void run() {
+        final Spotify sp = spotify;
+        if (sp == null || forId == null || forId.length() == 0) return;
+        queueEx.execute(new Runnable() { @Override public void run() {
             try {
-                String json = spotify.queue().toString().replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+                String json = sp.queue().toString().replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
                 js("window.__queue&&window.__queue(" + JSONObject.quote(forId) + "," + json + ")");
             } catch (Exception e) { Log.w(TAG, "queue: " + e); }
         } });
@@ -380,10 +422,15 @@ public class MainActivity extends Activity {
         long t0 = System.currentTimeMillis();
         if (on) offlineSince = -1; else if (offlineSince < 0) offlineSince = t0;
         // only worry the user when something has been wrong for a while
-        boolean problem = (!on && offlineSince > 0 && t0 - offlineSince > 120000) || failures >= 3;
+        boolean offlineLong = !on && offlineSince > 0 && t0 - offlineSince > 120000;
+        boolean problem = offlineLong || failures >= 3;
         String t = "wifi " + (on ? "online" : "offline") + " [" + supState + "] " + wifiNote + " | spotify " + spStatus
                 + (speaker != null ? " | speaker " + speaker.status() : "") + " | " + updater.status();
         if (t.length() > 260) t = t.substring(0, 260);
+        String spHead = failures >= 3 || spStatus.startsWith("no token") ? Friendly.spotify(spStatus) : "";
+        String stHead = Friendly.storage(Net.dataFreePercent());
+        if (spHead.length() > 0 || stHead.length() > 0) problem = true;
+        t = Friendly.compose(t, Friendly.wifi(on, offlineLong, supState, wifiNote), spHead, stHead);        // plain sentence first, technical detail after it
         if (testNote.length() > 0 && t0 - testNoteAt < 120000) { t = "TEST: " + testNote + " || " + t; problem = true; }
         if (t.length() > 520) t = t.substring(0, 520);
         js("window.__status&&window.__status(" + JSONObject.quote(t) + "," + problem + ")");
@@ -643,7 +690,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String deckSnapshot() { return deck == null ? "[]" : deck.snapshot(); }
         @JavascriptInterface public String deckSend(String mac, String action, String arg) { return deck == null ? "" : deck.send(mac, action, arg); }
 
-        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (football == null ? "" : football.status() + "\n") + (agenda == null ? "" : agenda.status() + "\n") + (deck == null ? "" : deck.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (podcasts == null ? "" : podcasts.status() + "\nPHONE PODCAST " + remoteStatus + "\n") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
+        @JavascriptInterface public String speakerLog() { return "DIAG page :5557 token " + DiagServer.token(MainActivity.this) + "\n" + updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (football == null ? "" : football.status() + "\n") + (agenda == null ? "" : agenda.status() + "\n") + (deck == null ? "" : deck.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (podcasts == null ? "" : podcasts.status() + "\nPHONE PODCAST " + remoteStatus + "\n") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
         @JavascriptInterface public void checkUpdate() { updater.checkSoon(); logSystemDiag(); }
         @JavascriptInterface public void micTest() { runMicTest(); }
         @JavascriptInterface public void voiceStart() {
@@ -656,6 +703,7 @@ public class MainActivity extends Activity {
             }
             if (speaker != null) speaker.duck(true);
             if (podPlayer != null) podPlayer.duck(true);
+            dellVoice.confirmTap = false;
             dellVoice.start();
         }
         @JavascriptInterface public void voiceSend(String text) { dellVoice.send(text == null ? "" : text); }
@@ -676,7 +724,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void refreshDevices() {
             net.execute(new Runnable() { @Override public void run() {
-                try { if (spotify != null) js("window.__devices(" + spotify.devices().toString() + ")"); }
+                try { Spotify sp = spotify; if (sp != null) js("window.__devices(" + sp.devices().toString() + ")"); }
                 catch (Exception e) { Log.w(TAG, "devices: " + e); }
             } });
         }
@@ -684,7 +732,7 @@ public class MainActivity extends Activity {
 
     /** Asks the Dell whether a podcast is playing in another Pocket Casts app, and shows it (the same page as Spotify, with the description). */
     private void remoteTick() {
-        net.execute(new Runnable() { @Override public void run() {
+        aux.execute(new Runnable() { @Override public void run() {
             JSONObject n = podcasts == null ? null : podcasts.now();
             if (n == null) { remoteStatus = "Dell not reachable (" + (remoteFails + 1) + ")"; if (++remoteFails >= 4 && remoteShown) applyRemote(null); return; }
             remoteFails = 0;
@@ -725,8 +773,9 @@ public class MainActivity extends Activity {
         if (podPlayer != null && podPlayer.isLoaded() && !"transfer".equals(c) && !("pause".equals(c) && quiet)) { podPlayer.command(c, arg); return; }
         net.execute(new Runnable() { @Override public void run() {
             try {
-                if (spotify == null) return;
-                int code = spotify.command(c, arg, "transfer".equals(c) ? null : deviceId);
+                Spotify sp = spotify;
+                if (sp == null) return;
+                int code = sp.command(c, arg, "transfer".equals(c) ? null : deviceId);
                 Log.i(TAG, "cmd " + c + " -> HTTP " + code);
             } catch (Exception e) { Log.w(TAG, "cmd " + c + ": " + e); }
             if (!quiet) pollSoon(600);
