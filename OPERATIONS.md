@@ -107,8 +107,8 @@ A page for the next events of up to four Google calendars (swipe order: Clock, S
 - com.google.assistant.core/launcher still retry for the removed Cast app every 5 s (harmless, ~0.3% CPU) and add an "Assistant Core" entry to the Home chooser; `adb shell pm disable-user --user 0 <pkg>` would silence them (needs a typed yes).
 - Voice dictation: the microphone permission is granted; the speech model is fetched on first use; accuracy of the small Vosk model is poor, plan is Whisper on the Dell (see MAINTENANCE.md/VOICE-PLAN.md).
 
-## Audit fixes (v40, 2026-10-09; not published or flashed yet)
-Source changes from the product audit. Everything below is in the app (v40) unless it says "next system flash".
+## Audit fixes (v52, 2026-10-09; not published or flashed yet)
+Source changes from the product audit. Everything below is in the app (v52) unless it says "next system flash".
 - **Plain-language problems:** when something has been wrong for a while the status line starts with one sentence ("Spotify needs to be reconnected (its login was revoked).", "Wi-Fi refused the password.", "The clock's storage is nearly full (9% free).") and the technical text follows in brackets (`Friendly.java`). A revoked Spotify login (`invalid_grant`) is no longer retried every few seconds: the clock waits 10 minutes between attempts.
 - **Change settings without a flash** (over ADB Wi-Fi, applied at once, nothing secret is logged or echoed):
   `adb shell am broadcast -n com.chris.hello/.ProvisionReceiver --es ssid NAME --es psk PASSWORD [--es hidden true]`
