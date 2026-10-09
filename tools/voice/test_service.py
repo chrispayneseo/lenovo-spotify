@@ -27,6 +27,10 @@ def check(name, cond):
     assert cond, name; ok += 1
 check("health", call("/health")[0] == 200)
 check("bad token", call("/health", tok="x")[0] == 401 and call("/transcribe", wav(), tok="x")[0] == 401)
+import http.client
+def raw_get(path, tok):                      # http.client lets us send a non-ASCII header value (urllib would refuse)
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=5); c.putrequest("GET", path); c.putheader("X-Token", tok); c.endheaders(); r = c.getresponse(); return r.status
+check("non-ASCII token is a clean 401, not a dropped connection", raw_get("/health", "caf\xe9") == 401)
 code, r = call("/transcribe", wav()); check("transcribe", code == 200 and r["text"] == "buy milk tomorrow" and st.got == 32000)
 check("wrong rate", call("/transcribe", wav(rate=8000))[0] == 400)
 check("stereo", call("/transcribe", wav(ch=2))[0] == 400)
