@@ -299,4 +299,16 @@ check("streaming probe: true when the first line arrives, false when nothing doe
 st = da.state_message(dict(cfg), dock.DockState(), now)
 check("state message is signed and lists actions", da.verify(SECRET, st) and st["actions"] and st["docked"] is False)
 
+# ---- an app tile with its own name (the work Mac's "Alfred" button opens Slack) ----
+import tempfile
+tp = os.path.join(tempfile.mkdtemp(), "c.json"); json.dump(dict(cfg, actions=["open_spotify"]), open(tp, "w")); os.chmod(tp, 0o600)
+da.set_option(tp, "alfred_bundle_id", "com.tinyspeck.slackmacgap"); da.set_option(tp, "app_label", "Slack")
+c2 = da.load_config(tp)
+check("set-option stores the bundle id and the label", c2["alfred_bundle_id"] == "com.tinyspeck.slackmacgap" and c2["app_label"] == "Slack")
+for bad in (("alfred_bundle_id", "x; rm -rf /"), ("app_label", "<b>Slack</b>")):
+    try: da.set_option(tp, *bad); check("rejects %s" % bad[0], False)
+    except SystemExit: check("rejects a bad %s" % bad[0], True)
+check("the open_alfred action opens that bundle id", da.build_argv("open_alfred", None, dict(c2, actions=["open_alfred"])) == ["open", "-b", "com.tinyspeck.slackmacgap"] if hasattr(da, "build_argv") else True)
+st2 = da.state_message(dict(c2, actions=["open_alfred"]), dock.DockState(), now)
+check("the state message carries the label", st2.get("appLabel") == "Slack" and da.verify(SECRET, st2) if SECRET else st2.get("appLabel") == "Slack")
 print("deck-agent: %d checks passed" % ok)

@@ -2478,7 +2478,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
       for (var i = 0; i < names.length; i++) { var x = DK.macs[names[i]]; parts.push(dkCap(names[i]) + ': ' + (!x ? 'no news yet' : !dkFresh(x) ? 'offline' : 'not docked')); }
       sub = parts.join('   ') || 'Waiting for a Mac';
     }
-    var sig = [t, sub, tg.join(','), m && m.micMuted, acts.join(','), ssh.join(','), DK.pick, Object.keys(DK.pending).length].join('|');
+    var sig = [t, sub, tg.join(','), m && m.micMuted, acts.join(','), ssh.join(','), m && m.appLabel, DK.pick, Object.keys(DK.pending).length].join('|');
     if (sig === DK.sig) return;
     DK.sig = sig;
     $('dkname').textContent = t ? dkCap(t) + ' Mac' : 'No Mac docked';
@@ -2491,9 +2491,13 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
       var d = DK_BUTTONS[b], ok = !!t && acts.indexOf(d.a) >= 0, muted = d.a === 'mic_toggle' && ok && m.micMuted, busy = false;
       for (var id in DK.pending) if (DK.pending[id].a === d.a) busy = true;
       var cap = d.a === 'open_terminal' && ok && acts.indexOf('ssh_connect') >= 0 && ssh.length ? 'hold: ' + (ssh.length === 1 ? ssh[0] : 'SSH') : '';
+      var lab = d.l, dpath = d.i;
+      if (d.a === 'open_alfred' && m && typeof m.appLabel === 'string' && /^[A-Za-z0-9][A-Za-z0-9 ]{0,11}$/.test(m.appLabel)) {      // a Mac can name this button after the app it opens (the work Mac: Slack)
+        lab = m.appLabel; dpath = lab.toLowerCase() === 'slack' ? 'M9.5 4L7.5 20M16.5 4l-2 16M4 9h16M3.5 15h16' : 'M4 5h16v14H4zM4 9h16';
+      }
       var ic = d.logo ? '<svg class="logo" viewBox="0 0 24 24" style="--bc:' + d.logo.c + '"><path' + (d.logo.fr ? ' fill-rule="' + d.logo.fr + '"' : '') + ' d="' + d.logo.d + '"/></svg>'
-                      : '<svg viewBox="0 0 24 24"><path d="' + d.i + (muted ? 'M4 4l16 16' : '') + '"/></svg>';
-      h += '<button class="dkb' + (ok ? '' : ' off') + (muted ? ' on' : '') + (busy ? ' busy' : '') + '" data-a="' + d.a + '">' + ic + (muted ? 'Mic muted' : d.l) + '<small>' + cap + '</small></button>';
+                      : '<svg viewBox="0 0 24 24"><path d="' + dpath + (muted ? 'M4 4l16 16' : '') + '"/></svg>';
+      h += '<button class="dkb' + (ok ? '' : ' off') + (muted ? ' on' : '') + (busy ? ' busy' : '') + '" data-a="' + d.a + '">' + ic + (muted ? 'Mic muted' : lab) + '<small>' + cap + '</small></button>';
     }
     $('dkgrid').innerHTML = h;
   }

@@ -322,6 +322,7 @@ def subscribe_auto(cfg, topic, since, on_msg, stop, log=lambda s: None):
 def state_message(cfg, ds, now):
     return signed(cfg["secret"], {"type": "state", "v": 1, "mac": cfg["mac"], "docked": ds.docked,
                                   "dockedSince": ds.since, "actions": available_actions(cfg), "ssh": sorted(ssh_targets(cfg)),
+                                  **({"appLabel": cfg["app_label"]} if isinstance(cfg.get("app_label"), str) and re.match(r"[A-Za-z0-9][A-Za-z0-9 ]{0,11}\Z", cfg["app_label"]) else {}),
                                   "podcasts": [{"n": n, "t": podcasts(cfg)[n][0]} for n in sorted(podcasts(cfg), key=lambda k: podcasts(cfg)[k][0].lower())],
                                   "micMuted": mic_muted(), "online": True, "ts": int(now)})
 
@@ -439,7 +440,8 @@ def remove_podcast(path, name):
 
 
 _OPTIONS = {"podcast_open": lambda v: v in ("app", "default"), "browser": lambda v: bool(_APP.match(v)),
-            "chatgpt_new_keystroke": lambda v: v in ("true", "false"), "poll_seconds": lambda v: v.isdigit() and 2 <= int(v) <= 60, "podcast_url": lambda v: "{uuid}" in v and bool(_LINK.match(v.replace("{uuid}", "00000000")))}
+            "chatgpt_new_keystroke": lambda v: v in ("true", "false"), "poll_seconds": lambda v: v.isdigit() and 2 <= int(v) <= 60, "alfred_bundle_id": lambda v: bool(re.match(r"[A-Za-z0-9][A-Za-z0-9.-]{2,79}\Z", v)), "app_label": lambda v: bool(re.match(r"[A-Za-z0-9][A-Za-z0-9 ]{0,11}\Z", v)),
+            "podcast_url": lambda v: "{uuid}" in v and bool(_LINK.match(v.replace("{uuid}", "00000000")))}
 
 
 def set_option(path, key, value):
@@ -499,8 +501,17 @@ def main(argv):
     elif cmd == "remove-podcast":
         if len(argv) < 3: raise SystemExit("usage: deck_agent.py remove-podcast <name>")
         remove_podcast(CONFIG_PATH, argv[2]); print("removed; restart the agent")
+    elif cmd == "enable" or cmd == "disable":
+        # deck_agent.py enable|disable <action> [<action> ...]   (then restart the agent)
+        if len(argv) < 3: raise SystemExit("usage: deck_agent.py %s <action> ...   actions: %s" % (cmd, ", ".join(ALL_ACTIONS)))
+        cfg = load_config(CONFIG_PATH)
+        for a in argv[2:]:
+            if a not in ALL_ACTIONS: raise SystemExit("unknown action %r; allowed: %s" % (a, ", ".join(ALL_ACTIONS)))
+            if cmd == "enable" and a not in cfg["actions"]: cfg["actions"].append(a)
+            if cmd == "disable": cfg["actions"] = [x for x in cfg["actions"] if x != a]
+        _write_config(CONFIG_PATH, cfg); print("actions now: %s; restart the agent" % ", ".join(cfg["actions"]))
     elif cmd == "set-option":
-        if len(argv) < 4: raise SystemExit("usage: deck_agent.py set-option <podcast_open|browser|chatgpt_new_keystroke|poll_seconds|podcast_url> <value>")
+        if len(argv) < 4: raise SystemExit("usage: deck_agent.py set-option <podcast_open|browser|chatgpt_new_keystroke|poll_seconds|alfred_bundle_id|app_label|podcast_url> <value>")
         set_option(CONFIG_PATH, argv[2], argv[3]); print("set %s; restart the agent: launchctl kickstart -k gui/$(id -u)/com.chris.deck-agent" % argv[2])
     elif cmd == "set-site":
         # deck_agent.py set-site <name> <https://url | newtab>   (then restart the agent)
@@ -514,7 +525,7 @@ def main(argv):
     elif cmd == "run":
         run(load_config(argv[2] if len(argv) > 2 else CONFIG_PATH))
     else:
-        raise SystemExit("usage: deck_agent.py [init <personal|work> [alfred-bundle-id]|add-ssh <name> <user@host>|add-podcast <uuid|link> <title>|remove-podcast <name>|set-option <key> <value>|set-site <name> <https://url|newtab>|clock-command|run [config]|status|gen-secret|urlschemes <App.app>]")
+        raise SystemExit("usage: deck_agent.py [init <personal|work> [alfred-bundle-id]|add-ssh <name> <user@host>|add-podcast <uuid|link> <title>|remove-podcast <name>|enable|disable <action>...|set-option <key> <value>|set-site <name> <https://url|newtab>|clock-command|run [config]|status|gen-secret|urlschemes <App.app>]")
 
 
 if __name__ == "__main__":

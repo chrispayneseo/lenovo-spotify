@@ -105,6 +105,11 @@ with sync_playwright() as p:
     n = len(pg.evaluate("window.__sent")); pg.click("[data-a=open_alfred]", force=True)
     check(len(pg.evaluate("window.__sent")) == n, "tapping a greyed-out button sends nothing")
 
+    # ---- a Mac can name the app button (the work Mac's Alfred button opens Slack) ----
+    pg.evaluate("o => window.__deck(o)", dict(state('work'), actions=ALL, appLabel='Slack', ts=NOW + 5)); pg.wait_for_timeout(200)
+    check(pg.evaluate("document.querySelector('[data-a=open_alfred]').textContent") == 'Slack' and 'off' not in pg.evaluate("document.querySelector('[data-a=open_alfred]').className").split(), "the app button shows the Mac's own label (Slack) and is live")
+    pg.evaluate("o => window.__deck(o)", dict(state('work'), actions=ALL, appLabel='<img src=x>', ts=NOW + 6)); pg.wait_for_timeout(200)
+    check(pg.evaluate("document.querySelector('[data-a=open_alfred]').textContent") == 'Alfred', "an unsafe label is ignored")
     # ---- no answer ----
     pg.click("[data-a=open_spotify]"); pg.wait_for_timeout(12400)
     check('No answer from Work' in txt('wtoast') and 'busy' not in pg.evaluate("document.querySelector('[data-a=open_spotify]').className"), "no ack in 12 s: a message and the busy look clears")
