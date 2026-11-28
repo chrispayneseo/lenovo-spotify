@@ -927,3 +927,16 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - Checks (here): test_pages.py all pass (new idle-blip check; three older idle checks now wait out the grace). Not run: Java tests, build. Not verified on the clock.
 - Version: first written as v40 on a stale v39 checkout; the Dell's real line (branch claude/wizardly-dirac-40xb3l) was already at versionCode 51 (2.1), and the clock only installs a higher versionCode. The fix was merged onto that line and shipped as versionCode 52 (2.1.1-idle-grace); the new check in test_pages.py uses the newer page layout (Now playing is slot 2, 7 dots while playing, 5 idle). Lesson: before building, check the Dell's branch and versionCode, not the cloud session's checkout. To publish: `bash tools/update/make_update.sh "fix: no flicker to the clock on a brief empty player answer"` on the Dell.
 - If it still flickers on v40: look at the log view (hold the page dots) for `clock window focus LOST/GAINED`, activity stop/start and WebView watchdog restarts; those would point away from the idle path.
+
+## 2026-11-28 - design review of the clock views: eight fixes, not yet released
+- Reviewed all views at 800x480 (desktop render with mock data; not seen on the clock). Fixed in apps/clock-ui/index.html, each with a check in test_pages.py (all pass; the new checks fail on the old page):
+  1. Focus timer: countdown 100 -> 84 px so it sits inside the ring (it touched the stroke).
+  2. Lyrics: the dimmed lines are never bigger than the active line (a long active line is shrunk to fit and used to end up smaller than its neighbours).
+  3. Weather at night: the moon moved right of the tabs (it sat under "Air & UV").
+  6. Agenda: the next event's countdown has a unit ("25 min until start").
+  7. Football match tab: the last result sits under a "Last result" heading.
+  8. Phone podcast page: read-only progress bar with time elapsed/total, and a line "Playing on another device".
+  9. Weather chart: rain labels 12 -> 14 px without the % sign, a "% chance of rain" caption at whichever end of the row is free, a background halo on the high/low labels so the line no longer runs through "10 deg".
+  10. Page dots: the active page is a 26 px pill, the others 9 px dots at higher opacity (the Aurora/Prism/Obsidian styles already had pills).
+- Not done (not asked for): the cloud smudge on white (4), the cut-off settings tile (5), deck tiles, now-playing contrast, focus idle affordance (11-13).
+- Version left at 52 (2.1.1-idle-grace); nothing built or published. These changes ride along in the next release (v53). Lesson from this round: look at the render, not just the tests - two of my own edits (percent labels touching, a push() outside an if) only showed up in the screenshot.

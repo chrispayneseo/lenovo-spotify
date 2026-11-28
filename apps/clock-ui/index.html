@@ -49,8 +49,8 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 #logloop{position:fixed;right:326px;top:6px;z-index:31;width:130px;height:34px;border-radius:8px;border:1px solid #8f8;background:#000;color:#8f8;font:14px monospace;display:none}
 #logloop.open{display:block}
 #dots{position:absolute;left:250px;right:250px;bottom:0;height:40px;align-items:center;display:flex;justify-content:center;gap:12px;z-index:5}
-#dots i{width:9px;height:9px;border-radius:50%;background:var(--dotc,var(--fg));opacity:.22;transition:opacity .3s}
-#dots i.on{opacity:.9}
+#dots i{width:9px;height:9px;border-radius:5px;background:var(--dotc,var(--fg));opacity:.32;transition:opacity .3s,width .3s}
+#dots i.on{width:26px;opacity:1}
 
 /* ---------- flip clock ---------- */
 .digits{position:absolute;left:0;right:0;top:92px;display:flex;justify-content:center;align-items:center}
@@ -114,7 +114,7 @@ html[data-face=ring] #date{top:290px;font-size:22px}
 #fring circle{fill:none;stroke-width:10}
 #ftrk{stroke:var(--line)}
 #farc{stroke:var(--fg);stroke-linecap:round;transition:stroke-dasharray 1s linear}
-#ftime{position:absolute;left:0;right:0;top:100px;text-align:center;font-family:"Roboto Condensed",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:700;font-size:100px;line-height:100px}
+#ftime{position:absolute;left:0;right:0;top:108px;text-align:center;font-family:"Roboto Condensed",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:700;font-size:84px;line-height:84px}
 #fof{position:absolute;left:0;right:0;top:208px;text-align:center;font-size:20px;color:var(--muted)}
 #pf.st-pause #ftime{opacity:.55}
 #fbtns{position:absolute;left:0;right:0;top:388px;display:flex;justify-content:center}
@@ -243,9 +243,13 @@ html[data-face=ring] #sunline{display:none}
 #qbtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* a podcast playing in another Pocket Casts app (kind 'remote'): same page, podcast artwork, title + show + description instead of the controls */
 #desc{display:none}
-#np.remote #prog,#np.remote #ctrl,#np.remote #vol,#np.remote #vnote,#np.remote #devbtn,#np.remote #qbtn,#np.remote #album{display:none!important}
+#np.remote #ctrl,#np.remote #vol,#np.remote #vnote,#np.remote #devbtn,#np.remote #qbtn,#np.remote #album{display:none!important}
 #np.remote #title{font-size:27px;line-height:1.15;max-height:93px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
 #np.remote{display:flex;flex-direction:column}
+#rsrc{display:none}
+#np.remote #rsrc{display:block;margin-top:6px;font-size:14px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);flex:none}
+#np.remote #prog{position:relative;top:auto;width:auto;margin-top:6px;padding-top:12px;pointer-events:none;flex:none}
+#np.remote #prog::before{display:none}
 #np.remote #desc{display:block;flex:1;min-height:0;margin-top:16px;overflow-y:auto;font-size:16px;line-height:22px;white-space:pre-line;opacity:.88;
   -webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
 #desc,#desc *{touch-action:pan-y}
@@ -401,6 +405,7 @@ html[data-theme=night][data-tint=amber] i.cd1,html[data-theme=night][data-tint=a
 .fbrow .r{font-weight:700;font-variant-numeric:tabular-nums;margin-left:12px}
 .fbrow .w{width:38px;height:30px;line-height:26px;border-radius:15px;border:2px solid currentColor;text-align:center;font-size:16px;font-weight:700;margin-left:14px;flex:none}
 .fbrow .w.W{color:var(--win)}.fbrow .w.D{color:var(--draw)}.fbrow .w.L{color:var(--loss)}
+.fbrow.hd.sec{height:28px;text-transform:uppercase;letter-spacing:1px;font-size:14px}
 .fbrow.hd{height:32px;font-size:16px;color:var(--muted);border-bottom:1px solid var(--line)}
 .fbrow.me{font-weight:700;background:var(--tile2)}
 .fbrow.tb .p{width:44px;font-weight:700;flex:none}
@@ -457,6 +462,7 @@ html[data-style=aurora][data-theme=day] .wxfx{--fxa:rgba(110,90,230,.45);--fxb:r
 .wxfx .moonglow{left:512px;top:-40px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,var(--fxg) 0,transparent 68%)}
 #pd .wxfx .cl,#p3 .wxfx .cl,#p7 .wxfx .cl,#p6 .wxfx .cl{opacity:.6}
 #pd .wxfx .moon,#pd .wxfx .moonglow,#p3 .wxfx .moon,#p3 .wxfx .moonglow{opacity:.4}
+#p3 .wxfx .moon{left:714px}#p3 .wxfx .moonglow{left:660px}      /* the tabs end at x 698: keep the moon clear of them */
 .wxfx .star{width:3px;height:3px;border-radius:50%;background:var(--fxs);animation:fxtw 3s ease-in-out infinite}
 .wxfx .cl{width:440px;height:150px;-webkit-mask-image:radial-gradient(ellipse at center,#000 35%,transparent 72%);mask-image:radial-gradient(ellipse at center,#000 35%,transparent 72%);background:radial-gradient(circle at 26% 62%,var(--fxb) 0,transparent 36%),radial-gradient(circle at 50% 40%,var(--fxb) 0,transparent 46%),radial-gradient(circle at 76% 64%,var(--fxb) 0,transparent 38%),radial-gradient(circle at 58% 70%,var(--fxb) 0,transparent 40%);animation:fxdrift linear infinite}
 .wxfx .cl.big{width:620px;height:210px}
@@ -1066,7 +1072,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
       <div id="upnext"><img id="unimg" alt=""><div class="unt"><div class="unl">Up next</div><div id="untitle"></div><div id="unartist"></div></div><div id="unbar"><i id="unfill"></i></div></div>
     </div>
     <div id="np">
-      <div id="title"></div><div id="artist"></div><div id="album"></div><div id="desc"></div>
+      <div id="title"></div><div id="artist"></div><div id="rsrc">Playing on another device</div><div id="album"></div><div id="desc"></div>
       <div id="prog" data-noswipe><div class="bar"><div class="fill" id="pfill"></div></div>
         <div class="times"><span id="tcur">0:00</span><span id="tdur">0:00</span></div></div>
       <div id="ctrl" data-noswipe>
@@ -1520,11 +1526,12 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     if (lyPlain) return;
     var cur = -1;
     for (var i = 0; i < S.lyrics.length; i++) if (S.progress >= S.lyrics[i][0]) cur = i;
+    var curSize = cur >= 0 ? lyFit(lyNodes[cur], 44) : 44, nbSize = Math.min(30, curSize);      // a long active line is shrunk to fit: the dimmed ones must not end up bigger than it
     for (var j = 0; j < lyNodes.length; j++) {
       var rel = j - Math.max(cur, 0), n = lyNodes[j];
       var y = 150 + rel * LH - (rel < 0 ? 6 : 0);
       n.style.transform = 'translateY(' + y + 'px)';
-      n.style.fontSize = lyFit(n, j === cur ? 44 : 30) + 'px';
+      n.style.fontSize = (j === cur ? curSize : lyFit(n, nbSize)) + 'px';
       n.className = 'ln' + (j === cur ? ' cur' : '');
       n.style.opacity = Math.abs(rel) > 2 ? 0 : (j === cur ? 1 : (Math.abs(rel) === 1 ? 0.38 : 0.2));
     }
@@ -1756,7 +1763,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   }
   function hourLabel(h) { return (h % 12 === 0 ? 12 : h % 12) + (h < 12 ? ' am' : ' pm'); }
   function chartSvg(hours) {      // rain bars along the bottom (percent under the likely ones), the temperature line above with its high and low written on it
-    var n = hours.length, i, tmin = 99, tmax = -99, imin = 0, imax = 0, bars = '', pts = '', lab = '', pct = '';
+    var n = hours.length, i, tmin = 99, tmax = -99, imin = 0, imax = 0, bars = '', pts = '', lab = '', pct = '', pxs = [];
     for (i = 0; i < n; i++) { if (hours[i].t < tmin) { tmin = hours[i].t; imin = i; } if (hours[i].t > tmax) { tmax = hours[i].t; imax = i; } }
     var span = Math.max(3, tmax - tmin), ys = [];
     for (i = 0; i < n; i++) {
@@ -1765,9 +1772,13 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
       bars += '<rect x="' + x + '" y="' + (120 - hh).toFixed(1) + '" width="20" height="' + hh.toFixed(1) + '" rx="4" style="fill:var(--fg)" opacity="' + (hours[i].p >= 50 ? '.9' : '.26') + '"/>';
       pts += (i ? ' L' : 'M') + (x + 10) + ' ' + y.toFixed(1);
       if (i % 3 === 0) lab += '<text x="' + (i === 0 ? x : x + 10) + '" y="142" text-anchor="' + (i === 0 ? 'start' : 'middle') + '" font-size="16" style="fill:var(--muted)">' + hourLabel(hours[i].h) + '</text>';
-      if (hours[i].p >= 50) pct += '<text x="' + (x + 10) + '" y="162" text-anchor="middle" font-size="12" style="fill:var(--muted)">' + Math.round(hours[i].p) + '%</text>';
+      if (hours[i].p >= 50) { pct += '<text x="' + (x + 10) + '" y="162" text-anchor="middle" font-size="14" style="fill:var(--muted)">' + Math.round(hours[i].p) + '</text>'; pxs.push(x); }
     }
-    function tl(i, up) { var x = Math.max(14, Math.min(346, 16 + i * 30)); return '<text x="' + x + '" y="' + (ys[i] + (up ? -9 : 22)).toFixed(1) + '" text-anchor="middle" font-size="17" font-weight="700" style="fill:var(--fg)">' + Math.round(hours[i].t) + '°</text>'; }
+    function tl(i, up) { var x = Math.max(14, Math.min(346, 16 + i * 30)); return '<text x="' + x + '" y="' + (ys[i] + (up ? -9 : 22)).toFixed(1) + '" text-anchor="middle" font-size="17" font-weight="700" style="fill:var(--fg);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round">' + Math.round(hours[i].t) + '°</text>'; }
+    if (pxs.length) {      // say what the bars are: a caption at whichever end of the percentage row is free
+      var cap = '<text y="162" font-size="14" style="fill:var(--muted)" font-style="italic"', c0 = pxs[0] - 14, c1 = pxs[pxs.length - 1] + 14;
+      if (c0 > 108) pct += cap + ' x="0" text-anchor="start">% chance of rain</text>'; else if (c1 < 250) pct += cap + ' x="360" text-anchor="end">% chance of rain</text>';
+    }
     var tt = tl(imax, true) + (tmax - tmin >= 1 && Math.abs(imin - imax) > 1 ? tl(imin, true) : '');
     return '<svg width="360" height="170" viewBox="0 0 360 170">' + bars + '<path d="' + pts + '" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--fg)"/>' + tt + lab + pct + '</svg>';
   }
@@ -2045,7 +2056,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
       if (lv) h += fbHero(lv, 'live'); else if (up.length) h += fbHero(up[0], 'pre'); else if (rs.length) h += fbHero(rs[0], 'post');
       var rest = lv ? up.slice(0, 2) : up.slice(1, 3);
       if (rest.length) { h += '<div class="fbcard" style="margin-top:12px">'; for (i = 0; i < rest.length; i++) h += '<div class="fbrow"><div class="d">' + fbDay(rest[i].at) + '</div><div class="o">' + fbOpp(rest[i]) + '</div><div class="r">' + fbTime(rest[i].at) + '</div></div>'; h += '</div>'; }
-      if (rs.length && (lv || up.length)) { h += '<div class="fbcard" style="margin-top:12px"><div class="fbrow"><div class="d">' + fbDay(rs[0].at) + '</div><div class="o">' + fbOpp(rs[0]) + '</div><div class="r">' + (rs[0].home.sc !== null ? rs[0].home.sc + '-' + rs[0].away.sc : '') + '</div>' + (fbWL(rs[0]) ? '<div class="w ' + fbWL(rs[0]) + '">' + fbWL(rs[0]) + '</div>' : '') + '</div></div>'; }
+      if (rs.length && (lv || up.length)) { h += '<div class="fbcard" style="margin-top:10px"><div class="fbrow hd sec">Last result</div><div class="fbrow"><div class="d">' + fbDay(rs[0].at) + '</div><div class="o">' + fbOpp(rs[0]) + '</div><div class="r">' + (rs[0].home.sc !== null ? rs[0].home.sc + '-' + rs[0].away.sc : '') + '</div>' + (fbWL(rs[0]) ? '<div class="w ' + fbWL(rs[0]) + '">' + fbWL(rs[0]) + '</div>' : '') + '</div></div>'; }
     } else if (FBTAB === 'results') {
       var r6 = fbResults().slice(0, 6);
       if (!r6.length) h = '<div id="fbnone">No results yet</div>';
@@ -2298,7 +2309,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   function agHero(e, kind, nowMs) {
     var cd = kind === 'now' ? agCd(e.e - nowMs) : agCd(e.s - nowMs), pct = kind === 'now' && e.e > e.s ? Math.max(0, Math.min(100, (nowMs - e.s) / (e.e - e.s) * 100)) : 0;
     return '<div id="aghero" class="' + kind + '" style="--c:' + AG_COLOURS[AG.cals[e.cal].colour] + '"><div class="main"><div class="lab">' + (kind === 'now' ? 'Now' : 'Next') + ' · ' + agRange(e) + '</div><div class="ti">' + esc(e.title) + '</div><div class="wh">' + (agWhere(e) || '&nbsp;') + '</div></div>'
-      + '<div class="cd"><div class="big">' + cd.big + '</div><div class="un">' + (kind === 'now' ? cd.unit + ' left' : 'until start') + '</div></div>' + (kind === 'now' ? '<div class="pr"><div style="width:' + pct.toFixed(0) + '%"></div></div>' : '') + '</div>';
+      + '<div class="cd"><div class="big">' + cd.big + '</div><div class="un">' + (kind === 'now' ? cd.unit + ' left' : cd.unit + ' until start') + '</div></div>' + (kind === 'now' ? '<div class="pr"><div style="width:' + pct.toFixed(0) + '%"></div></div>' : '') + '</div>';
   }
   function renderAgenda() {
     var body = $('agbody'), tabs = document.querySelectorAll('.agt'), i;
