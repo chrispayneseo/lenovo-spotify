@@ -1,6 +1,6 @@
 # Start Spotify from the clock: design
 
-Status: draft for Chris's approval. Nothing here is built. Mock-ups (Chris picked option B): https://claude.ai/artifact/Wgjzo56dDfeq2zwxxrTfV9
+Status: awaiting Chris's approval of this document. Nothing here is built. Mock-ups (Chris picked option B): https://claude.ai/artifact/Wgjzo56dDfeq2zwxxrTfV9
 
 ## Intent and why
 Today the clock only plays what a phone or Mac sends it. When nothing plays, the Now playing page does not exist, so the clock cannot start anything. Chris wants to start music at the clock without reaching for his phone: pick from what he played lately, or ask for something by voice, and add songs to the queue while music plays. (Review gaps 1 and 6, 2026-11-28.)
@@ -10,6 +10,7 @@ Today the clock only plays what a phone or Mac sends it. When nothing plays, the
 - Tiles come from **Spotify's own history** (not something the clock remembers).
 - Search is by **voice**; there is no keyboard. Adding to the queue is part of it.
 - **No mic button on the Now playing page.** (My reading: the idle page and the queue sheet keep their mic.)
+- Confirmed 2026-11-28: the **text of a voice search goes to Spotify** (audio stays on the Dell); **only songs can be queued** (albums, artists and playlists get Play only); the **new permissions and the one-time sign-in plus token swap** are accepted, including private playlist names showing on the clock.
 
 ## Goals
 1. Idle page "Play something": Resume card + five covers, one tap starts it on the clock, then the normal Now playing page takes over.
