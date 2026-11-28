@@ -980,7 +980,16 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 
   // ----- native bridge: the shell pushes Spotify state in here -----
   var lastActive = Date.now(), wasPlaying = false;
+  // One empty answer (Spotify 204 between tracks or on a device handoff, an empty Up Next from Pocket Casts) is not "nothing playing":
+  // while something was loaded an idle push only counts once it has lasted IDLE_GRACE_MS, so the screen does not bounce to the clock and back.
+  var IDLE_GRACE_MS = 20000, idleAt = 0;
+  setInterval(function () { if (idleAt && Date.now() - idleAt >= IDLE_GRACE_MS) window.__state({idle: true}); }, 1000);
   window.__state = function (o) {
+    if (o.idle && !S.idle) {
+      if (!idleAt) idleAt = Date.now();
+      if (Date.now() - idleAt < IDLE_GRACE_MS) return;
+    }
+    idleAt = 0;
     var changed = (o.id || '') !== S.id;
     if (changed) { S.queue = []; S.queueFor = ''; unKey = ''; closeQueue(); }
     S.kind = o.idle ? '' : (o.kind || '');
