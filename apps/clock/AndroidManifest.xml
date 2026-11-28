@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.chris.hello"
-    android:versionCode="40"
-    android:versionName="9.11.2-idle-grace">
+    android:versionCode="52"
+    android:versionName="2.1.1-idle-grace">
 
     <uses-sdk android:minSdkVersion="27" android:targetSdkVersion="27" />
 
@@ -28,6 +28,13 @@
             </intent-filter>
         </receiver>
 
+        <!-- sets the Agenda page's calendar addresses from adb's shell only -->
+        <receiver android:name=".AgendaReceiver" android:exported="true" android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="com.chris.hello.SET_AGENDA" />
+            </intent-filter>
+        </receiver>
+
         <!-- sets the clock face and night colour from adb's shell only -->
         <receiver android:name=".FaceReceiver" android:exported="true" android:permission="android.permission.DUMP">
             <intent-filter>
@@ -39,6 +46,13 @@
         <receiver android:name=".VoiceReceiver" android:exported="true" android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="com.chris.hello.SET_VOICE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- sets up the Stream Deck link to a Mac (topic prefix + secret) from adb's shell only -->
+        <receiver android:name=".DeckReceiver" android:exported="true" android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="com.chris.hello.SET_DECK" />
             </intent-filter>
         </receiver>
 

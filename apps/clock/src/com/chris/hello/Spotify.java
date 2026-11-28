@@ -177,6 +177,8 @@ final class Spotify {
         o.put("duration", item.optLong("duration_ms") / 1000.0);
         o.put("progress", p.optLong("progress_ms") / 1000.0);
         o.put("playing", p.optBoolean("is_playing"));
+        o.put("shuffle", p.optBoolean("shuffle_state"));
+        o.put("repeat", p.optString("repeat_state", "off"));
         JSONObject d = p.optJSONObject("device");
         if (d != null) {
             o.put("device", d.optString("name"));
@@ -220,6 +222,10 @@ final class Spotify {
         if ("pause".equals(cmd)) return api("PUT", "/me/player/pause" + (dq.length() > 0 ? "?" + dq : ""), null).code;
         if ("next".equals(cmd)) return api("POST", "/me/player/next" + (dq.length() > 0 ? "?" + dq : ""), null).code;
         if ("prev".equals(cmd)) return api("POST", "/me/player/previous" + (dq.length() > 0 ? "?" + dq : ""), null).code;
+        if ("shuffle_on".equals(cmd) || "shuffle_off".equals(cmd))
+            return api("PUT", "/me/player/shuffle?state=" + ("shuffle_on".equals(cmd) ? "true" : "false") + (dq.length() > 0 ? "&" + dq : ""), null).code;
+        if ("repeat_off".equals(cmd) || "repeat_context".equals(cmd) || "repeat_track".equals(cmd))
+            return api("PUT", "/me/player/repeat?state=" + cmd.substring(7) + (dq.length() > 0 ? "&" + dq : ""), null).code;
         if ("seek".equals(cmd)) {
             return api("PUT", "/me/player/seek?position_ms=" + arg + (dq.length() > 0 ? "&" + dq : ""), null).code;
         }

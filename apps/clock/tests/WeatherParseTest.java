@@ -45,6 +45,9 @@ public class WeatherParseTest {
     check(o.getDouble("t") == 14.2 && o.getInt("code") == 2 && o.getBoolean("day") && o.getString("place").equals("Home") && o.getLong("at") == 1234L, "current fields");
     check(o.getInt("wind") == 11 && o.getString("dir").equals("NW"), "wind 11 mph NW");
     check(o.getJSONArray("days").length() == 8, "8 days (today and 7 more)");
+    check(!o.has("uv"), "no uv in the fixture: no uv field");
+    JSONObject air = Weather.airParse("{\"current\":{\"european_aqi\":31.6,\"pm2_5\":7.8,\"pm10\":null,\"grass_pollen\":74.2,\"birch_pollen\":null}}");
+    check(air.getInt("aqi") == 32 && air.getInt("pm25") == 8 && !air.has("pm10") && air.getJSONObject("pollen").getInt("grass") == 74 && !air.getJSONObject("pollen").has("birch"), "air quality: rounded, nulls left out");
     check(o.getJSONObject("sun").getString("rise").equals("06:58") && o.getJSONObject("sun").getString("set").equals("18:10"), "sunrise and sunset");
     JSONArray hs = o.getJSONArray("hours");
     check(hs.length() == 12 && hs.getJSONObject(0).getInt("h") == 11 && hs.getJSONObject(11).getInt("h") == 22, "12 hours, the first is 11 (after 10:45) and the last 22");
