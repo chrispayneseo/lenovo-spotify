@@ -23,6 +23,8 @@ def fake(method, url, headers, body):
         {"uuid": "e3", "title": "Ep three", "podcastUuid": "p2", "duration": None, "playedUpTo": None, "playingStatus": 2}]}
     if path == "/up_next/list": return 200, {"episodes": {"n1": {"title": "Next one", "podcast": "p2"}, "n2": {"podcast": "p1"}}}
     if path == "/user/episode": return 200, {"title": "Looked up", "podcastUuid": "p1", "url": "https://cdn.example/ep.mp3"}
+    if path == "/user/history": return (500, None) if state.get("noHistory") else (200, {"episodes": state.get("history", [])})
+    if path == "/user/new_releases": return (500, None) if state.get("noNew") else (200, {"episodes": state.get("newrel", [])})
     if path in ("/sync/update_episode", "/up_next/remove"): writes.append((path, json.loads(body))); return 200, {}
     return 404, None
 
@@ -47,6 +49,35 @@ check("service down: previous data returned with an error note", snap3["inProgre
 check("not configured", not pc.PocketCasts("", "").configured())
 try: pc.PocketCasts("", "").snapshot(); check("raises", False)
 except pc.NotConfigured: check("raises NotConfigured", True)
+
+
+# ---- latest played, and new releases (Podcasts page) ----
+import datetime
+NOW = 1700000000
+iso = lambda x: datetime.datetime.fromtimestamp(x, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+def fresh(**kw):
+    state.update(logins=0, fail=False, expire=False, noHistory=False, noNew=False, history=[], newrel=[]); state.update(kw)
+    return pc.PocketCasts("a@b.c", "pw", http=fake, now=lambda: NOW)
+sn = fresh(history=[{"uuid": "h1", "title": "Heard last", "podcastUuid": "p1", "duration": 100, "playedUpTo": 100, "playingStatus": 3}]).snapshot()
+check("latest is the first history item, marked finished when played", sn["latest"]["id"] == "h1" and sn["latest"]["title"] == "Heard last" and sn["latest"]["show"] == "Show One" and sn["latest"]["finished"] is True and sn["latest"]["pos"] == 100 and sn["latest"]["dur"] == 100 and sn["latest"]["art"].endswith("/280/p1.jpg"))
+sn = fresh(history=[{"uuid": "h2", "title": "Half way", "podcastUuid": "p2", "duration": 200, "playedUpTo": 50, "playingStatus": 2}]).snapshot()
+check("an unfinished latest episode is not marked finished", sn["latest"]["finished"] is False and sn["latest"]["pos"] == 50)
+sn = fresh(noHistory=True).snapshot()
+check("history route failing: falls back to the newest in-progress episode", sn["latest"]["id"] == "e1" and sn["latest"]["finished"] is False)
+empty = lambda m, u, h, b: (200, {"episodes": []}) if u.endswith(("/user/in_progress", "/user/history")) else fake(m, u, h, b)
+state.update(logins=0, noHistory=False); sn = pc.PocketCasts("a@b.c", "pw", http=empty, now=lambda: NOW).snapshot()
+check("nothing played at all: latest is None", sn["latest"] is None)
+rel = lambda eid, pub, podcast="p1", status=0: {"uuid": eid, "title": "T " + eid, "podcastUuid": podcast, "published": pub, "duration": 1800, "playingStatus": status}
+sn = fresh(newrel=[rel("n_bad", "soon"), rel("n_old", NOW - 86400 * 20), rel("n2", NOW - 86400 * 3, "p2"), rel("n_played", NOW - 100, status=3), rel("n1", iso(NOW - 3600))]).snapshot()
+check("new: only the last 14 days and unplayed, newest first, unparsable date kept last", [e["id"] for e in sn["new"]] == ["n1", "n2", "n_bad"])
+check("new: published in epoch seconds (ISO strings parsed), 0 when unparsable", sn["new"][0]["published"] == NOW - 3600 and sn["new"][1]["published"] == NOW - 86400 * 3 and sn["new"][2]["published"] == 0)
+check("new: show name, cover and length filled in", sn["new"][1]["show"] == "Show Two" and sn["new"][1]["art"].endswith("/280/p2.jpg") and sn["new"][1]["dur"] == 1800 and sn["new"][1]["title"] == "T n2" and sn["newError"] is None)
+sn = fresh(newrel=[rel("m%d" % i, NOW - 60 * i) for i in range(15)]).snapshot()
+check("new: at most 12 kept", len(sn["new"]) == 12 and sn["new"][0]["id"] == "m0")
+sn = fresh(noNew=True).snapshot()
+check("new-releases route failing: new is None (not []), newError says why, the rest still works", sn["new"] is None and sn["newError"] and sn["inProgress"][0]["id"] == "e1")
+sn = fresh().snapshot()
+check("no new releases: an empty list, not None", sn["new"] == [] and sn["newError"] is None)
 
 class Stub: name = "stub"; transcribe = lambda self, p: ""
 d = tempfile.mkdtemp(); db = d + "/i.db"
