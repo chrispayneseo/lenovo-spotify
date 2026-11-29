@@ -14,7 +14,7 @@ button{outline:none;-webkit-appearance:none;appearance:none}
 *{touch-action:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg);color:var(--fg);
   font-family:Roboto,"Helvetica Neue",Arial,sans-serif;transition:background-color .6s,color .6s}
-#track{position:absolute;top:var(--by,0px);left:var(--bx,0px);width:6400px;height:480px;display:flex;will-change:transform;
+#track{position:absolute;top:var(--by,0px);left:var(--bx,0px);width:7200px;height:480px;display:flex;will-change:transform;
   transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .page{width:800px;height:480px;position:relative;flex:none;overflow:hidden;color:var(--fg)}
 #status{display:none;position:absolute;left:10px;right:10px;bottom:5px;font-size:10px;line-height:12px;color:rgba(128,128,128,.9);z-index:6;max-height:38px;overflow:hidden}
@@ -352,6 +352,31 @@ i.cd3{border-radius:2px;box-shadow:inset 0 0 0 3px var(--c,#a855f7)}
 html[data-theme=night][data-tint=amber] i.cd0,html[data-theme=night][data-tint=amber] i.cd2{background:var(--fg)}
 html[data-theme=night][data-tint=amber] i.cd1,html[data-theme=night][data-tint=amber] i.cd3{box-shadow:inset 0 0 0 3px var(--fg)}
 #agbody{position:absolute;left:30px;top:76px;width:740px;height:372px;overflow:hidden}
+/* ---- Podcasts page (read-only): last played, Up Next, new episodes ---- */
+#pcnote{position:absolute;right:30px;top:6px;height:22px;line-height:22px;font-size:16px;color:var(--muted)}
+#pcbody{position:absolute;left:30px;top:30px;width:740px;height:408px;display:flex;gap:18px}
+#pclast{width:300px;flex:none;border-radius:22px;background:var(--tile);padding:16px 18px;display:flex;flex-direction:column;min-width:0}
+.pcl{font-size:16px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);height:24px;line-height:24px;white-space:nowrap}
+.pcimg{background:var(--tile2);overflow:hidden;flex:none}
+.pcimg img{display:block;width:100%;height:100%;object-fit:cover}
+#pclast .pcimg{width:164px;height:164px;border-radius:14px;margin:6px 0 12px}
+#pclast .pct{font-size:22px;font-weight:700;line-height:26px;max-height:78px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+#pclast .pcs{font-size:18px;line-height:22px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pclast .pcb{height:6px;border-radius:3px;background:var(--line);margin-top:auto;overflow:hidden}
+#pcfill{height:100%;background:var(--fg)}
+#pcleft{font-size:16px;line-height:22px;color:var(--muted);margin-top:8px}
+#pcright{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+#pcnext,#pcnew{border-radius:22px;background:var(--tile);padding:12px 16px 4px}
+.pcr{height:48px;display:flex;align-items:center;gap:12px;border-top:1px solid var(--line)}
+.pcl+.pcr{border-top:0}
+.pcr .pcimg{width:40px;height:40px;border-radius:8px}
+.pcr .tx{flex:1;min-width:0}
+.pcti{font-size:18px;font-weight:600;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcsh{font-size:16px;line-height:20px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcwh{font-size:16px;color:var(--muted);flex:none;margin-left:8px}
+#pcmore{font-size:16px;color:var(--muted);height:26px;line-height:26px}
+.pcmsg{font-size:18px;line-height:24px;color:var(--muted);padding:8px 0 14px}
+#pcstate{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:22px;line-height:30px;color:var(--muted);padding:0 90px}
 .agchips{height:34px;margin-bottom:8px;white-space:nowrap;overflow:hidden}
 .agchips span{display:inline-block;height:34px;line-height:34px;padding:0 14px;margin-right:8px;border-radius:17px;background:var(--tile);font-size:17px;max-width:360px;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
 #aghero{position:relative;height:150px;border-radius:22px;background:var(--tile);padding:14px 24px 0 28px;margin-bottom:12px;display:flex;overflow:hidden}
@@ -1124,6 +1149,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     <div id="wweek"></div>
     <div id="wnone"></div>
   </div>
+  <div class="page" id="p8"></div>
   <div class="page" id="p6">
     <div id="fbtabs"><button class="fbt on" data-tab="match">Match</button><button class="fbt" data-tab="results">Results</button><button class="fbt" data-tab="table">Table</button><button class="fbt" data-tab="news">News</button></div>
     <div id="fbbody"></div>
@@ -1652,25 +1678,26 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   var page = 0, track = $('track'), dotsEl = $('dots');
   var nowShown = false, lyricsShown = false, lastPlayingAt = Q.get('playing') === '0' ? 0 : Date.now(), LYRICS_GRACE_MS = 60000;
   var want = Q.get('page');
-  if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'focus' || want === '3') page = 3; else if (want === 'weather' || want === '4') page = 4; else if (want === 'football' || want === '6') page = 6; else if (want === 'agenda' || want === '7') page = 7; else if (want === 'deck' || want === '5') page = 5;
+  if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'focus' || want === '3') page = 3; else if (want === 'weather' || want === '4') page = 4; else if (want === 'football' || want === '6') page = 6; else if (want === 'agenda' || want === '7') page = 7; else if (want === 'deck' || want === '5') page = 5; else if (want === 'podcasts' || want === '8') page = 8;
   var homePage = 0;            // where the clock settles: the clock face, or the Stream Deck once you rest on it
   function homeSlot() { return (homePage === 5 && deckShown) ? 5 : 0; }
   var deckShown = false;       // page 5, the Stream Deck: only once a Mac is set up (or in the desktop preview with ?page=deck)
   function pageVisible(p) { return p === 1 ? nowShown : p === 2 ? lyricsShown : p === 5 ? deckShown : true; }
   // swipe order (also the order of the pages in the track): clock, Stream Deck, now playing, lyrics, focus, weather
-  var ORDER = [0, 5, 7, 1, 2, 3, 4, 6];
+  var ORDER = [0, 5, 7, 1, 2, 3, 4, 8, 6];
   function slotOf(p) { var n = 0; for (var i = 0; i < ORDER.length && ORDER[i] !== p; i++) if (pageVisible(ORDER[i])) n++; return n; }
-  function pageCount() { return 5 + (nowShown ? 1 : 0) + (lyricsShown ? 1 : 0) + (deckShown ? 1 : 0); }
+  function pageCount() { return 6 + (nowShown ? 1 : 0) + (lyricsShown ? 1 : 0) + (deckShown ? 1 : 0); }
   function stepPage(p, dir) { var i = ORDER.indexOf(p) + dir; while (i >= 0 && i < ORDER.length && !pageVisible(ORDER[i])) i += dir; return (i < 0 || i >= ORDER.length) ? p : ORDER[i]; }
   function buildDots() { var h = ''; for (var i = 0; i < pageCount(); i++) h += '<i></i>'; dotsEl.innerHTML = h; }
-  var PGNAMES = ['Clock', 'Now playing', 'Lyrics', 'Focus timer', 'Weather', 'Stream Deck', 'Football', 'Agenda'], pgTimer = 0;
+  var PGNAMES = ['Clock', 'Now playing', 'Lyrics', 'Focus timer', 'Weather', 'Stream Deck', 'Football', 'Agenda', 'Podcasts'], pgTimer = 0;
   function showPage(p, animate) {
-    p = Math.max(0, Math.min(7, p));
+    p = Math.max(0, Math.min(8, p));
     if (!pageVisible(p)) p = (p === 2 && nowShown) ? 1 : 0;
     if (p !== page && typeof lastTouch === 'number' && Date.now() - lastTouch < 2500) {      // a page you moved to yourself: say which one, briefly
       var pn = $('pgname'); pn.textContent = PGNAMES[p]; pn.className = 'on'; clearTimeout(pgTimer); pgTimer = setTimeout(function () { pn.className = ''; }, 1300);
     }
     page = p;
+    if (p === 8 && typeof pcOpened === 'function') pcOpened();
     if (p === 5) homePage = 5; else if (p === 0) homePage = 0;
     var slot = slotOf(page);
     track.style.transition = animate === false ? 'none' : '';
@@ -2363,6 +2390,60 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     if (!el || el === this) return; AGTAB = el.getAttribute('data-ag'); renderAgenda();
   });
   window.__agenda = function (o) { AG = agBuild(o); renderAgenda(); };
+
+  // ----- Podcasts page (read-only): the Dell's Pocket Casts lists arrive through window.__podcasts (see Podcasts.java) -----
+  var PC = null, pcLast = 0, PC_REFRESH_MS = 15 * 60 * 1000, PC_STALE_MS = 3 * 3600 * 1000, PC_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], PC_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function pcWhen(sec) {      // Today / Yesterday / weekday (within 6 days) / 12 Nov; nothing when the date is unknown
+    if (!sec) return '';
+    var d = new Date(sec * 1000), n = new Date(Date.now()), day0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime(), dd = Math.round((day0 - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000);
+    return dd <= 0 ? 'Today' : dd === 1 ? 'Yesterday' : dd <= 6 ? PC_DAYS[d.getDay()] : d.getDate() + ' ' + PC_MONTHS[d.getMonth()];
+  }
+  function pcLeft(e) {
+    if (!(e.dur > 0)) return '';
+    var m = Math.ceil(Math.max(0, e.dur - e.pos) / 60);
+    return (m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min') + ' left';
+  }
+  function pcImg(url) { return '<div class="pcimg">' + (url ? '<img alt="" src="' + esc(url).replace(/"/g, '&quot;') + '" onerror="this.style.display=\'none\'">' : '') + '</div>'; }
+  function pcRow(e, when) { return '<div class="pcr">' + pcImg(e.art) + '<div class="tx"><div class="pcti">' + esc(e.title || '') + '</div><div class="pcsh">' + esc(e.show || '') + '</div></div>' + (when ? '<div class="pcwh">' + when + '</div>' : '') + '</div>'; }
+  function renderPodcasts() {
+    var el = $('p8'); if (!el) return;
+    var h = '', note = '';
+    if (!PC) h = '<div id="pcstate">Waiting for podcast data from the Dell…</div>';
+    else if (PC.off) h = '<div id="pcstate">Podcasts need the Dell. Set up Pocket Casts there (see OPERATIONS.md).</div>';
+    else {
+      var L = PC.latest, nx = (PC.upNext || []).slice(0, 2), nw = PC['new'];
+      h = '<div id="pcbody"><div id="pclast"><div class="pcl">Last played</div>';
+      if (!L) h += '<div class="pcmsg">Nothing played yet</div>';
+      else {
+        var done = !!L.finished, pct = done ? 100 : (L.dur > 0 ? Math.max(0, Math.min(100, L.pos / L.dur * 100)) : 0);
+        h += pcImg(L.art) + '<div class="pct">' + esc(L.title || '') + '</div><div class="pcs">' + esc(L.show || '') + '</div><div class="pcb"><div id="pcfill" style="width:' + (Math.round(pct * 10) / 10) + '%"></div></div><div id="pcleft">' + (done ? 'Finished' : pcLeft(L)) + '</div>';
+      }
+      h += '</div><div id="pcright">';
+      if (nx.length) { h += '<div id="pcnext"><div class="pcl">Up next</div>'; nx.forEach(function (e) { h += pcRow(e, ''); }); h += '</div>'; }
+      h += '<div id="pcnew"><div class="pcl">New from your library</div>';
+      if (nw === null || nw === undefined) h += '<div class="pcmsg">New episodes are not available right now</div>';
+      else if (!nw.length) h += '<div class="pcmsg">Nothing new in the last 14 days</div>';
+      else { nw.slice(0, 4).forEach(function (e) { h += pcRow(e, pcWhen(e.published)); }); if (nw.length > 4) h += '<div id="pcmore">+' + (nw.length - 4) + ' more</div>'; }
+      h += '</div></div></div>';
+      var age = PC.updated ? Date.now() - PC.updated * 1000 : 0;
+      if (age > PC_STALE_MS) note = 'Updated ' + Math.floor(age / 3600000) + 'h ago';
+    }
+    el.innerHTML = h + '<div id="pcnote">' + note + '</div>';
+  }
+  window.__podcasts = function (o) { PC = o; renderPodcasts(); };
+  function pcAsk() { pcLast = Date.now(); if (NATIVE && Android.podcastsRefresh) { try { Android.podcastsRefresh(); } catch (e) {} } }
+  function pcOpened() { pcAsk(); renderPodcasts(); }
+  setInterval(function () { if (page === 8 && Date.now() - pcLast >= PC_REFRESH_MS) pcOpened(); }, 1000);
+  (function () {      // first data: the shell's saved copy, or sample lists in a browser preview (?podcasts=off|nonew|empty|noqueue)
+    if (NATIVE) { try { var j = Android.podcasts(); if (j) PC = JSON.parse(j); } catch (e) {} return; }
+    var n = Math.floor(Date.now() / 1000), mode = Q.get('podcasts') || '', D = 86400;
+    function e(t, sh, pub) { return {id: t, title: t, show: sh, art: '', podcast: '', published: pub, dur: 2400}; }
+    if (mode === 'off') { PC = {off: true}; return; }
+    PC = {updated: n, latest: {id: 'l', title: 'Did Andy Burnham just deliver one of the great political speeches?', show: 'The News Agents', art: '', podcast: '', pos: 1127, dur: 2255, finished: false},
+      upNext: mode === 'noqueue' ? [] : [e('The week the polls turned', 'The Rest Is Politics', 0), e('Why your bread keeps collapsing', 'Sourdough Sundays', 0), e('Third in the queue', 'Show', 0)],
+      'new': mode === 'nonew' ? null : mode === 'empty' ? [] : [e('A new day, a new low', 'The News Agents', n), e('Inside the bunker', 'Rest Is History', n - D), e('Tiny habits that stuck', 'Sourdough Sundays', n - 3 * D),
+        e('Mailbag special', 'The Rest Is Politics', n - 5 * D), e('Five minutes on tides', 'Short Waves', n - 6 * D), e('Late night mix', 'Show', n - 7 * D), e('Archive dive', 'Show', n - 9 * D)], newError: null};
+  })();
   (function () {      // initial data: the shell's cached copy, or a made-up sample in a browser preview (?agnone=1 for the empty state)
     var q = Q.get('agtab'); if (q === 'tomorrow' || q === 'week') AGTAB = q;
     if (NATIVE) { try { var j = Android.agenda(); if (j) AG = agBuild(JSON.parse(j)); } catch (e) {} return; }
@@ -2928,7 +3009,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   }
   if (Q.get('chooser') === '1') setTimeout(openStyleSheet, 300);                // desktop preview / screenshots
   if (Q.get('panel') === '1') setTimeout(openCP, 300);                          // desktop preview / screenshots
-  buildDots(); renderNow(); renderClock(false); renderWeather(); renderFocus(); renderDeck(); renderFootball(); renderAgenda(); showPage(page, false);
+  buildDots(); renderNow(); renderClock(false); renderWeather(); renderFocus(); renderDeck(); renderFootball(); renderAgenda(); renderPodcasts(); showPage(page, false);
   if (Q.get('sheet') === '1') { renderSheet(); $('sheet').className = 'open'; }
   if (Q.get('sheet') === 'queue') { renderQueue(); $('qsheet').className = 'open'; }
   if (!Q.get('frozen')) {
