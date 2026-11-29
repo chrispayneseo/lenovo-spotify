@@ -1,6 +1,6 @@
 # Start Spotify from the clock: design
 
-Status: awaiting Chris's approval of this document. Nothing here is built. Mock-ups (Chris picked option B): https://claude.ai/artifact/Wgjzo56dDfeq2zwxxrTfV9
+Status: approved by Chris 2026-11-29 and built (see the plan and OPERATIONS.md). One build ruling: the queue button shows whenever a Spotify song plays so the first song can be added to an empty queue. Nothing here is built. Mock-ups (Chris picked option B): https://claude.ai/artifact/Wgjzo56dDfeq2zwxxrTfV9
 
 ## Intent and why
 Today the clock only plays what a phone or Mac sends it. When nothing plays, the Now playing page does not exist, so the clock cannot start anything. Chris wants to start music at the clock without reaching for his phone: pick from what he played lately, or ask for something by voice, and add songs to the queue while music plays. (Review gaps 1 and 6, 2026-11-28.)

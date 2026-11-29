@@ -2,6 +2,9 @@
 """Spotify Web API probe for the clock display project (stdlib only; runs on the Dell/Mac, NOT on the clock).
 
   python3 scripts/spotify_probe.py login                 one-time browser login (PKCE, no client secret)
+  python3 scripts/spotify_probe.py login --start-scopes  login for "Start Spotify from the clock": also asks for the recently-played and
+                                                         playlist permissions and writes ~/work/spotify/sptoken.json (mode 600, just the new
+                                                         refresh token) for the adb step in OPERATIONS.md; tokens.json is left alone
   python3 scripts/spotify_probe.py probe                 READ-ONLY calls: /me, player state, devices, currently-playing
   python3 scripts/spotify_probe.py probe --writes        + same-value volume set and same-device transfer (asks 'yes' each)
   python3 scripts/spotify_probe.py probe --transport     + pause then resume (asks 'yes')
@@ -20,6 +23,8 @@ TOKEN_FILE = os.path.join(CONF, "tokens.json")
 PORT = 8888
 REDIRECT = "http://127.0.0.1:%d/callback" % PORT
 SCOPES = "user-read-playback-state user-modify-playback-state user-read-currently-playing"
+START_SCOPES = SCOPES + " user-read-recently-played playlist-read-private playlist-read-collaborative"      # the clock's idle Play page (recent tiles, playlist names)
+CLOCK_TOKEN_FILE = "sptoken.json"
 AUTH_URL = "https://accounts.spotify.com/authorize"
 TOKEN_URL = "https://accounts.spotify.com/api/token"
 API = "https://api.spotify.com/v1"
@@ -91,12 +96,25 @@ def wait_for_code(expected_state, port=PORT, timeout=300):
     return q["code"]
 
 
-def login():
+def write_clock_token(tok):
+    """Just the refresh token, for `adb push` to the clock (SpotifyReceiver). Mode 600; the token is never printed."""
+    rt = tok.get("refresh_token")
+    if not rt:
+        sys.exit("Spotify did not return a refresh token; nothing written.")
+    path = os.path.join(CONF, CLOCK_TOKEN_FILE)
+    os.makedirs(CONF, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump({"refresh_token": rt}, f)
+    return path
+
+
+def login(start_scopes=False):
     cid = client_id()
     verifier = secrets.token_urlsafe(64)
     state = secrets.token_urlsafe(16)
     url = AUTH_URL + "?" + urllib.parse.urlencode({
-        "response_type": "code", "client_id": cid, "scope": SCOPES, "redirect_uri": REDIRECT,
+        "response_type": "code", "client_id": cid, "scope": START_SCOPES if start_scopes else SCOPES, "redirect_uri": REDIRECT,
         "state": state, "code_challenge_method": "S256", "code_challenge": pkce_challenge(verifier)})
     print("Open this URL in your browser if it does not open by itself:\n" + url + "\n")
     try:
@@ -106,6 +124,9 @@ def login():
     code = wait_for_code(state)
     tok = post_form(TOKEN_URL, {"grant_type": "authorization_code", "code": code, "redirect_uri": REDIRECT,
                                 "client_id": cid, "code_verifier": verifier})
+    if start_scopes:
+        print("Logged in; the clock's token is in", write_clock_token(tok), "(mode 600; never commit or paste it; see OPERATIONS.md, Start Spotify from the clock)")
+        return
     save_tokens(tok)
     print("Logged in; tokens saved to", TOKEN_FILE, "(never commit or paste this file)")
 
@@ -214,13 +235,13 @@ def probe(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("login")
+    sub.add_parser("login").add_argument("--start-scopes", action="store_true")
     p = sub.add_parser("probe")
     p.add_argument("--writes", action="store_true")
     p.add_argument("--transport", action="store_true")
     p.add_argument("--skip", action="store_true")
     args = ap.parse_args()
-    login() if args.cmd == "login" else probe(args)
+    login(args.start_scopes) if args.cmd == "login" else probe(args)
 
 
 if __name__ == "__main__":

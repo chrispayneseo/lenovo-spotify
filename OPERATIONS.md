@@ -117,3 +117,26 @@ A page named **Podcasts** after Weather and before Football (6 dots while idle).
 - **Data:** the Dell's `GET /podcasts` gained `latest`, `new` and `newError` (`tools/voice/pocketcasts_client.py`); the clock side is the existing `Podcasts.java` -> `window.__podcasts`, no Java change. `/user/history` and `/user/new_releases` are community-documented routes that have **not been tried against a live account** (the build sandbox cannot reach Pocket Casts): if the page shows "not available", look at `journalctl --user -u clock-voice` and the `PODCASTS` line in the clock's log view.
 - **Deploying:** pull the code on the Dell and `systemctl --user restart clock-voice`; the page ships with the next clock release (v53).
 - **Tests:** `tools/voice/test_pocketcasts.py` (40 checks), `apps/clock-ui/tests/test_pages.py` (podcast page, order and dot counts). Preview: `?page=podcasts` (also `&podcasts=off|nonew|empty|noqueue`).
+
+
+## Start Spotify from the clock (built 2026-11-29; ships in v53 with the other pending work)
+Design: `docs/superpowers/specs/2026-11-28-spotify-start-from-clock-design.md`; plan: `docs/superpowers/plans/2026-11-29-spotify-start-from-clock.md`.
+- **Play page** (after Agenda, in the Now playing slot; idle only): "Play something", a **Resume** card (your newest album, playlist or artist, big play button) and five more covers. Tap one and it starts **on the clock's own speaker** ("Smart Clock" in Spotify); an album or playlist starts at the song you last played (retried from its start if that song has left the playlist). When music starts the page gives way to Now playing; seven dots while idle, eight while playing as before. Without Spotify set up the page is absent.
+- **Say it** (top right of the page): tap, say an album, artist, song or playlist. The recorder is the same as the small mic, but the Dell only turns the audio into text; the text goes to **Spotify as a search** and is not filed anywhere (the small mic still files notes to Alfred). Up to four matches: **Play** on each, **+ Queue** on songs only (Spotify queues one song at a time). Filler words ("play", "can you", "please") are dropped first.
+- **Add a song** (on the queue sheet; the queue button now shows whenever a Spotify song plays, even with an empty queue): the same voice search, songs only, + Queue only.
+- The small mic on every page (Alfred notes) is unchanged; no mic was added to Now playing.
+- **Without a sign-in (stage 1):** search, play and queue work with the token the clock already has. The Play page then shows the mic and "Your recent plays will appear here once the clock can read your Spotify history."
+- **The recent tiles (stage 2) need one sign-in** because Spotify's history and your playlist names need three more permissions (`user-read-recently-played`, `playlist-read-private`, `playlist-read-collaborative`). After the clock runs v53, on the Dell:
+  ```
+  cd ~/lenovo-spotify && git pull && python3 scripts/spotify_probe.py login --start-scopes
+  ```
+  Approve in the browser. It writes `~/work/spotify/sptoken.json` (mode 600; only the new refresh token; never printed; `tokens.json` is left alone). Then, still on the Dell (adb to the clock as in "ADB over Wi-Fi"):
+  ```
+  adb connect 192.168.0.15:5555
+  adb push ~/work/spotify/sptoken.json /data/local/tmp/sptoken.json && adb shell chmod 644 /data/local/tmp/sptoken.json
+  adb shell am broadcast -n com.chris.hello/.SpotifyReceiver --es file /data/local/tmp/sptoken.json
+  ```
+  The token travels in a file so it is never on a command line. Check the log view (hold the page dots 1 s): the Spotify line shows `(trying a new token)` and, after the next refresh, `(new token active)`; opening the Play page asks for the tiles at once. **Then remove both copies:** `adb shell rm /data/local/tmp/sptoken.json` and `rm ~/work/spotify/sptoken.json`.
+- **How the swap protects you:** the new token is only a *candidate*. The clock tries it first and keeps the old token until it works (promoted on its first success); three refusals in a row (HTTP 400/401) drop it and the old token carries on (`new token failed 3 times, back on the old token`). A Spotify outage or a 429 does not count against it. Nothing is written to the old token until the new one has worked.
+- **Not verified yet (this build sandbox cannot reach Spotify):** the exact fields of `/me/player/recently-played` and the search answer (parsing is unit-tested on realistic samples, including null playlist entries); whether Spotify wakes the clock's speaker on a play request (the clock retries once after 2 s, then says "The clock's speaker is not showing in Spotify yet"); search limits (kept at 3 per type, 4 for songs); how playlist and artist lookups behave for a development-mode app. Everything logs one line under the tag `ClockStart` (`adb logcat -d | grep ClockStart`), and failures also show on screen.
+- **Tests:** `bash apps/clock/tests/run_java_tests.sh` (SpotifyStartTest 35 checks + SpotifyQueueTest 8), `python3 scripts/test_spotify_probe.py` (8), `python3 apps/clock-ui/tests/test_pages.py` (Play page, results, queue sheet, order and dot counts). Preview: `?page=play` (also `&play=empty`).
