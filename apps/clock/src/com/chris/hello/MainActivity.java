@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private JSONObject config = new JSONObject();
     private Spotify spotify;
+    private StartFlow startFlow;                 // idle Play page: recent tiles, voice search, play and queue (see StartFlow)
     private final ScheduledExecutorService net = Executors.newSingleThreadScheduledExecutor();    // polling + commands, serial
     private final ScheduledExecutorService extras = Executors.newSingleThreadScheduledExecutor(); // covers + lyrics
     private volatile boolean active;
@@ -128,6 +129,10 @@ public class MainActivity extends Activity {
         });
         dellVoice.wake = wake;
         wake.startIfEnabled();
+        if (spotify != null) {
+            JSONObject ls = config.optJSONObject("librespot");
+            startFlow = new StartFlow(this, spotify, ls == null ? "Smart Clock" : ls.optString("name", "Smart Clock"), new StartFlow.Sink() { @Override public void js(String script) { MainActivity.this.js(script); } });
+        }
         podcasts = new Podcasts(this, new Podcasts.Sink() { @Override public void push(String json) { js("window.__podcasts&&window.__podcasts(" + json + ")"); } });
         ui.postDelayed(new Runnable() { @Override public void run() { remoteTick(); ui.postDelayed(this, 15000); } }, 20000);       // is a podcast playing in another Pocket Casts app?
         podPlayer = new PodcastPlayer(this, podcasts, new PodcastPlayer.Host() {
@@ -286,6 +291,7 @@ public class MainActivity extends Activity {
                     JSONObject st = spotify.playerState();
                     failures = 0; spStatus = st == null ? "ok, nothing playing" : "ok";
                     push(st);
+                    if (!playing && startFlow != null) startFlow.recents(false);          // throttled to every 10 minutes inside
                     delay = playing ? 3000 : 8000;
                 } else {
                     delay = 6000;
@@ -319,7 +325,9 @@ public class MainActivity extends Activity {
             js("window.__state({idle:true})");
             return;
         }
+        boolean wasPlaying = playing;
         playing = st.optBoolean("playing");
+        if (wasPlaying && !playing && startFlow != null) startFlow.recents(true);      // what just played is the newest tile
         deviceId = st.optString("deviceId", deviceId);
         final String id = st.optString("id");
         final boolean fresh = !id.equals(lastId);
@@ -381,7 +389,7 @@ public class MainActivity extends Activity {
         if (on) offlineSince = -1; else if (offlineSince < 0) offlineSince = t0;
         // only worry the user when something has been wrong for a while
         boolean problem = (!on && offlineSince > 0 && t0 - offlineSince > 120000) || failures >= 3;
-        String t = "wifi " + (on ? "online" : "offline") + " [" + supState + "] " + wifiNote + " | spotify " + spStatus
+        String t = "wifi " + (on ? "online" : "offline") + " [" + supState + "] " + wifiNote + " | spotify " + spStatus + (spotify == null || spotify.tokenNote().length() == 0 ? "" : " (" + spotify.tokenNote() + ")")
                 + (speaker != null ? " | speaker " + speaker.status() : "") + " | " + updater.status();
         if (t.length() > 260) t = t.substring(0, 260);
         if (testNote.length() > 0 && t0 - testNoteAt < 120000) { t = "TEST: " + testNote + " || " + t; problem = true; }
@@ -659,6 +667,14 @@ public class MainActivity extends Activity {
             dellVoice.start();
         }
         @JavascriptInterface public void voiceSend(String text) { dellVoice.send(text == null ? "" : text); }
+        @JavascriptInterface public boolean spAvailable() { return spotify != null && spotify.configured(); }
+        @JavascriptInterface public void spSearch(String text, String mode) { if (startFlow != null && text != null && text.length() > 0 && text.length() < 300) startFlow.search(text, "songs".equals(mode) ? "songs" : "any"); }
+        @JavascriptInterface public void spPlay(String uri, String kind, String resume) {
+            if (startFlow != null && StartFlow.validUri(uri) && StartFlow.validKind(kind) && (resume == null || resume.length() == 0 || StartFlow.validUri(resume))) startFlow.play(uri, kind, resume == null ? "" : resume);
+        }
+        @JavascriptInterface public void spQueue(String uri) { if (startFlow != null && StartFlow.validUri(uri)) startFlow.queue(uri); }
+        @JavascriptInterface public String spRecents() { if (startFlow == null) return ""; startFlow.recents(false); return startFlow.cached(); }
+        @JavascriptInterface public void spRecentsRefresh() { if (startFlow != null) startFlow.recents(true); }
         @JavascriptInterface public String podcasts() { podcasts.refresh(false); return podcasts.cached(); }
         @JavascriptInterface public void podcastPlay(String id) { if (id != null && id.length() > 0 && id.length() < 80) podPlayer.play(id); }
         @JavascriptInterface public void podcastsRefresh() { podcasts.refresh(true); }

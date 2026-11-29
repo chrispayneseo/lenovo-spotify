@@ -90,6 +90,13 @@ public class SpotifyStartTest {
     check(!tf.hasCandidate() && tf.active().equals("old") && tf.note().contains("old"), "TokenSwap: the third failure in a row drops it, the old token stays");
     TokenSwap tc = new TokenSwap("old"); tc.setCandidate("n1"); tc.result("n1", false); tc.result("n1", true); tc.setCandidate("n2"); tc.result("n2", false); tc.result("n2", false);
     check(tc.hasCandidate() && tc.active().equals("n1"), "TokenSwap: failures only count in a row (a promoted token starts a fresh count)");
+    TokenSwap tr = new TokenSwap("old"); tr.setCandidate("new");
+    tr.rotate("old", "old2");
+    check(tr.active().equals("old2") && tr.hasCandidate() && tr.order()[0].equals("new") && tr.order()[1].equals("old2"), "TokenSwap: a rotated token replaces the active one and leaves a pending candidate alone");
+    tr.result("new", true); tr.rotate("new", "new2");
+    check(tr.active().equals("new2") && !tr.hasCandidate(), "TokenSwap: promote first, then a rotation of that token replaces it");
+    tr.rotate("stale", "x");
+    check(tr.active().equals("new2"), "TokenSwap: a rotation of a token that is not the active one is ignored");
     TokenSwap tn = new TokenSwap("old"); tn.setCandidate("old"); tn.setCandidate(""); tn.setCandidate(null);
     check(!tn.hasCandidate(), "TokenSwap: the same token, empty or null is not a candidate");
   }

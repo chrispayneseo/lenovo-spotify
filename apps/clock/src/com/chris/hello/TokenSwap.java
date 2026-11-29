@@ -28,6 +28,11 @@ final class TokenSwap {
         else note = "new token failed " + fails + " of 3";
     }
 
+    /** Spotify sometimes answers a refresh with a new refresh token: it replaces `used` when that is the active token (call result() first). */
+    void rotate(String used, String fresh) {
+        if (fresh != null && fresh.length() > 0 && used != null && used.equals(active)) active = fresh;
+    }
+
     String active() { return active; }
     boolean hasCandidate() { return candidate != null; }
     String note() { return note; }
