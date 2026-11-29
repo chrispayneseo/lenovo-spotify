@@ -23,6 +23,48 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 #wakedot{display:none;position:absolute;right:52px;bottom:18px;width:8px;height:8px;border-radius:50%;background:var(--fg);opacity:.45;z-index:6}
 #wakedot.on{display:block}
 #wtoast{display:none;position:absolute;right:10px;bottom:46px;padding:7px 14px;border-radius:16px;background:var(--panel);color:var(--fg);font-size:14px;z-index:7}
+/* ---- Play page (idle): Resume card + recent covers, voice search results, Add a song ---- */
+#p9 .sphd{position:absolute;left:28px;right:28px;top:20px;height:48px;display:flex;align-items:center;justify-content:space-between}
+#p9 .sphd h3{margin:0;font-size:30px;font-weight:700;letter-spacing:-.01em}
+#spsay{display:flex;align-items:center;gap:10px;height:48px;padding:0 20px 0 14px;border-radius:24px;border:0;background:var(--fg);color:var(--bg);font:600 19px Roboto,"Helvetica Neue",Arial,sans-serif}
+#spsay svg,#qadd svg{width:24px;height:24px;fill:currentColor}
+#sprez{position:absolute;left:28px;right:28px;top:84px;height:124px;border-radius:22px;background:var(--tile);display:flex;align-items:center;gap:20px;padding:0 20px 0 14px;overflow:hidden}
+#sprez .pcimg{width:96px;height:96px;border-radius:12px}
+#sprez .tx{flex:1;min-width:0}
+.spty{font-size:16px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.spnm{font-size:25px;font-weight:700;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spsb{font-size:18px;line-height:24px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spgo{width:78px;height:78px;border-radius:50%;background:var(--fg);color:var(--bg);display:flex;align-items:center;justify-content:center;flex:none}
+.spgo svg{width:34px;height:34px;fill:currentColor;margin-left:4px}
+#splbl{position:absolute;left:28px;top:216px;font-size:16px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+#sprow{position:absolute;left:28px;right:28px;top:244px;display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.spt{position:relative;min-width:0}
+.spt .pcimg{width:100%;aspect-ratio:1;border-radius:16px}
+.spt .spnm{font-size:17px;line-height:22px;font-weight:600;margin-top:6px}
+.spt .spty{font-size:16px;letter-spacing:0;text-transform:none}
+.spbusy{display:none;position:absolute;left:0;right:0;top:0;aspect-ratio:1;border-radius:16px;background:rgba(0,0,0,.55);color:#fff;font-size:18px;font-weight:600;align-items:center;justify-content:center}
+#sprez .spbusy{left:0;right:0;top:0;bottom:0;aspect-ratio:auto;border-radius:22px}
+.busy>.spbusy{display:flex}
+#spempty{position:absolute;left:120px;right:120px;top:150px;text-align:center;font-size:22px;line-height:30px;color:var(--muted)}
+#spres{display:none;position:absolute;left:0;top:0;width:800px;height:480px;z-index:24;background:var(--bg);color:var(--fg)}
+#spres.open{display:block}
+#spreshd{position:absolute;left:28px;right:150px;top:28px;font-size:22px;line-height:30px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#spreshd b{color:var(--fg);font-weight:600}
+#spdone{position:absolute;right:28px;top:20px;height:48px;padding:0 26px;border-radius:24px;border:2px solid var(--fg);background:none;color:var(--fg);font:600 19px Roboto,"Helvetica Neue",Arial,sans-serif}
+#splist{position:absolute;left:28px;right:28px;top:84px;border-radius:20px;background:var(--tile);overflow:hidden}
+.spr{height:76px;display:flex;align-items:center;gap:14px;padding:0 14px 0 10px;border-bottom:1px solid var(--line)}
+.spr:last-child{border-bottom:0}
+.spr .pcimg{width:56px;height:56px;border-radius:10px}
+.spr .tx{flex:1;min-width:0}
+.spr .pcti{font-size:22px;line-height:28px}
+.spr .pcsh{font-size:17px}
+.spchip{height:48px;padding:0 20px;border-radius:24px;display:flex;align-items:center;font-size:18px;font-weight:600;flex:none}
+.spchip.p{background:var(--fg);color:var(--bg)}
+.spchip.q{border:2px solid var(--fg)}
+.spchip.ok{background:var(--tile2)}
+.spnone{padding:30px 24px;font-size:22px;color:var(--muted);text-align:center}
+#qadd{display:none;align-items:center;justify-content:center;gap:10px;width:100%;height:54px;margin-top:12px;border-radius:27px;border:0;background:var(--fg);color:var(--bg);font:600 20px Roboto,"Helvetica Neue",Arial,sans-serif}
+.qnone{font-size:19px;color:var(--muted);padding:18px 4px}
 #voice{display:none;position:absolute;left:0;top:0;width:800px;height:480px;z-index:25;background:rgba(0,0,0,.88);color:#fff;text-align:center}
 #voice.open{display:block}
 #voice .dot{position:absolute;left:372px;top:70px;width:56px;height:56px;border-radius:50%;background:#fff;opacity:.9}
@@ -1091,6 +1133,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     <div id="agleg"></div>
     <div id="agbody"></div>
   </div>
+  <div class="page" id="p9" style="display:none"></div>
   <div class="page" id="p1" style="display:none">
     <div class="tbg"></div><div class="tbg"></div>
     <div id="art"><img id="artimg" alt="">
@@ -1182,7 +1225,8 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
  <div id="stsheet" data-noswipe><div id="stsheetbox"><h3>Style</h3><div id="stlist"></div><div id="stfx"></div></div></div>
  <div id="dksheet" data-noswipe><div id="dksheetbox"><h3>Open Terminal on</h3><div id="dkslist"></div></div></div>
  <div id="sheet" data-noswipe><div id="sheetbox"><h3>Play on</h3><div id="devlist"></div></div></div>
- <div id="qsheet" data-noswipe><div id="qsheetbox"><div id="qhead"><b>Up next</b><span id="qcount"></span></div><div id="qlist"></div></div></div>
+ <div id="qsheet" data-noswipe><div id="qsheetbox"><div id="qhead"><b>Up next</b><span id="qcount"></span></div><div id="qlist"></div><button id="qadd" data-noswipe><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg>Add a song</button></div></div>
+ <div id="spres" data-noswipe><div id="spreshd"></div><button id="spdone" data-noswipe>Done</button><div id="splist"></div></div>
 </div>
 
 <script>
@@ -1600,10 +1644,11 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     }
     if (on) $('unfill').style.width = Math.max(0, Math.min(100, rem / 10 * 100)) + '%';
     $('upnext').className = on ? 'on' : '';
-    var has = queueOk();
+    var has = queueOk() || spCanAdd();
     $('qbtn').className = has ? 'on' : '';
     $('devbtn').className = has ? 'narrow' : '';
   }
+  function spCanAdd() { return SPON && !S.idle && !!S.id && !S.kind; }      // a Spotify song is loaded: songs can be added by voice
   function renderQueue() {
     var q = queueOk() ? S.queue : [], h = '';
     for (var i = 0; i < q.length; i++) {
@@ -1611,14 +1656,16 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
       h += '<div class="qr" data-qid="' + esc(t.id || '').replace(/"/g, '') + '">' + (t.art ? '<img class="qt" src="' + esc(t.art).replace(/"/g, '%22') + '" alt="">' : '<div class="qt"></div>') +
         '<div class="qn">' + esc(t.title) + ' <span>· ' + esc(t.artist) + '</span></div><div class="qa">' + esc(t.album || '') + '</div></div>';
     }
+    if (!q.length) h = '<div class="qnone">Nothing queued</div>';
     $('qlist').innerHTML = h;
+    $('qadd').style.display = spCanAdd() ? 'flex' : 'none';
     $('qcount').textContent = q.length ? q.length + (q.length === 1 ? ' song' : ' songs') + (q.length > 5 ? ' · scroll for more' : '') : '';
-    if (!q.length) closeQueue();
+    if (!q.length && !spCanAdd()) closeQueue();
   }
   function closeQueue() { $('qsheet').className = ''; }
   $('qbtn').addEventListener('click', function () {
     if (NATIVE && Android.refreshQueue) { try { Android.refreshQueue(); } catch (e) {} }
-    renderQueue(); if (queueOk()) { $('qlist').scrollTop = 0; $('qsheet').className = 'open'; }
+    renderQueue(); if (queueOk() || spCanAdd()) { $('qlist').scrollTop = 0; $('qsheet').className = 'open'; }
   });
   $('qsheet').addEventListener('click', function (e) {
     if (e.target === $('qsheet')) { closeQueue(); return; }
@@ -1676,28 +1723,30 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   // 2 lyrics (only while a song plays), 3 focus timer, 4 weather, 5 Stream Deck (only once a Mac is set up). A hidden page leaves the track, so the slot (position among the
   // visible pages) decides the offset and the number of dots. Paused: the player pages stay for 1 minute, then go.
   var page = 0, track = $('track'), dotsEl = $('dots');
+  var playShown = false, SPON = NATIVE ? !!(Android.spAvailable && Android.spAvailable()) : Q.get('play') !== 'off';      // the Play page: only while nothing is loaded, and only when Spotify is set up
   var nowShown = false, lyricsShown = false, lastPlayingAt = Q.get('playing') === '0' ? 0 : Date.now(), LYRICS_GRACE_MS = 60000;
   var want = Q.get('page');
-  if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'focus' || want === '3') page = 3; else if (want === 'weather' || want === '4') page = 4; else if (want === 'football' || want === '6') page = 6; else if (want === 'agenda' || want === '7') page = 7; else if (want === 'deck' || want === '5') page = 5; else if (want === 'podcasts' || want === '8') page = 8;
+  if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'focus' || want === '3') page = 3; else if (want === 'weather' || want === '4') page = 4; else if (want === 'football' || want === '6') page = 6; else if (want === 'agenda' || want === '7') page = 7; else if (want === 'deck' || want === '5') page = 5; else if (want === 'podcasts' || want === '8') page = 8; else if (want === 'play' || want === '9') page = 9;
   var homePage = 0;            // where the clock settles: the clock face, or the Stream Deck once you rest on it
   function homeSlot() { return (homePage === 5 && deckShown) ? 5 : 0; }
   var deckShown = false;       // page 5, the Stream Deck: only once a Mac is set up (or in the desktop preview with ?page=deck)
-  function pageVisible(p) { return p === 1 ? nowShown : p === 2 ? lyricsShown : p === 5 ? deckShown : true; }
+  function pageVisible(p) { return p === 1 ? nowShown : p === 2 ? lyricsShown : p === 5 ? deckShown : p === 9 ? playShown : true; }
   // swipe order (also the order of the pages in the track): clock, Stream Deck, now playing, lyrics, focus, weather
-  var ORDER = [0, 5, 7, 1, 2, 3, 4, 8, 6];
+  var ORDER = [0, 5, 7, 9, 1, 2, 3, 4, 8, 6];
   function slotOf(p) { var n = 0; for (var i = 0; i < ORDER.length && ORDER[i] !== p; i++) if (pageVisible(ORDER[i])) n++; return n; }
-  function pageCount() { return 6 + (nowShown ? 1 : 0) + (lyricsShown ? 1 : 0) + (deckShown ? 1 : 0); }
+  function pageCount() { return 6 + (nowShown ? 1 : 0) + (lyricsShown ? 1 : 0) + (deckShown ? 1 : 0) + (playShown ? 1 : 0); }
   function stepPage(p, dir) { var i = ORDER.indexOf(p) + dir; while (i >= 0 && i < ORDER.length && !pageVisible(ORDER[i])) i += dir; return (i < 0 || i >= ORDER.length) ? p : ORDER[i]; }
   function buildDots() { var h = ''; for (var i = 0; i < pageCount(); i++) h += '<i></i>'; dotsEl.innerHTML = h; }
-  var PGNAMES = ['Clock', 'Now playing', 'Lyrics', 'Focus timer', 'Weather', 'Stream Deck', 'Football', 'Agenda', 'Podcasts'], pgTimer = 0;
+  var PGNAMES = ['Clock', 'Now playing', 'Lyrics', 'Focus timer', 'Weather', 'Stream Deck', 'Football', 'Agenda', 'Podcasts', 'Play'], pgTimer = 0;
   function showPage(p, animate) {
-    p = Math.max(0, Math.min(8, p));
+    p = Math.max(0, Math.min(9, p));
     if (!pageVisible(p)) p = (p === 2 && nowShown) ? 1 : 0;
     if (p !== page && typeof lastTouch === 'number' && Date.now() - lastTouch < 2500) {      // a page you moved to yourself: say which one, briefly
       var pn = $('pgname'); pn.textContent = PGNAMES[p]; pn.className = 'on'; clearTimeout(pgTimer); pgTimer = setTimeout(function () { pn.className = ''; }, 1300);
     }
     page = p;
     if (p === 8 && typeof pcOpened === 'function') pcOpened();
+    if (p === 9 && typeof spOpened === 'function') spOpened();
     if (p === 5) homePage = 5; else if (p === 0) homePage = 0;
     var slot = slotOf(page);
     track.style.transition = animate === false ? 'none' : '';
@@ -1711,14 +1760,14 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   // The player page exists while something plays and for 1 minute after a pause; nothing loaded: it goes at once. The lyrics page only for songs.
   function updatePages() {
     if (S.playing) lastPlayingAt = Date.now();
-    var n = !S.idle && (S.playing || Date.now() - lastPlayingAt < LYRICS_GRACE_MS), l = n && !S.kind;
-    if (n === nowShown && l === lyricsShown) return;
+    var n = !S.idle && (S.playing || Date.now() - lastPlayingAt < LYRICS_GRACE_MS), l = n && !S.kind, ps = !n && SPON;
+    if (n === nowShown && l === lyricsShown && ps === playShown) return;
     var was = page;
-    nowShown = n; lyricsShown = l;
-    $('p1').style.display = n ? '' : 'none'; $('p2').style.display = l ? '' : 'none';
+    nowShown = n; lyricsShown = l; playShown = ps;
+    $('p1').style.display = n ? '' : 'none'; $('p2').style.display = l ? '' : 'none'; $('p9').style.display = ps ? '' : 'none';
     buildDots();
     if (!pageVisible(was)) {
-      if (was === 2 && n) showPage(1, true);
+      if ((was === 2 || was === 9) && n) showPage(1, true);      // from lyrics, or from the Play page once something plays: the player, not the clock
       else { $('sheet').className = ''; closeQueue(); showPage(homeSlot(), true); }
     } else showPage(was, false);
   }
@@ -2391,6 +2440,84 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   });
   window.__agenda = function (o) { AG = agBuild(o); renderAgenda(); };
 
+  // ----- Play page (idle) and Spotify voice search: the shell (StartFlow) pushes __spRecents, __spSearch and __spAct -----
+  var SP = null, spBusy = '', spBusyT = null, spQueued = {}, spLast = null, spAskT = 0, SP_ASK_MS = 60000;
+  var SP_MIC = '<svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg>';
+  var SP_TYPES = {album: 'Album', playlist: 'Playlist', artist: 'Artist'};
+  function renderPlay() {
+    var el = $('p9'); if (!el) return;
+    var T = (SP && SP.tiles) || [], h = '<div class="sphd"><h3>Play something</h3><button id="spsay" data-noswipe>' + SP_MIC + 'Say it</button></div>';
+    if (!T.length) h += '<div id="spempty">' + (SP && SP.signedIn === true ? 'Your recent plays will appear here once you have played something.' : 'Your recent plays will appear here once the clock can read your Spotify history.') + '</div>';
+    else {
+      var r = T[0];
+      h += '<div id="sprez" data-i="0" class="' + (spBusy === r.uri ? 'busy' : '') + '">' + pcImg(r.art) + '<div class="tx"><div class="spty">Resume · last played</div><div class="spnm">' + esc(r.name || '') + '</div><div class="spsb">' + esc(r.sub || '') + '</div></div>' +
+        '<div class="spgo"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></div>' + (spBusy === r.uri ? '<div class="spbusy">Starting…</div>' : '') + '</div>';
+      if (T.length > 1) {
+        h += '<div id="splbl">Recent</div><div id="sprow">';
+        T.slice(1, 6).forEach(function (t, k) { h += '<div class="spt' + (spBusy === t.uri ? ' busy' : '') + '" data-i="' + (k + 1) + '">' + pcImg(t.art) + (spBusy === t.uri ? '<div class="spbusy">Starting…</div>' : '') + '<div class="spnm">' + esc(t.name || '') + '</div><div class="spty">' + (SP_TYPES[t.type] || '') + '</div></div>'; });
+        h += '</div>';
+      }
+    }
+    el.innerHTML = h;
+  }
+  function spPlay(uri, kind, resume, key) {
+    spBusy = key || uri; clearTimeout(spBusyT); spBusyT = setTimeout(function () { spBusy = ''; renderPlay(); }, 8000); renderPlay();
+    try { Android.spPlay(uri, kind, resume || ''); } catch (e) {}
+  }
+  function spStartVoice(mode) {
+    vmode = 'search'; spMode = mode;
+    $('voice').className = 'open listen'; $('vstate').textContent = 'starting'; $('vtext').textContent = ''; $('vhint').textContent = 'tap anywhere to cancel';
+    try { Android.voiceStart(); } catch (e) {}
+  }
+  $('p9').addEventListener('click', function (e) {
+    if (Date.now() - dragEndAt < 350) return;                  // a swipe that ends on a tile is not a tap
+    var el = e.target; while (el && el !== this && !(el.id === 'spsay' || (el.getAttribute && el.getAttribute('data-i') !== null))) el = el.parentNode;
+    if (!el || el === this) return;
+    if (el.id === 'spsay') { spStartVoice('any'); return; }
+    var t = ((SP && SP.tiles) || [])[+el.getAttribute('data-i')]; if (!t) return;
+    spPlay(t.uri, t.type, t.resume || '', t.uri);
+  });
+  function spAsk() { spAskT = Date.now(); if (NATIVE && Android.spRecentsRefresh) { try { Android.spRecentsRefresh(); } catch (e) {} } }
+  function spOpened() { if (Date.now() - spAskT >= SP_ASK_MS) spAsk(); renderPlay(); }
+  window.__spRecents = function (o) { SP = o; renderPlay(); };
+  window.__spAct = function (o) {
+    if (o.what === 'play') { if (!o.ok) { spBusy = ''; clearTimeout(spBusyT); renderPlay(); wtoast(o.msg || 'Could not start that'); } }
+    else if (o.what === 'queue') {
+      if (o.ok) { spQueued[o.uri] = true; renderSpRes(); if (NATIVE && Android.refreshQueue) { try { Android.refreshQueue(); } catch (e) {} } }
+      else wtoast(o.msg || 'Could not add that');
+    }
+  };
+  window.__spSearch = function (o) {
+    if (o.error) { window.__voice('error', o.error); return; }
+    voiceClose(); spLast = o; renderSpRes(); $('spres').className = 'open';
+  };
+  function renderSpRes() {
+    var o = spLast; if (!o) return;
+    var rows = o.rows || [], songs = o.mode === 'songs', h = '', say = esc(o.query || o.heard || '');
+    $('spreshd').innerHTML = 'I heard <b>“' + say + '”</b>';
+    if (!rows.length) h = '<div class="spnone">No matches for \'' + say + '\'</div>';
+    rows.forEach(function (r, i) {
+      h += '<div class="spr" data-r="' + i + '">' + pcImg(r.art) + '<div class="tx"><div class="pcti">' + esc(r.name || '') + '</div><div class="pcsh">' + esc(r.sub || '') + '</div></div>' +
+        (r.queue ? (spQueued[r.uri] ? '<div class="spchip ok">✓ Queued</div>' : '<div class="spchip q spq">+ Queue</div>') : '') + (songs ? '' : '<div class="spchip p spp">Play</div>') + '</div>';
+    });
+    $('splist').innerHTML = h;
+  }
+  $('spres').addEventListener('click', function (e) {
+    var el = e.target; while (el && el !== this && !(el.id === 'spdone' || (el.className && /\bsp[qp]\b/.test(el.className)))) el = el.parentNode;
+    if (!el || el === this) return;
+    if (el.id === 'spdone') { $('spres').className = ''; return; }
+    var row = el.parentNode, r = ((spLast && spLast.rows) || [])[+row.getAttribute('data-r')]; if (!r) return;
+    if (/\bspq\b/.test(el.className)) { try { Android.spQueue(r.uri); } catch (err) {} return; }
+    $('spres').className = ''; spPlay(r.uri, r.kind, '', r.uri);
+  });
+  $('qadd').addEventListener('click', function () { spStartVoice('songs'); });
+  (function () {      // first data: the shell's saved tiles, or sample tiles in a browser preview (?play=empty for none)
+    if (NATIVE) { try { var j = Android.spRecents && Android.spRecents(); if (j) SP = JSON.parse(j); } catch (e) {} return; }
+    if (Q.get('play') === 'empty') { SP = {signedIn: false, tiles: []}; return; }
+    var names = [['Golden Hour', 'Sunday Drive', 'album'], ['Morning Mix', 'Playlist', 'playlist'], ['Red Rain', 'Velvet Engine', 'album'], ['Fern', 'Quiet Garden', 'album'], ['Late Night Drive', 'Playlist', 'playlist'], ['Ocean Static', 'The Lowlights', 'album']];
+    SP = {signedIn: true, tiles: names.map(function (n, i) { return {type: n[2], uri: 'spotify:' + n[2] + ':PREVIEW' + i + 'xxxxxxxx', name: n[0], sub: n[1], art: '', resume: ''}; })};
+  })();
+
   // ----- Podcasts page (read-only): the Dell's Pocket Casts lists arrive through window.__podcasts (see Podcasts.java) -----
   var PC = null, pcLast = 0, PC_REFRESH_MS = 15 * 60 * 1000, PC_STALE_MS = 3 * 3600 * 1000, PC_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], PC_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   function pcWhen(sec) {      // Today / Yesterday / weekday (within 6 days) / 12 Nov; nothing when the date is unknown
@@ -2526,14 +2653,15 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   var voiceTimer = null;
   if (NATIVE && Android.voiceAvailable && Android.voiceAvailable()) $('micbtn').style.display = 'flex';
   var voiceText = '';
-  function voiceClose() { $('voice').className = ''; clearTimeout(voiceTimer); voiceText = ''; }
+  var vmode = 'alfred', spMode = 'any';      // what the recorder is for: a note to Alfred (the small mic) or a Spotify search (Say it, Add a song)
+  function voiceClose() { $('voice').className = ''; clearTimeout(voiceTimer); voiceText = ''; vmode = 'alfred'; }
   // wake word ("Alfred"): off by default; long-press the mic (1 s) to turn it on or off; a small dot shows while the clock is listening for it
   var wakeLP = null, wakeLong = false, toastT = null;
   function wtoast(t) { var e = $('wtoast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(function () { e.style.display = 'none'; }, 3500); }
   window.__wake = function (on) { $('wakedot').className = on ? 'on' : ''; };
   $('micbtn').addEventListener('pointerdown', function () { wakeLong = false; wakeLP = setTimeout(function () { wakeLong = true; try { var on = Android.wakeToggle(); wtoast(on ? 'Wake word on: say "Alfred"' : 'Wake word off'); if (!on) window.__wake(false); } catch (e) {} }, 1000); });
   window.addEventListener('pointerup', function () { clearTimeout(wakeLP); });
-  $('micbtn').addEventListener('click', function () { if (wakeLong) { wakeLong = false; return; } $('voice').className = 'open listen'; $('vstate').textContent = 'starting'; $('vtext').textContent = ''; $('vhint').textContent = 'tap anywhere to cancel'; Android.voiceStart(); });
+  $('micbtn').addEventListener('click', function () { if (wakeLong) { wakeLong = false; return; } vmode = 'alfred'; $('voice').className = 'open listen'; $('vstate').textContent = 'starting'; $('vtext').textContent = ''; $('vhint').textContent = 'tap anywhere to cancel'; Android.voiceStart(); });
   $('voice').addEventListener('click', function () { try { Android.voiceCancel(); } catch (e) {} voiceClose(); });
   function voiceSendNow() { clearTimeout(voiceTimer); var t = voiceText; voiceText = ''; $('voice').className = 'open'; $('vstate').textContent = 'sending'; $('vhint').textContent = ''; try { Android.voiceSend(t); } catch (e) {} }
   // states from the shell: loading, listening, thinking, heard (text; sends itself after 4 s), sending, sent, error, cancelled
@@ -2541,6 +2669,11 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     var v = $('voice');
     if (st === 'cancelled') { voiceClose(); return; }
     clearTimeout(voiceTimer);
+    if (st === 'heard' && vmode === 'search') {      // a Spotify search: no review, no Alfred; the shell answers with __spSearch
+      v.className = 'open listen'; $('vstate').textContent = 'searching'; $('vtext').textContent = text; $('vhint').textContent = '';
+      try { Android.spSearch(text, spMode); } catch (e) {}
+      return;
+    }
     var cls = 'open' + (st === 'listening' || st === 'loading' || st === 'thinking' ? ' listen' : '') + (st === 'heard' ? ' confirm' : '') + (st === 'sent' ? ' sent' : '');
     v.className = cls;
     $('vstate').textContent = ({ listening: 'listening', loading: 'getting ready', thinking: 'thinking', heard: 'I heard', sending: 'sending', sent: 'sent to Alfred', error: 'problem' })[st] || st;
@@ -2558,7 +2691,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   window.addEventListener('pointerdown', function () { lastTouch = Date.now(); }, true);
   window.__idle = function () { lastTouch = 0; };      // test hook: as if nobody had touched the clock for a while
   setInterval(function () {      // nothing playing and no touch for a minute: back to the clock
-    if (NATIVE && !S.playing && page !== homeSlot() && !(page === 6 && fbLive() && FB && Date.now() - FB.at < FB_STALE_MS) && Date.now() - lastTouch > IDLE_BACK_MS && $('sheet').className !== 'open' && $('qsheet').className !== 'open' && FOCUS.state !== 'done') showPage(homeSlot());
+    if (NATIVE && !S.playing && page !== homeSlot() && !(page === 6 && fbLive() && FB && Date.now() - FB.at < FB_STALE_MS) && Date.now() - lastTouch > IDLE_BACK_MS && $('sheet').className !== 'open' && $('qsheet').className !== 'open' && $('spres').className !== 'open' && $('voice').className === '' && FOCUS.state !== 'done') showPage(homeSlot());
   }, 5000);
 
   // ----- focus timer: presets, a ring, silent. Kept by the shell (Android.focusSave/focusLoad) so a restart or an update does not lose it -----
@@ -3009,7 +3142,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   }
   if (Q.get('chooser') === '1') setTimeout(openStyleSheet, 300);                // desktop preview / screenshots
   if (Q.get('panel') === '1') setTimeout(openCP, 300);                          // desktop preview / screenshots
-  buildDots(); renderNow(); renderClock(false); renderWeather(); renderFocus(); renderDeck(); renderFootball(); renderAgenda(); renderPodcasts(); showPage(page, false);
+  buildDots(); renderNow(); renderClock(false); renderWeather(); renderFocus(); renderDeck(); renderFootball(); renderAgenda(); renderPodcasts(); updatePages(); renderPlay(); showPage(page, false);
   if (Q.get('sheet') === '1') { renderSheet(); $('sheet').className = 'open'; }
   if (Q.get('sheet') === 'queue') { renderQueue(); $('qsheet').className = 'open'; }
   if (!Q.get('frozen')) {
