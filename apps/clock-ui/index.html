@@ -2395,7 +2395,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   var PC = null, pcLast = 0, PC_REFRESH_MS = 15 * 60 * 1000, PC_STALE_MS = 3 * 3600 * 1000, PC_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], PC_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   function pcWhen(sec) {      // Today / Yesterday / weekday (within 6 days) / 12 Nov; nothing when the date is unknown
     if (!sec) return '';
-    var d = new Date(sec * 1000), n = new Date(Date.now()), day0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime(), dd = Math.round((day0 - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000);
+    var d = fbLocal(sec * 1000), n = fbLocal(Date.now()), day0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime(), dd = Math.round((day0 - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000);
     return dd <= 0 ? 'Today' : dd === 1 ? 'Yesterday' : dd <= 6 ? PC_DAYS[d.getDay()] : d.getDate() + ' ' + PC_MONTHS[d.getMonth()];
   }
   function pcLeft(e) {
@@ -2411,7 +2411,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     if (!PC) h = '<div id="pcstate">Waiting for podcast data from the Dell…</div>';
     else if (PC.off) h = '<div id="pcstate">Podcasts need the Dell. Set up Pocket Casts there (see OPERATIONS.md).</div>';
     else {
-      var L = PC.latest, nx = (PC.upNext || []).slice(0, 2), nw = PC['new'];
+      var L = PC.latest !== undefined ? PC.latest : ((PC.inProgress || [])[0] || null), nx = (PC.upNext || []).slice(0, 2), nw = PC['new'];      // an older Dell sends no latest: use the newest in-progress episode
       h = '<div id="pcbody"><div id="pclast"><div class="pcl">Last played</div>';
       if (!L) h += '<div class="pcmsg">Nothing played yet</div>';
       else {
