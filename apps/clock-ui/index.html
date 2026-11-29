@@ -110,11 +110,11 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 .lower{bottom:0;border-radius:0 0 16px 16px;background:linear-gradient(var(--tile2),var(--tile))}
 .lower span{bottom:0}
 .flip:after{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:var(--seam);z-index:4}
-.leaf{position:absolute;top:0;left:0;width:100%;height:50%;transform-origin:50% 100%;transform-style:preserve-3d;z-index:3}
+.leaf{display:none;position:absolute;top:0;left:0;width:100%;height:50%;transform-origin:50% 100%;transform-style:preserve-3d;z-index:3}      /* only while a digit flips: a 3D-transformed leaf is always its own layer, and four of them made the clock page costly to draw */
 .leaf .half{height:100%;-webkit-backface-visibility:hidden;backface-visibility:hidden;top:0}
 .leaf .back{transform:rotateX(180deg)}
 .leaf .half:after{content:"";position:absolute;left:0;right:0;top:0;bottom:0;background:#000;opacity:0}
-.leaf.go{animation:flip .62s cubic-bezier(.55,.05,.3,1) forwards}
+.leaf.go{display:block;animation:flip .62s cubic-bezier(.55,.05,.3,1) forwards}
 .leaf.go .front:after{animation:shadeF .62s linear forwards}
 .leaf.go .back:after{animation:shadeB .62s linear forwards}
 @keyframes flip{from{transform:rotateX(0deg)}to{transform:rotateX(-180deg)}}
