@@ -958,3 +958,7 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 ## 2026-11-29 - v53 (2.2.0-play-podcasts) version bump, ready to publish
 - Chris asked for v53 and a release. versionCode 53, versionName 2.2.0-play-podcasts. v53 carries: the Podcasts page (read-only), the Play page with voice search and Add a song (Spotify start from the clock), the design-review fixes (focus ring, lyric sizes, weather moon and chart, agenda unit, football label, phone-podcast progress bar, page dots) and the earlier idle-grace fix (already in v52).
 - Publishing is done on the Dell and by hand on github.com (this session cannot reach either): pull, restart clock-voice, `bash tools/update/make_update.sh "..."`, then upload app-53.apk, manifest.sig, manifest.json to chrispayneseo/spotify-lonovo (APK first, manifest last). Afterwards the Spotify sign-in and token swap (OPERATIONS.md, Start Spotify from the clock) for the recent tiles.
+
+## 2026-11-29 - v53 published and confirmed
+- v53 (2.2.0-play-podcasts, app-53.apk sha256 236d49f5...81d0a) published to the update repo; Chris: live and looks good (installed on the clock; Podcasts page and the Play page seen).
+- Still to do: the one-time Spotify sign-in + token swap for the recent tiles (OPERATIONS.md, Start Spotify from the clock); first real use of Say it / Add a song; confirm the idle flicker (v52 fix) is gone after a few days; check the Podcasts page's new-episodes list against the real Pocket Casts account.
