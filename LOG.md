@@ -940,3 +940,10 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
   10. Page dots: the active page is a 26 px pill, the others 9 px dots at higher opacity (the Aurora/Prism/Obsidian styles already had pills).
 - Not done (not asked for): the cloud smudge on white (4), the cut-off settings tile (5), deck tiles, now-playing contrast, focus idle affordance (11-13).
 - Version left at 52 (2.1.1-idle-grace); nothing built or published. These changes ride along in the next release (v53). Lesson from this round: look at the render, not just the tests - two of my own edits (percent labels touching, a push() outside an if) only showed up in the screenshot.
+
+## 2026-11-29 - Podcasts page (read-only), built
+- Chris approved (design: docs/superpowers/specs/2026-11-29-podcasts-page-design.md, plan: docs/superpowers/plans/2026-11-29-podcasts-page.md). Last played, Up Next and new episodes from the library; nothing plays, nothing is tappable. Task 1 (Dell snapshot: `latest`, `new`, `newError`) and Task 2 (the page) done test-first; suites: test_pocketcasts 40, test_service 14, test_phonewatch 24, test_pages all pass.
+- Ruling: placed after Weather and before Football, not after Agenda as the spec said, so the Now playing slot (and the flicker fix around it) does not move; one number in `ORDER` to change. Older page tests only needed their dot counts (+1) and the Football position updated.
+- Track widened 6400 -> 7200 px (nine pages can now be visible at once).
+- Not verified (cannot reach Pocket Casts from here): `/user/history`, `/user/new_releases` (field names, date format; the Dell tolerates ISO or epoch dates and keeps entries it cannot date), cover URLs loading in the clock's WebView.
+- Not released: no versionCode change; goes out in v53 with the design-review fixes and the idle-grace work already published as v52.

@@ -1,6 +1,6 @@
 # Podcasts page (read-only): design
 
-Status: approved by Chris 2026-11-29 ("yes approved, build this"). Ships in the same release batch as the Spotify improvements and the design-review fixes (v53), only when Chris says.
+Status: approved by Chris 2026-11-29 and built (see plan). Placement changed during planning: the page sits after Weather and before Football, not after Agenda (keeps the Now playing slot unchanged). Approved by Chris 2026-11-29 ("yes approved, build this"). Ships in the same release batch as the Spotify improvements and the design-review fixes (v53), only when Chris says.
 
 ## Intent and why
 Chris listens to podcasts on headphones, in Pocket Casts on his phone or laptop. He does not want the clock to play them or to start them elsewhere (no Pocket Casts API for that). He wants the clock to show, at a glance: what he last listened to, what is queued, and what is new in his library.

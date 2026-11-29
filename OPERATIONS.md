@@ -106,3 +106,14 @@ A page for the next events of up to four Google calendars (swipe order: Clock, S
 - AdbRelay (port 5556) was removed in v24; its LAN helpers moved to Net.java (still used by the read-only DiagServer page on :5557).
 - com.google.assistant.core/launcher still retry for the removed Cast app every 5 s (harmless, ~0.3% CPU) and add an "Assistant Core" entry to the Home chooser; `adb shell pm disable-user --user 0 <pkg>` would silence them (needs a typed yes).
 - Voice dictation: the microphone permission is granted; the speech model is fetched on first use; accuracy of the small Vosk model is poor, plan is Whisper on the Dell (see MAINTENANCE.md/VOICE-PLAN.md).
+
+
+## Podcasts page (read-only, 2026-11-29, built; in the next release)
+A page named **Podcasts** after Weather and before Football (6 dots while idle). It only shows; nothing on it is tappable and nothing plays.
+- **Last played** (left): cover, episode, show, a progress bar and "N min left" ("Finished" when it was played to the end). From Pocket Casts' history; if that route does not answer, the newest episode you have part-played.
+- **Up next** (right, top): the first two queued episodes (the episode loaded in your app is not repeated). The section disappears when nothing is queued.
+- **New from your library** (right, below): unplayed episodes from your subscribed shows released in the last 14 days, newest first, four rows with Today / Yesterday / weekday / date, then "+N more". "New episodes are not available right now" when Pocket Casts' new-releases route fails (the Dell sends `new: null`); "Nothing new in the last 14 days" when the list is empty.
+- **Refresh:** when you open the page (the shell throttles to 30 s) and every 15 minutes while it is on screen. Lists older than 3 hours show "Updated Nh ago". Dell off: the last good lists stay; never set up: "Podcasts need the Dell".
+- **Data:** the Dell's `GET /podcasts` gained `latest`, `new` and `newError` (`tools/voice/pocketcasts_client.py`); the clock side is the existing `Podcasts.java` -> `window.__podcasts`, no Java change. `/user/history` and `/user/new_releases` are community-documented routes that have **not been tried against a live account** (the build sandbox cannot reach Pocket Casts): if the page shows "not available", look at `journalctl --user -u clock-voice` and the `PODCASTS` line in the clock's log view.
+- **Deploying:** pull the code on the Dell and `systemctl --user restart clock-voice`; the page ships with the next clock release (v53).
+- **Tests:** `tools/voice/test_pocketcasts.py` (40 checks), `apps/clock-ui/tests/test_pages.py` (podcast page, order and dot counts). Preview: `?page=podcasts` (also `&podcasts=off|nonew|empty|noqueue`).
