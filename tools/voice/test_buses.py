@@ -106,6 +106,30 @@ check("an old answer drops the buses that have already left and says it is stale
 st["now"] = NOW
 check("from_env: more than three stops is refused", B.from_env({"BUSES_URL": "https://x/y", "BUSES_STOPS": "1900HA100230,1900HA100229,1900HA100228,1900HA100227", "BUSES_APIKEY": KEY}, log=msgs.append) is None and "at most 3" in msgs[-1])
 
+import buses_probe as P
+env_ = {"BUSES_URL": "https://api.example/siri", "BUSES_QUERY": "app_id=IDVALUE99&app_key=KEYVALUE99", "BUSES_PASS": "pw-secret-1"}
+sec = P.secrets_of(env_)
+shown = P.mask("GET https://api.example/siri?app_id=IDVALUE99&app_key=KEYVALUE99 says pw-secret-1", sec)
+check("probe: every secret (URL, key, app id, password) is masked in what it prints", "KEYVALUE99" not in shown and "IDVALUE99" not in shown and "pw-secret-1" not in shown and "api.example" not in shown and "***" in shown)
+envf = os.path.join(tempfile.mkdtemp(), "env")
+open(envf, "w").write("CLOCK_VOICE_TOKEN=do-not-read-this-1234\nBUSES_URL=https://api.example/siri\nBUSES_STOPS=1900HA100230\nBUSES_QUERY=app_id=IDVALUE99&app_key=KEYVALUE99\n")
+import io, contextlib
+buf = io.StringIO()
+class Boom(Exception): pass
+NOW_SAVED = NOW; NOW = time.time()                      # the probe reads the reply against the real clock: build one for now
+XML_LIVE = reply(visit("X7", "Southampton General", 300, 300), visit("36", "Winchester", 600, 840)).encode()
+NOW = NOW_SAVED
+with contextlib.redirect_stdout(buf): code = P.main(["buses_probe.py", "--env", envf], fetch=lambda url, body, headers: XML_LIVE)
+out = buf.getvalue()
+buf2 = io.StringIO()
+def refuse(url, body, headers): raise urllib.error.HTTPError(url, 401, "Unauthorized for " + url + " key KEYVALUE99", {}, io.BytesIO(b"bad key KEYVALUE99 at https://api.example/siri"))
+with contextlib.redirect_stdout(buf2): code2 = P.main(["buses_probe.py", "--env", envf], fetch=refuse)
+check("probe: a refusal shows the status and the start of the reply with every secret masked", code2 == 2 and "HTTP 401" in buf2.getvalue() and "KEYVALUE99" not in buf2.getvalue() and "api.example" not in buf2.getvalue() and "***" in buf2.getvalue())
+buf3 = io.StringIO()
+with contextlib.redirect_stdout(buf3): code3 = P.main(["buses_probe.py", "--env", envf], fetch=lambda u, b, h: b"<html>login KEYVALUE99 page</html>")
+check("probe: a reply that is not SIRI shows how it starts, masked", code3 == 3 and "could not read it as SIRI" in buf3.getvalue() and "KEYVALUE99" not in buf3.getvalue() and "login ***" in buf3.getvalue())
+check("probe: with a working reply it prints the services and nothing secret", code == 0 and "understood: stop name" in out and "X7" in out and "KEYVALUE99" not in out and "api.example" not in out and "do-not-read" not in out)
+
 TOK = "t" * 20
 def serve(bu, tr=None):
     srv = svc.make_server(TOK, type("W", (), {"name": "stub"})(), "/nonexistent", "127.0.0.1", 0, log=lambda *a: None, buses=bu, trains=tr)
