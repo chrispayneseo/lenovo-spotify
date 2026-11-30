@@ -1,0 +1,199 @@
+"""Next buses at one to three stops, for the Departures page. Standard library only.
+
+Source: a SIRI Stop Monitoring service (the standard bus real-time interface; Traveline's NextBuses API is one, now said to be run by
+TransportAPI): the Dell POSTs a small XML request naming the stop (by its ATCO code) and reads the XML reply. The reply is read by element
+NAME, ignoring namespaces, because this was written from the SIRI standard and mock replies, NOT yet checked against the live service:
+after setting it up, compare `curl .../buses` with tools/voice/test_buses.py. The exact URL and the way you log in come from the provider's
+documentation; both are settings below, never in the source.
+
+Requests are rationed: the answer is cached `ttl` seconds (default 90), it is only fetched while the clock is looking, and a hard daily cap
+(default 500 requests, kept in a small file so a restart does not reset it) stops the service from ever running up a bill; when the cap is
+reached the last answer is served, marked stale. Credentials and the URL are never logged or served.
+
+  BUSES_URL           the service address (https only)
+  BUSES_STOPS         ATCO codes, comma separated, up to 3; optionally Label=ATCO to name a stop, e.g. Market=1900HA100230,1900HA100229
+  BUSES_USER, BUSES_PASS   HTTP basic login (also used as the SIRI RequestorRef unless BUSES_REQUESTOR is set)
+  BUSES_APIKEY        instead of a login: a key sent in the header named by BUSES_APIKEY_HEADER (default x-apikey)
+  BUSES_DAILY_CAP     requests per day, default 500
+  BUSES_TTL           seconds between fetches per stop, default 90 (not below 30)
+  BUSES_STATE         file for the daily counter, default ~/work/clock-voice/buses-hits.json
+"""
+import base64, datetime, json, os, re, threading, time, urllib.error, urllib.request, xml.etree.ElementTree as ET
+from xml.sax.saxutils import escape
+
+UA = "clock-buses/1"
+BACKOFF_S = 60
+MAX_STOPS = 3
+MAX_ROWS = 5
+_ATCO = re.compile(r"^[0-9A-Za-z]{8,14}$")
+_TIME = re.compile(r"^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(?:\.\d+)?(Z|[+-]\d\d:?\d\d)?$")
+
+
+def http_post_xml(url, body, headers, timeout=15):
+    h = dict(headers); h["User-Agent"] = UA; h["Content-Type"] = "text/xml; charset=utf-8"; h["Accept"] = "text/xml, application/xml"
+    with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=h, method="POST"), timeout=timeout) as r:
+        return r.read(2 * 1024 * 1024)
+
+
+def build_request(atco, requestor, now):
+    ts = datetime.datetime.fromtimestamp(now, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return ('<?xml version="1.0" encoding="UTF-8"?>'
+            '<Siri version="1.0" xmlns="http://www.siri.org.uk/siri"><ServiceRequest>'
+            "<RequestTimestamp>%s</RequestTimestamp><RequestorRef>%s</RequestorRef>"
+            '<StopMonitoringRequest version="1.0"><RequestTimestamp>%s</RequestTimestamp><MessageIdentifier>1</MessageIdentifier>'
+            "<MonitoringRef>%s</MonitoringRef></StopMonitoringRequest></ServiceRequest></Siri>") % (ts, escape(requestor), ts, escape(atco))
+
+
+def _local(tag):
+    return tag.rsplit("}", 1)[-1] if isinstance(tag, str) else ""
+
+
+def _child_text(el, *names):
+    """Text of the first descendant whose local name is one of `names` (in the order given), or ''."""
+    for name in names:
+        for e in el.iter():
+            if _local(e.tag) == name and (e.text or "").strip():
+                return e.text.strip()
+    return ""
+
+
+def parse_time(s):
+    m = _TIME.match(str(s or "").strip())
+    if not m: return None
+    y, mo, d, h, mi, se, tz = m.groups()
+    if tz in (None, "Z"): off = datetime.timezone.utc if tz == "Z" else None
+    else:
+        sign = 1 if tz[0] == "+" else -1; t = tz[1:].replace(":", "")
+        off = datetime.timezone(sign * datetime.timedelta(hours=int(t[:2]), minutes=int(t[2:])))
+    try: dt = datetime.datetime(int(y), int(mo), int(d), int(h), int(mi), int(se), tzinfo=off)
+    except ValueError: return None
+    return dt.timestamp()                     # a time with no zone is taken as the Dell's local time
+
+
+def parse_visits(xml_bytes, now):
+    """SIRI Stop Monitoring reply -> (stop name or '', [service dicts sorted by time]); raises ValueError when it is not a SIRI reply."""
+    head = xml_bytes[:4096].lower()
+    if b"<!doctype" in head or b"<!entity" in head or b"<!doctype" in xml_bytes.lower() or b"<!entity" in xml_bytes.lower():
+        raise ValueError("refused: reply contains a DTD")
+    try: root = ET.fromstring(xml_bytes)
+    except ET.ParseError: raise ValueError("not XML")
+    if _local(root.tag) != "Siri" and not any(_local(e.tag) in ("StopMonitoringDelivery", "ServiceDelivery") for e in root.iter()):
+        raise ValueError("not a SIRI reply")
+    stop_name, out = "", []
+    for visit in (e for e in root.iter() if _local(e.tag) == "MonitoredStopVisit"):
+        mvj = next((e for e in visit.iter() if _local(e.tag) == "MonitoredVehicleJourney"), visit)
+        call = next((e for e in mvj.iter() if _local(e.tag) == "MonitoredCall"), mvj)
+        if not stop_name: stop_name = re.sub(r"\s+", " ", _child_text(call, "StopPointName"))[:40]
+        aimed = parse_time(_child_text(call, "AimedDepartureTime", "AimedArrivalTime"))
+        expd = parse_time(_child_text(call, "ExpectedDepartureTime", "ExpectedArrivalTime"))
+        when = expd if expd is not None else aimed
+        if when is None: continue
+        if when < now - 60: continue                                                  # already gone
+        line = re.sub(r"\s+", " ", _child_text(mvj, "PublishedLineName", "LineName", "LineRef"))[:8]
+        dest = re.sub(r"\s+", " ", _child_text(mvj, "DestinationName", "DestinationDisplay"))[:40]
+        monitored = _child_text(mvj, "Monitored").lower() == "true"
+        cancelled = _child_text(visit, "Cancellation").lower() == "true"
+        live = monitored and expd is not None and not cancelled
+        item = {"line": line or "?", "to": dest, "at": datetime.datetime.fromtimestamp(when).strftime("%H:%M"), "live": live,
+                "min": max(0, int(round((when - now) / 60.0))) if live else None, "state": "cancelled" if cancelled else "ontime", "_w": when}
+        if live and aimed is not None and expd - aimed >= 120:
+            item["state"] = "late"; item["late"] = int(round((expd - aimed) / 60.0))
+        out.append(item)
+    out.sort(key=lambda x: x["_w"])
+    return stop_name, out
+
+
+class Budget:
+    """Requests per calendar day, kept in a small file so a restart does not reset it."""
+    def __init__(self, path, cap, now=time.time):
+        self.path, self.cap, self.now = path, int(cap), now
+        self.day, self.n = self._today(), 0
+        try:
+            d = json.load(open(path)) if path else {}
+            if d.get("day") == self.day: self.n = int(d.get("n", 0))
+        except (OSError, ValueError): pass
+
+    def _today(self): return time.strftime("%Y-%m-%d", time.localtime(self.now()))
+
+    def allow(self):
+        if self._today() != self.day: self.day, self.n = self._today(), 0
+        return self.n < self.cap
+
+    def spend(self):
+        self.n += 1
+        if self.path:
+            try:
+                tmp = self.path + ".tmp"
+                with open(tmp, "w") as f: json.dump({"day": self.day, "n": self.n}, f)
+                os.replace(tmp, self.path)
+            except OSError: pass
+
+
+class Buses:
+    def __init__(self, url, stops, auth_headers, requestor="clock", rows=MAX_ROWS, fetch=http_post_xml, ttl=90, daily_cap=500,
+                 state_path=None, log=lambda *a: None, now=time.time):
+        self.url, self.stops, self.headers, self.requestor = url, list(stops), dict(auth_headers), requestor
+        self.rows, self.fetch, self.ttl, self.log, self.now = max(1, min(MAX_ROWS, int(rows))), fetch, max(30, ttl) if fetch is http_post_xml else ttl, log, now
+        self.budget = Budget(state_path, daily_cap, now)
+        self.lock = threading.Lock()
+        self.cache = {}                  # atco -> {"at": t, "name": str, "svc": [...], "fail_until": t, "error": str}
+
+    def _refresh(self, atco, t):
+        c = self.cache.setdefault(atco, {"at": 0.0, "name": "", "svc": None, "fail_until": 0.0, "error": ""})
+        if c["svc"] is not None and t - c["at"] < self.ttl: return c
+        if t < c["fail_until"]: return c
+        if not self.budget.allow():
+            if c["error"] != "daily limit reached": self.log("buses: daily request cap reached")
+            c["error"] = "daily limit reached"; return c
+        try:
+            self.budget.spend()
+            body = self.fetch(self.url, build_request(atco, self.requestor, t), self.headers)
+            name, svc = parse_visits(body, t)
+            c.update(at=t, name=name or c["name"], svc=svc, error="")
+        except urllib.error.HTTPError as e:
+            c["fail_until"] = t + BACKOFF_S; c["error"] = "rate limited" if e.code == 429 else "bus times refused (HTTP %d)" % e.code
+            self.log("buses: HTTP %d" % e.code)
+        except Exception as e:
+            c["fail_until"] = t + BACKOFF_S; c["error"] = "bus times not reachable" if not isinstance(e, ValueError) else "bus times not understood"
+            self.log("buses: %s" % type(e).__name__)             # never the message: it could contain the URL
+        return c
+
+    def snapshot(self):
+        with self.lock:
+            t = self.now()
+            stops, errors, newest = [], [], 0.0
+            for label, atco in self.stops:
+                c = self._refresh(atco, t)
+                if c["svc"] is None:
+                    errors.append(c["error"] or "no bus times yet"); continue
+                if c["error"]: errors.append(c["error"])
+                newest = max(newest, c["at"])
+                stops.append({"name": label or c["name"] or atco, "svc": [{k: v for k, v in s.items() if k != "_w"} for s in c["svc"][:self.rows]]})
+            if not stops: raise RuntimeError(errors[0] if errors else "no bus times yet")
+            out = {"stops": stops, "t": int(newest), "since": round(max(0.0, t - newest), 1)}
+            if errors: out["error"] = errors[0]; out["stale"] = True
+            return out
+
+
+def from_env(env, log=lambda *a: None):
+    """A Buses from BUSES_* variables, or None. Unset is silent; set but unusable says why in the log (never the credentials or the URL)."""
+    url, stops_raw = str(env.get("BUSES_URL", "")).strip(), str(env.get("BUSES_STOPS", "")).strip()
+    if not (url or stops_raw): return None
+    problems, stops = [], []
+    if not url.startswith("https://"): problems.append("BUSES_URL must be an https:// address")
+    for part in [p.strip() for p in stops_raw.split(",") if p.strip()]:
+        label, _, code = part.rpartition("=")
+        if not _ATCO.match(code.strip()): problems.append("%r is not an ATCO stop code" % code.strip()[:16]); continue
+        stops.append((label.strip()[:30], code.strip()))
+    if not stops and not problems: problems.append("BUSES_STOPS is empty")
+    if len(stops) > MAX_STOPS: problems.append("at most %d stops" % MAX_STOPS)
+    user, pw, key = str(env.get("BUSES_USER", "")), str(env.get("BUSES_PASS", "")), str(env.get("BUSES_APIKEY", "")).strip()
+    headers = {}
+    if user and pw: headers["Authorization"] = "Basic " + base64.b64encode(("%s:%s" % (user, pw)).encode("utf-8")).decode("ascii")
+    elif len(key) >= 8: headers[str(env.get("BUSES_APIKEY_HEADER", "") or "x-apikey").strip()] = key
+    else: problems.append("set BUSES_USER and BUSES_PASS, or BUSES_APIKEY")
+    if problems:
+        log("buses OFF: " + "; ".join(problems)); return None
+    return Buses(url, stops[:MAX_STOPS], headers, requestor=str(env.get("BUSES_REQUESTOR", "") or user or "clock"),
+                 ttl=int(env.get("BUSES_TTL", "") or 90), daily_cap=int(env.get("BUSES_DAILY_CAP", "") or 500),
+                 state_path=os.path.expanduser(env.get("BUSES_STATE") or "~/work/clock-voice/buses-hits.json"), log=log)

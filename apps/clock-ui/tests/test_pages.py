@@ -714,6 +714,8 @@ with sync_playwright() as p:
     check('Dell is not reachable' in txt('#dptr .dpf') and cnt('#dptr .dpr') == 4, "departures: the Dell off: the last data stays, with a plain note")
     pg.evaluate("o => window.__departures(o)", {'t': 1, 'trains': TR, 'buses': {'error': 'bus times not reachable'}}); pg.wait_for_timeout(200)
     check(cnt('#dptr .dpr') == 4 and 'bus times not reachable' in txt('#dpbu .dpe'), "departures: one source failing leaves the other working and says why")
+    pg.evaluate("o => window.__departures(o)", {'t': 1, 'buses': dict(BU, error='daily limit reached', stale=True)}); pg.wait_for_timeout(200)
+    check('Not reachable, showing' in txt('#dpbu .dpf') and 'late' in pg.evaluate("document.querySelector('#dpbu .dpf').className") and cnt('#dpbu .dpr') == 3, "departures: buses with old data and an error keep the rows and warn in the footer")
     pg.evaluate("o => window.__departures(o)", {'t': 1, 'trains': dict(TR, svc=[])}); pg.wait_for_timeout(200)
     check(pg.evaluate("document.getElementById('pdp').className").endswith('tr') and pg.evaluate("getComputedStyle(document.getElementById('dpbu')).display") == 'none' and 'No trains due' in txt('#dptr .dpe'), "departures: trains only: one wide panel; no trains due says so")
     two = {'stops': [BU['stops'][0], {'name': 'Second Stop', 'svc': [{'line': '2', 'to': 'Chandlers Ford', 'min': 1, 'at': '12:04', 'live': True, 'state': 'ontime'}]}], 'since': 0}

@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Checks for tools/voice/buses.py and the /buses endpoint, with a mock SIRI Stop Monitoring reply (no network, no login).
+   python3 tools/voice/test_buses.py
+The reply follows the SIRI standard's StopMonitoringDelivery / MonitoredStopVisit / MonitoredVehicleJourney / MonitoredCall layout; it has NOT
+yet been compared with the live service. After setting it up on the Dell, `curl .../buses` should look like what parse_visits() gives here."""
+import base64, json, os, sys, tempfile, threading, time, urllib.error, urllib.request
+os.environ["TZ"] = "UTC"; time.tzset()
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import buses as B
+import clock_voice_service as svc
+
+ok = 0
+def check(name, cond):
+    global ok
+    assert cond, name
+    ok += 1
+    print("ok   " + name)
+
+NOW = 1796040000.0                                 # 2026-11-30 12:00:00 UTC
+iso = lambda dt: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(NOW + dt))
+def visit(line, dest, aimed, expd=None, monitored=True, cancelled=False, stop="Test Bus Station"):
+    return ("<MonitoredStopVisit><RecordedAtTime>%s</RecordedAtTime><MonitoringRef>1900HA100230</MonitoringRef><MonitoredVehicleJourney>"
+            "<LineRef>%s</LineRef><DirectionRef>outbound</DirectionRef><PublishedLineName>%s</PublishedLineName><OperatorRef>BLUS</OperatorRef>"
+            "<DestinationName>%s</DestinationName><Monitored>%s</Monitored><MonitoredCall><StopPointName>%s</StopPointName>"
+            "<AimedDepartureTime>%s</AimedDepartureTime>%s</MonitoredCall></MonitoredVehicleJourney>%s</MonitoredStopVisit>") % (
+        iso(0), line, line, dest, "true" if monitored else "false", stop, iso(aimed), ("<ExpectedDepartureTime>%s</ExpectedDepartureTime>" % iso(expd)) if expd is not None else "",
+        "<Cancellation>true</Cancellation>" if cancelled else "")
+def reply(*visits, ns=True):
+    return ('<?xml version="1.0" encoding="UTF-8"?><Siri%s version="1.0"><ServiceDelivery><ResponseTimestamp>%s</ResponseTimestamp>'
+            "<StopMonitoringDelivery version=\"1.0\"><ResponseTimestamp>%s</ResponseTimestamp>%s</StopMonitoringDelivery></ServiceDelivery></Siri>") % (
+        ' xmlns="http://www.siri.org.uk/siri"' if ns else "", iso(0), iso(0), "".join(visits))
+
+XML = reply(visit("X7", "Southampton General", 300, 300), visit("36", "Winchester", 600, 840), visit("66", "Salisbury", 1800, None, monitored=False),
+            visit("2", "Chandlers Ford", 900, None, cancelled=True), visit("4", "Gone", -600, -600), visit("5", "Odd", 3000, 3000, stop="  Stop\n  Name "))
+name, sv = B.parse_visits(XML.encode(), NOW)
+by = {s["line"]: s for s in sv}
+check("the stop's name is read from the reply", name == "Test Bus Station")
+check("a bus that has already gone is dropped; the rest are in time order", [s["line"] for s in sv] == ["X7", "36", "2", "66", "5"])
+check("live on time: minutes and clock time", by["X7"]["live"] is True and by["X7"]["min"] == 5 and by["X7"]["at"] == "12:05" and by["X7"]["state"] == "ontime" and by["X7"]["to"] == "Southampton General")
+check("live and late: minutes late, and the expected time and countdown", by["36"]["state"] == "late" and by["36"]["late"] == 4 and by["36"]["min"] == 14 and by["36"]["at"] == "12:14")
+check("not tracked: timetable time, no countdown", by["66"]["live"] is False and by["66"]["min"] is None and by["66"]["at"] == "12:30")
+check("cancelled is flagged and never live", by["2"]["state"] == "cancelled" and by["2"]["live"] is False)
+check("a reply without the SIRI namespace is read too", len(B.parse_visits(reply(visit("X7", "A", 300, 300), ns=False).encode(), NOW)[1]) == 1)
+check("a reply with no buses is an empty list", B.parse_visits(reply().encode(), NOW)[1] == [])
+check("zone-less and fractional-second times are accepted", B.parse_time("2026-11-30T12:00:00.123Z") == NOW and B.parse_time("2026-11-30T13:00:00+01:00") == NOW and B.parse_time("nonsense") is None)
+for bad, why in ((b"<html><body>Sorry</body></html>", "not a SIRI reply"), (b"nope", "not XML"), (b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "b">]><Siri/>', "DTD")):
+    try: B.parse_visits(bad, NOW); check("a bad reply is refused (%s)" % why, False)
+    except ValueError: check("a bad reply is refused (%s)" % why, True)
+
+req = B.build_request("1900HA100230", "me&you<", NOW)
+check("the request names the stop and is well-formed with the requestor escaped", b"<MonitoringRef>1900HA100230</MonitoringRef>" in req.encode() and "me&amp;you&lt;" in req and B.parse_time(req.split("<RequestTimestamp>")[1].split("<")[0]) == NOW)
+
+calls, st = [], {"now": NOW, "mode": "ok"}
+def fetch(url, body, headers):
+    calls.append((url, body, dict(headers)))
+    if st["mode"] == "429": raise urllib.error.HTTPError(url, 429, "slow", {}, None)
+    if st["mode"] == "down": raise OSError("refused " + url)
+    if st["mode"] == "junk": return b"<html/>"
+    return XML.encode()
+logs = []
+state_file = os.path.join(tempfile.mkdtemp(), "hits.json")
+KEY = "k3y-SECRET-0123456789"
+b = B.Buses("https://api.example/siri", [("Market", "1900HA100230"), ("", "1900HA100229")], {"x-apikey": KEY}, requestor="clock", rows=3, fetch=fetch, ttl=90,
+            daily_cap=6, state_path=state_file, log=logs.append, now=lambda: st["now"])
+snap = b.snapshot()
+check("two stops, each with its rows, the label used or the stop's own name", [x["name"] for x in snap["stops"]] == ["Market", "Test Bus Station"] and all(len(x["svc"]) == 3 for x in snap["stops"]))
+check("each stop is asked for separately, with the login header and the stop in the body", len(calls) == 2 and calls[0][2] == {"x-apikey": KEY} and b"1900HA100230" in calls[0][1].encode() and b"1900HA100229" in calls[1][1].encode())
+check("snapshot carries its time and age; no private fields leak", snap["t"] == int(NOW) and snap["since"] == 0.0 and not any("_w" in s for x in snap["stops"] for s in x["svc"]))
+b.snapshot(); check("within the cache time nothing is asked again", len(calls) == 2)
+st["now"] += 91; b.snapshot(); check("after it, each stop is asked once more", len(calls) == 4)
+st["now"] += 91; st["mode"] = "429"; snap = b.snapshot()
+check("429: the last answer is served, marked stale, and the service is not asked again for a minute", snap["stale"] is True and snap["error"] == "rate limited" and len(calls) == 6 and (b.snapshot() and len(calls) == 6))
+st["now"] += 61; st["mode"] = "ok"
+check("the daily cap stops requests: the last answer is served stale", b.budget.n == 6 and b.snapshot().get("error") == "daily limit reached" and len(calls) == 6 and any("daily request cap" in l for l in logs))
+check("the counter survives a restart", B.Budget(state_file, 6, lambda: st["now"]).n == 6)
+check("a new day resets the budget", B.Budget(state_file, 6, lambda: st["now"] + 86400).allow() is True)
+b2 = B.Buses("https://api.example/siri", [("", "1900HA100230")], {}, fetch=fetch, ttl=1, daily_cap=100, state_path=None, log=logs.append, now=lambda: st["now"])
+st["mode"] = "down"
+try: b2.snapshot(); check("nothing to serve raises", False)
+except RuntimeError as e: check("nothing to serve raises a plain message", str(e) == "bus times not reachable")
+st["mode"] = "junk"; b3 = B.Buses("https://api.example/siri", [("", "1900HA100230")], {}, fetch=fetch, ttl=1, daily_cap=100, now=lambda: st["now"], log=logs.append)
+try: b3.snapshot()
+except RuntimeError as e: check("a reply that is not SIRI says so", str(e) == "bus times not understood")
+check("failures are logged by type only: no URL, no key", all(KEY not in l and "example" not in l for l in logs))
+
+msgs = []
+check("from_env: nothing set is silent", B.from_env({}, log=msgs.append) is None and msgs == [])
+check("from_env: a bad setup says why and never prints credentials", B.from_env({"BUSES_URL": "http://x", "BUSES_STOPS": "bad!, Market=1900HA100230", "BUSES_USER": "u", "BUSES_PASS": "SECRETPW"}, log=msgs.append) is None
+      and "https" in msgs[0] and "ATCO" in msgs[0] and "SECRETPW" not in msgs[0])
+check("from_env: needs a login or a key", B.from_env({"BUSES_URL": "https://x/y", "BUSES_STOPS": "1900HA100230"}, log=msgs.append) is None and "BUSES_USER" in msgs[-1])
+e = B.from_env({"BUSES_URL": "https://x/y", "BUSES_STOPS": "Market=1900HA100230, 1900HA100229", "BUSES_USER": "u", "BUSES_PASS": "p", "BUSES_STATE": os.path.join(tempfile.mkdtemp(), "h.json")})
+check("from_env: basic login header, labelled and bare stops, requestor defaults to the user, cap 500", e is not None and e.stops == [("Market", "1900HA100230"), ("", "1900HA100229")]
+      and e.headers["Authorization"] == "Basic " + base64.b64encode(b"u:p").decode() and e.requestor == "u" and e.budget.cap == 500)
+e2 = B.from_env({"BUSES_URL": "https://x/y", "BUSES_STOPS": "1900HA100230", "BUSES_APIKEY": KEY, "BUSES_APIKEY_HEADER": "Authorization-Key", "BUSES_DAILY_CAP": "50"})
+check("from_env: a key in a named header, cap from the setting", e2.headers == {"Authorization-Key": KEY} and e2.budget.cap == 50)
+check("from_env: more than three stops is refused", B.from_env({"BUSES_URL": "https://x/y", "BUSES_STOPS": "1900HA100230,1900HA100229,1900HA100228,1900HA100227", "BUSES_APIKEY": KEY}, log=msgs.append) is None and "at most 3" in msgs[-1])
+
+TOK = "t" * 20
+def serve(bu, tr=None):
+    srv = svc.make_server(TOK, type("W", (), {"name": "stub"})(), "/nonexistent", "127.0.0.1", 0, log=lambda *a: None, buses=bu, trains=tr)
+    threading.Thread(target=srv.serve_forever, daemon=True).start(); return srv
+def get(srv, path, tok=TOK):
+    r = urllib.request.Request("http://127.0.0.1:%d%s" % (srv.server_address[1], path), headers={"X-Token": tok})
+    try:
+        with urllib.request.urlopen(r) as x: return x.status, json.loads(x.read())
+    except urllib.error.HTTPError as err: return err.code, json.loads(err.read())
+st["mode"] = "ok"; st["now"] = NOW
+mk = lambda: B.Buses("https://api.example/siri", [("Market", "1900HA100230")], {"x-apikey": KEY}, fetch=fetch, ttl=1, daily_cap=100, now=lambda: NOW)
+check("/buses is 404 when not set up", get(serve(None), "/buses")[0] == 404)
+code, body = get(serve(mk()), "/buses")
+check("/buses serves the stops and never contains the key", code == 200 and body["stops"][0]["name"] == "Market" and KEY not in json.dumps(body))
+code, body = get(serve(mk()), "/departures")
+check("/departures carries the buses part", code == 200 and body["buses"]["stops"][0]["svc"][0]["line"] == "X7")
+check("/buses needs the token", get(serve(mk()), "/buses", tok="x" * 20)[0] == 401)
+st["mode"] = "down"
+code, body = get(serve(B.Buses("https://api.example/siri", [("", "1900HA100230")], {}, fetch=fetch, ttl=1, daily_cap=100, now=lambda: NOW)), "/buses")
+check("/buses is 502 with a plain message when there is nothing to serve", code == 502 and "example" not in json.dumps(body))
+print("%d checks passed" % ok)

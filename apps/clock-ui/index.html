@@ -2893,7 +2893,7 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
   function dpAge(part) { return Date.now() - DP.rx + ((part && part.since) || 0) * 1000; }
   function dpFoot(part) {
     var age = dpAge(part), txt, cls = '';
-    if (part.error && part.svc) { txt = (part.error === 'rate limited' ? 'Busy, showing' : 'Not reachable, showing') + ' ' + ago(age); cls = 'late'; }
+    if (part.error && (part.svc || part.stops)) { txt = (part.error === 'rate limited' ? 'Busy, showing' : 'Not reachable, showing') + ' ' + ago(age); cls = 'late'; }
     else if (DP.down) { txt = 'The Dell is not reachable · showing ' + ago(age); cls = 'late'; }
     else if (age > DP_STALE_MS) { txt = 'Out of date · ' + ago(age); cls = 'late'; }
     else txt = 'Updated ' + ago(age);
