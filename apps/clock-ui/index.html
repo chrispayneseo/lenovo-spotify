@@ -1794,7 +1794,7 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
   if (want === 'departures' || want === '11') page = 11; else if (want === 'flights' || want === '10') page = 10; else if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'focus' || want === '3') page = 3; else if (want === 'weather' || want === '4') page = 4; else if (want === 'football' || want === '6') page = 6; else if (want === 'agenda' || want === '7') page = 7; else if (want === 'deck' || want === '5') page = 5; else if (want === 'podcasts' || want === '8') page = 8; else if (want === 'play' || want === '9') page = 9;
   var homePage = 0;            // where the clock settles: the clock face, or the Stream Deck once you rest on it
   function homeSlot() { return (homePage === 5 && deckShown) ? 5 : 0; }
-  var deckShown = false;       // page 5, the Stream Deck: only once a Mac is set up (or in the desktop preview with ?page=deck)
+  var deckShown = false;       // page 5, the Stream Deck: only while a Mac is docked, i.e. the laptop is connected (or in the desktop preview with ?page=deck)
   function pageVisible(p) { return p === 1 ? nowShown : p === 2 ? lyricsShown : p === 5 ? deckShown : p === 9 ? playShown : p === 10 ? flightsShown : p === 11 ? deparShown : true; }
   // swipe order (also the order of the pages in the track): clock, Stream Deck, now playing, lyrics, focus, weather
   var ORDER = [0, 5, 7, 9, 1, 2, 3, 4, 10, 11, 8, 6];
@@ -3227,7 +3227,7 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
     return best;
   }
   function updateDeckShown() {
-    var on = !NATIVE ? Q.get('page') === 'deck' || Q.get('page') === '5' : DK.known.length > 0;
+    var on = !NATIVE ? Q.get('page') === 'deck' || Q.get('page') === '5' : DK.known.length > 0 && dkTarget() !== null;      // only while a Mac is docked (and has reported within 35 minutes)
     if (on === deckShown) return;
     deckShown = on; $('pd').style.display = on ? '' : 'none';
     buildDots(); showPage(page, false);
@@ -3280,7 +3280,7 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
   window.__deck = function (o) {
     if (!o) return;
     if (o.type === 'cfg') { DK.known = o.macs || []; for (var k in DK.macs) if (DK.known.indexOf(k) < 0) delete DK.macs[k]; DK.sig = ''; updateDeckShown(); renderDeck(); }
-    else if (o.type === 'state') { var old = DK.macs[o.mac]; if (!old || o.ts >= old.ts) { DK.macs[o.mac] = o; renderDeck(); } }
+    else if (o.type === 'state') { var old = DK.macs[o.mac]; if (!old || o.ts >= old.ts) { DK.macs[o.mac] = o; updateDeckShown(); renderDeck(); } }
     else if (o.type === 'ack' && DK.pending[o.id]) {
       var p = DK.pending[o.id]; delete DK.pending[o.id]; DK.sig = '';
       if (!o.ok) wtoast(dkCap(p.mac) + ': ' + (o.err || 'failed'));
@@ -3558,6 +3558,7 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
       if (S.playing && !seeking) { S.progress += 1; if (S.progress > S.duration) S.progress = 0; renderNow(); }
       renderClock(true);
       updatePages();
+      updateDeckShown();            // a Mac that stops reporting for 35 minutes stops counting as docked: the page goes
       renderDeck();
       cpTick();
       focusTick();
