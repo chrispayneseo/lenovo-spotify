@@ -30,6 +30,29 @@ final class Departures {
     String cached() { return prefs().getString("json", ""); }
     String status() { return "DEPARTURES " + status; }
 
+    /**
+     * The cheap "is there a Departures page?" check, used at start and every 10 minutes: the Dell answers without asking any data provider, so it
+     * costs no bus or train requests. 404 means neither is set up (no page); otherwise the page exists and fills in when it is opened.
+     */
+    void check() {
+        if (busy) return;
+        if (DellVoice.parseHost(DellVoice.prefs(ctx).getString("url", "")) == null) { status = "voice service address not set"; return; }
+        busy = true;
+        Thread t = new Thread(new Runnable() { @Override public void run() {
+            try {
+                byte[] r = DellVoice.request("GET", ctx, "/departures?check=1", "application/json", null, 15000);
+                JSONObject o = new JSONObject(new String(r, "UTF-8"));
+                status = "page on (trains " + (o.optBoolean("trains") ? "set up" : "off") + ", buses " + (o.optBoolean("buses") ? "set up" : "off") + ")";
+                if (cached().length() == 0) sink.push("{\"exists\":true}");
+            } catch (DellVoice.HttpFail e) {
+                if (e.code == 404) { status = "not set up on the Dell"; prefs().edit().remove("json").commit(); sink.push("{\"off\":true}"); }
+                else status = "Dell said " + e.code + ": " + e.getMessage();
+            } catch (Throwable e) { status = "Dell not reachable"; Log.w(TAG, "departures check: " + e); }
+            finally { busy = false; }
+        } }, "departures-check");
+        t.setDaemon(true); t.start();
+    }
+
     /** Fetches in the background (at most once every 20 s) and pushes the answer to the page. */
     void refresh(final boolean force) {
         long now = System.currentTimeMillis();

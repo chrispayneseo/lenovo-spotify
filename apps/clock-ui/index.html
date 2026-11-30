@@ -2951,6 +2951,7 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
     if (!o) return;
     if (o.off) { DP.data = null; setDeparturesShown(false); return; }
     if (o.down) { DP.down = true; dpRender(); return; }
+    if (o.exists) { if (!DP.data) { setDeparturesShown(true); dpRender(); } return; }        // the Dell has trains/buses set up: the page exists and fills in when opened
     if (!o.trains && !o.buses) return;
     DP.down = false; DP.data = o; DP.rx = Date.now();
     setDeparturesShown(true); dpRender();

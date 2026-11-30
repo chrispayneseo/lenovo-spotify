@@ -123,4 +123,7 @@ check("/departures with only buses has no trains part", code == 200 and "buses" 
 code, body = get(serve2(mk(), BrokenBuses()), "/departures")
 check("one source failing leaves the other intact and says why in its own part", code == 200 and len(body["trains"]["svc"]) == 6 and body["buses"] == {"error": "bus times not reachable"})
 check("/departures needs the token", get(serve2(mk(), None), "/departures", tok="x" * 20)[0] == 401)
+n0 = len(calls); code, body = get(serve2(mk(), FakeBuses()), "/departures?check=1")
+check("/departures?check=1 says what exists and asks no provider (no request spent)", code == 200 and body == {"exists": True, "trains": True, "buses": True} and len(calls) == n0)
+check("/departures?check=1 is 404 when nothing is set up", get(serve2(None, None), "/departures?check=1")[0] == 404)
 print("%d checks passed" % ok)

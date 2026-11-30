@@ -115,6 +115,7 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
                 except Exception as e: log("buses: %s" % type(e).__name__); self.reply(502, {"error": str(e) if isinstance(e, RuntimeError) else "bus times not reachable"})
             elif self.path.split("?")[0] == "/departures" and self.guard():
                 if trains is None and buses is None: self.reply(404, {"error": "departures not set up"}); return
+                if "check=1" in self.path: self.reply(200, {"exists": True, "trains": trains is not None, "buses": buses is not None}); return          # asks no provider: the clock's 10-minute "is there a page?" check must cost no requests
                 out = {"t": int(time.time())}
                 for key, mod in (("trains", trains), ("buses", buses)):          # one answer for the Departures page; a source that fails says so in its own part
                     if mod is None: continue

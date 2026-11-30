@@ -688,8 +688,10 @@ with sync_playwright() as p:
     cnt = lambda sel: pg.evaluate("document.querySelectorAll('%s').length" % sel)
     txt = lambda sel: pg.evaluate("(document.querySelector('%s') || {textContent: ''}).textContent" % sel)
     check(pg.evaluate("document.getElementById('pdp').style.display") == 'none', "departures: nothing from the Dell, no Departures page (%d dots)" % dbase)
+    pg.evaluate("window.__departures({exists: true})"); pg.wait_for_timeout(200)
+    check(dots() == dbase + 1 and pg.evaluate("document.getElementById('pdp').style.display") != 'none', "departures: the Dell says trains/buses are set up (no data yet): the page exists (%d dots)" % dots())
     pg.evaluate("o => window.__departures(o)", {'t': 1, 'trains': TR, 'buses': BU}); pg.wait_for_timeout(200)
-    check(dots() == dbase + 1, "departures: data arrives, the page appears (%d dots)" % dots())
+    check(dots() == dbase + 1, "departures: data arrives, the page stays (%d dots)" % dots())
     for _ in range(10):
         if pg.evaluate("document.getElementById('dptr').innerHTML"): break
         swipe(pg, -350)

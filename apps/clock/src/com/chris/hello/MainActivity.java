@@ -141,7 +141,7 @@ public class MainActivity extends Activity {
             @Override public void map(String json) { js("window.__flmap&&window.__flmap(" + json + ")"); }
         });
         departures = new Departures(this, new Departures.Sink() { @Override public void push(String json) { js("window.__departures&&window.__departures(" + json + ")"); } });
-        ui.postDelayed(new Runnable() { @Override public void run() { departures.refresh(false); ui.postDelayed(this, 600000); } }, 35000);       // is the Departures page set up on the Dell? (checked again every 10 min)
+        ui.postDelayed(new Runnable() { @Override public void run() { departures.check(); ui.postDelayed(this, 600000); } }, 35000);       // is the Departures page set up on the Dell? (checked again every 10 min)
         ui.postDelayed(new Runnable() { @Override public void run() { flights.refresh(false); ui.postDelayed(this, 600000); } }, 30000);       // is the Flights page set up on the Dell? (checked again every 10 min)
         ui.postDelayed(new Runnable() { @Override public void run() { remoteTick(); ui.postDelayed(this, 15000); } }, 20000);       // is a podcast playing in another Pocket Casts app?
         podPlayer = new PodcastPlayer(this, podcasts, new PodcastPlayer.Host() {

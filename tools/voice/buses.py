@@ -214,9 +214,16 @@ class Buses:
     def parse(self, raw, t):
         return parse_json(raw, t) if self.fmt == "json" else parse_visits(raw, t)
 
+    def _ttl_for(self, c, t):
+        """Seconds an answer stays fresh: the normal ttl, or longer while the next bus is more than 20 minutes away (35% of the wait, up to 15 minutes),
+        because nothing worth a request changes then; this stretches a small daily allowance."""
+        soon = min((x["_w"] for x in (c["svc"] or []) if x["_w"] >= t - 60), default=None)
+        if soon is None or soon - t < 1200: return self.ttl
+        return min(900.0, max(self.ttl, 0.35 * (soon - t)))
+
     def _refresh(self, atco, t):
         c = self.cache.setdefault(atco, {"at": 0.0, "name": "", "svc": None, "fail_until": 0.0, "error": ""})
-        if c["svc"] is not None and t - c["at"] < self.ttl: return c
+        if c["svc"] is not None and t - c["at"] < self._ttl_for(c, t): return c
         if t < c["fail_until"]: return c
         if not self.budget.allow():
             if c["error"] != "daily limit reached": self.log("buses: daily request cap reached")

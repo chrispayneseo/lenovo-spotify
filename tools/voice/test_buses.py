@@ -83,6 +83,19 @@ try: b3.snapshot()
 except RuntimeError as e: check("a reply that is not SIRI says so", str(e) == "bus times not understood")
 check("failures are logged by type only: no URL, no key", all(KEY not in l and "example" not in l for l in logs))
 
+far = B.Buses("https://api.example/siri", [("", "1900HA100230")], {}, fetch=lambda u, b, h: reply(visit("X7", "Far", 2400, 2400)).encode(), ttl=90, daily_cap=100, now=lambda: st["now"])
+st["now"] = NOW; far.snapshot(); fcalls = []
+far.fetch = lambda u, b, h: (fcalls.append(1), reply(visit("X7", "Far", 2400, 2400)).encode())[1]
+st["now"] = NOW + 91; far.snapshot(); a1 = len(fcalls)
+st["now"] = NOW + 500; far.snapshot(); a2 = len(fcalls)
+st["now"] = NOW + 700; far.snapshot(); a3 = len(fcalls)
+check("a bus 40 minutes away is not worth a request every 90 s: the answer stays fresh for about a third of the wait, shrinking as it gets closer", a1 == 0 and a2 == 0 and a3 == 1)
+near = B.Buses("https://api.example/siri", [("", "1900HA100230")], {}, fetch=lambda u, b, h: reply(visit("X7", "Near", 600, 600)).encode(), ttl=90, daily_cap=100, now=lambda: st["now"])
+st["now"] = NOW; near.snapshot(); ncalls = []
+near.fetch = lambda u, b, h: (ncalls.append(1), reply(visit("X7", "Near", 600, 600)).encode())[1]
+st["now"] = NOW + 91; near.snapshot()
+check("a bus 10 minutes away is refreshed at the normal pace", len(ncalls) == 1)
+st["now"] = NOW
 msgs = []
 check("from_env: nothing set is silent", B.from_env({}, log=msgs.append) is None and msgs == [])
 check("from_env: a bad setup says why and never prints credentials", B.from_env({"BUSES_URL": "http://x", "BUSES_STOPS": "bad!, Market=1900HA100230", "BUSES_USER": "u", "BUSES_PASS": "SECRETPW"}, log=msgs.append) is None
