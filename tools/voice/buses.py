@@ -149,16 +149,16 @@ def parse_json(raw, now):
         ed = ((it.get("expected") or {}).get("departure") or {}) if isinstance(it.get("expected"), dict) else {}
         date = it.get("expected_departure_date") or ed.get("date") or it.get("date") or it.get("aimed_departure_date") or ad.get("date") or ""
         aimed = _clock_to_ts(it.get("aimed_departure_date") or ad.get("date") or it.get("date") or date, it.get("aimed_departure_time") or ad.get("time"), now)
-        expd = _clock_to_ts(date, it.get("expected_departure_time") or ed.get("time") or it.get("best_departure_estimate"), now)
+        expd = _clock_to_ts(date, it.get("expected_departure_time") or ed.get("time"), now)       # NOT best_departure_estimate: it repeats the timetable time when nothing is predicted
         when = expd if expd is not None else aimed
         if when is None or when < now - 60: continue
         stt = it.get("status")
         if isinstance(stt, dict): cancelled = bool((stt.get("cancellation") or {}).get("value")) if isinstance(stt.get("cancellation"), dict) else bool(stt.get("cancelled"))
         else: cancelled = "cancel" in str(stt or "").lower()
         cancelled = cancelled or bool(it.get("cancelled"))
-        # "source" lists where the times came from, e.g. "tnds, Countdown instant" (timetable plus a live feed) or just "tnds" (timetable only)
-        toks = [x.strip().lower() for x in str(it.get("source") or "").split(",") if x.strip()]
-        live = expd is not None and not cancelled and any(x != "tnds" and "timetable" not in x and "schedul" not in x for x in toks)
+        # Live = the service gave an expected time. (Checked against a real reply: "source" was "tnds, Vix" for EVERY departure, including ones with
+        # no expected time at all, so the source text says nothing about whether a bus is being tracked; a missing expected time does.)
+        live = expd is not None and not cancelled
         item = {"line": re.sub(r"\s+", " ", str(it.get("line_name") or it.get("line") or "?"))[:8], "to": re.sub(r"\s+", " ", str(it.get("direction") or it.get("destination") or ""))[:40],
                 "at": time.strftime("%H:%M", time.localtime(when)), "live": live, "min": max(0, int(round((when - now) / 60.0))) if live else None,
                 "state": "cancelled" if cancelled else "ontime", "_w": when}

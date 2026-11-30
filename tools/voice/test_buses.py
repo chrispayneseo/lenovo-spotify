@@ -194,24 +194,30 @@ check("TransportAPI SIRI (no Monitored flag): expected = aimed is shown as a tim
 rq = B.build_request("1900HA100230", "clock", NOW, visits=8, preview="PT3H")
 check("the SIRI request uses TransportAPI's namespace and asks for a limited number of visits over a preview window", 'xmlns="http://www.siri.org.uk/"' in rq and "<MaximumStopVisits>8</MaximumStopVisits>" in rq and "<PreviewInterval>PT3H</PreviewInterval>" in rq and rq.count("<MonitoringRef>") == 1)
 def tapi_item(line, direction, aimed, expd, source, cancelled=False):
+    hx = (lambda off: hm(off)) if expd is not None else (lambda off: None)
     return {"id": "https://example/x", "mode": "bus", "dir": "outbound", "line": line, "line_name": line, "direction": direction, "operator": "BLUS", "operator_name": "Bluestar",
             "date": "2026-11-30", "aimed_departure_time": hm(aimed), "aimed": {"arrival": {"date": "2026-11-30", "time": hm(aimed)}, "departure": {"date": "2026-11-30", "time": hm(aimed)}},
-            "expected_departure_date": "2026-11-30", "expected_departure_time": hm(expd), "expected": {"departure": {"date": "2026-11-30", "time": hm(expd)}},
+            "expected_departure_date": "2026-11-30" if expd is not None else None, "expected_departure_time": hx(expd), "expected": {"departure": {"date": "2026-11-30" if expd is not None else None, "time": hx(expd)}},
             "best_departure_estimate": hm(aimed), "status": {"cancellation": {"value": cancelled, "reason": "Vehicle malfunction" if cancelled else None}, "occupancy": {"types": []}}, "source": source}
 STOPTT = json.dumps({"request_time": "2026-11-30T12:00:00+00:00", "atcocode": "1900HA100230", "smscode": "hamapmjw", "name": "Romsey Bus Station (Stop A)", "stop_name": "Romsey Bus Station",
     "departures": {"all": [tapi_item("X7", "Southampton", 300, 300, "tnds, Countdown instant"), tapi_item("36", "Winchester", 600, 840, "tnds, Countdown instant"),
-                           tapi_item("66", "Salisbury", 1800, 1800, "tnds"), tapi_item("2", "Chandlers Ford", 900, 900, "tnds, Countdown instant", cancelled=True),
+                           tapi_item("66", "Salisbury", 1800, None, "tnds"), tapi_item("2", "Chandlers Ford", 900, 900, "tnds, Countdown instant", cancelled=True),
                            tapi_item("4", "Gone", -600, -600, "tnds")]}}).encode()
 sn, ss = B.parse_json(STOPTT, NOW)
 sb = {x["line"]: x for x in ss}
 check("TransportAPI stop_timetables: the stop's own name, the list under departures.all, departed buses dropped", sn == "Romsey Bus Station" and [x["line"] for x in ss] == ["X7", "36", "2", "66"])
-check("TransportAPI stop_timetables: 'tnds, Countdown instant' is live, plain 'tnds' is timetable only", sb["X7"]["live"] is True and sb["X7"]["min"] == 5 and sb["36"]["state"] == "late" and sb["36"]["late"] == 4 and sb["66"]["live"] is False and sb["66"]["at"] == "12:30")
+check("TransportAPI stop_timetables: a bus with an expected time is live, one without is timetable only", sb["X7"]["live"] is True and sb["X7"]["min"] == 5 and sb["36"]["state"] == "late" and sb["36"]["late"] == 4 and sb["66"]["live"] is False and sb["66"]["at"] == "12:30")
 check("TransportAPI stop_timetables: status.cancellation.value decides cancelled, and a False does not cancel the rest", sb["2"]["state"] == "cancelled" and sb["2"]["live"] is False and sb["X7"]["state"] == "ontime" and sb["66"]["state"] == "ontime")
 ni = tapi_item("9", "Nested only", 600, 600, "tnds, Countdown instant")
 for k in ("aimed_departure_time", "expected_departure_time", "date", "expected_departure_date", "best_departure_estimate"): ni.pop(k)
 check("TransportAPI stop_timetables: times are read from the nested aimed/expected blocks too", B.parse_json(json.dumps({"departures": {"all": [ni]}}), NOW)[1][0]["at"] == "12:10")
 ha = B.from_env({"BUSES_URL": "https://transportapi.com/v3/uk/bus/stop_timetables/{atco}.json", "BUSES_FORMAT": "json", "BUSES_STOPS": "Market=1900HA100230,1900HA100229",
                  "BUSES_APP_ID": "APPID1234", "BUSES_APP_KEY": "APPKEY1234", "BUSES_QUERY": "live=true&limit=10"})
+REAL = json.dumps({"stop_name": "Chambers Avenue", "departures": {"all": [tapi_item("4", "Southampton", 240, 420, "tnds, Vix"), tapi_item("4", "Southampton", 1800, 1800, "tnds, Vix"),
+        tapi_item("5", "Eastleigh", 2400, None, "tnds, Vix"), tapi_item("4", "Southampton", 3000, None, "tnds, Vix")]}}).encode()
+rn, rs = B.parse_json(REAL, NOW)
+check("real-world shape (source 'tnds, Vix' on every item): live is decided by the expected time, not the source text", [x["live"] for x in rs] == [True, True, False, False]
+      and rs[0]["state"] == "late" and rs[0]["late"] == 3 and rs[0]["min"] == 7 and rs[1]["state"] == "ontime" and rs[1]["min"] == 30 and rs[2]["min"] is None and rs[2]["at"] == "12:40")
 check("from_env: TransportAPI's id and key go in the X-App-Id and X-App-Key headers, the query holds only options", ha is not None and ha.headers == {"X-App-Id": "APPID1234", "X-App-Key": "APPKEY1234"}
       and ha.call("1900HA100230", NOW)[0] == "https://transportapi.com/v3/uk/bus/stop_timetables/1900HA100230.json?live=true&limit=10" and ha.call("1900HA100230", NOW)[1] is None)
 bufd = io.StringIO()
