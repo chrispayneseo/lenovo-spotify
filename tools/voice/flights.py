@@ -1,7 +1,7 @@
 """Live aircraft near the clock, for the Flights map page. Standard library only.
 
 Positions come from a free ADS-B aggregator that answers `GET <base>/point/<lat>/<lon>/<radius_nm>` with {"ac": [...]}
-(airplanes.live by default; adsb.lol uses the same shape). Aircraft type, registration and owner come from adsbdb.com by hex
+(adsb.lol by default; airplanes.live uses the same shape but returned 403 to the Dell on 2026-11-30). Aircraft type, registration and owner come from adsbdb.com by hex
 code, and origin/destination by callsign. Both are free and key-less but unofficial for this use: they can change, rate-limit
 or disappear, so every failure degrades to "less detail" or "last data, marked stale", never to an error page.
 
@@ -10,7 +10,7 @@ The map centre (the clock's position) comes from the environment on the Dell and
 
   FLIGHTS_LAT, FLIGHTS_LON   map centre (decimal degrees)         required; without them /flights answers 404 and the page hides
   FLIGHTS_RADIUS_NM          radius fetched, default 25 (max 250)
-  FLIGHTS_SOURCE             base URL, default https://api.airplanes.live/v2
+  FLIGHTS_SOURCE             base URL, default https://api.adsb.lol/v2
   FLIGHTS_LOOKUPS=0          skip the adsbdb detail lookups
 """
 import json, math, queue, threading, time, urllib.request, urllib.error
@@ -55,7 +55,7 @@ def _place(p):
 
 
 class Flights:
-    def __init__(self, lat, lon, radius_nm=25, source="https://api.airplanes.live/v2", fetch=http_json, ttl=10,
+    def __init__(self, lat, lon, radius_nm=25, source="https://api.adsb.lol/v2", fetch=http_json, ttl=10,
                  lookups=True, log=lambda *a: None, now=time.time):
         self.lat, self.lon = float(lat), float(lon)
         self.radius = max(1.0, min(250.0, float(radius_nm)))
@@ -195,5 +195,5 @@ def from_env(env, log=lambda *a: None):
     if lat is None or lon is None or not (-90 <= lat <= 90 and -180 <= lon <= 180):
         log("flights OFF: FLIGHTS_LAT and FLIGHTS_LON must both be decimal degrees (for example 51.23 and -1.50), latitude -90..90, longitude -180..180")
         return None
-    return Flights(lat, lon, float(env.get("FLIGHTS_RADIUS_NM", "25") or 25), env.get("FLIGHTS_SOURCE", "https://api.airplanes.live/v2"),
+    return Flights(lat, lon, float(env.get("FLIGHTS_RADIUS_NM", "25") or 25), env.get("FLIGHTS_SOURCE", "https://api.adsb.lol/v2"),
                    lookups=env.get("FLIGHTS_LOOKUPS", "1") != "0", log=log)
