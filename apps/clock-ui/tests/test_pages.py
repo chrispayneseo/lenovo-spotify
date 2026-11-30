@@ -511,7 +511,8 @@ with sync_playwright() as p:
     pg = load(); pg.evaluate("window.__state({idle:true})"); pg.wait_for_timeout(100)
     dots = lambda: pg.evaluate("document.getElementById('dots').children.length")
     tr = lambda: pg.evaluate("document.getElementById('track').style.transform")
-    advance = lambda ms: (pg.evaluate("ms => { window.__t += ms; }", ms), pg.wait_for_timeout(1300))
+    # a jump of the fake clock also counts as a touch (a non-bubbling pointerdown reaches only the page's capture listener), so the idle return to the clock cannot fire mid-test
+    advance = lambda ms: (pg.evaluate("ms => { window.__t += ms; document.body.dispatchEvent(new Event('pointerdown')); }", ms), pg.wait_for_timeout(1300))
     cardon = lambda: pg.evaluate("document.getElementById('flcard').className") == 'on'
     def fl_ac(i, cs, dn_nm, de_nm, **kw):
         import math
