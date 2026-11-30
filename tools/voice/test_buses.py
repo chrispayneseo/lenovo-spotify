@@ -87,12 +87,23 @@ msgs = []
 check("from_env: nothing set is silent", B.from_env({}, log=msgs.append) is None and msgs == [])
 check("from_env: a bad setup says why and never prints credentials", B.from_env({"BUSES_URL": "http://x", "BUSES_STOPS": "bad!, Market=1900HA100230", "BUSES_USER": "u", "BUSES_PASS": "SECRETPW"}, log=msgs.append) is None
       and "https" in msgs[0] and "ATCO" in msgs[0] and "SECRETPW" not in msgs[0])
-check("from_env: needs a login or a key", B.from_env({"BUSES_URL": "https://x/y", "BUSES_STOPS": "1900HA100230"}, log=msgs.append) is None and "BUSES_USER" in msgs[-1])
+check("from_env: needs a login or a key", B.from_env({"BUSES_URL": "https://x/y", "BUSES_STOPS": "1900HA100230"}, log=msgs.append) is None and "BUSES_USER" in msgs[-1] and "BUSES_QUERY" in msgs[-1])
 e = B.from_env({"BUSES_URL": "https://x/y", "BUSES_STOPS": "Market=1900HA100230, 1900HA100229", "BUSES_USER": "u", "BUSES_PASS": "p", "BUSES_STATE": os.path.join(tempfile.mkdtemp(), "h.json")})
-check("from_env: basic login header, labelled and bare stops, requestor defaults to the user, cap 500", e is not None and e.stops == [("Market", "1900HA100230"), ("", "1900HA100229")]
-      and e.headers["Authorization"] == "Basic " + base64.b64encode(b"u:p").decode() and e.requestor == "u" and e.budget.cap == 500)
+check("from_env: basic login header, labelled and bare stops, requestor defaults to the user, cap 25 (the free plan allows 30)", e is not None and e.stops == [("Market", "1900HA100230"), ("", "1900HA100229")]
+      and e.headers["Authorization"] == "Basic " + base64.b64encode(b"u:p").decode() and e.requestor == "u" and e.budget.cap == 25 and e.ttl == 180)
 e2 = B.from_env({"BUSES_URL": "https://x/y", "BUSES_STOPS": "1900HA100230", "BUSES_APIKEY": KEY, "BUSES_APIKEY_HEADER": "Authorization-Key", "BUSES_DAILY_CAP": "50"})
 check("from_env: a key in a named header, cap from the setting", e2.headers == {"Authorization-Key": KEY} and e2.budget.cap == 50)
+eq = B.from_env({"BUSES_URL": "https://x/y?v=1", "BUSES_STOPS": "1900HA100230", "BUSES_QUERY": "app_id=ID123456&app_key=KEY123456"})
+check("from_env: credentials in the query string are added to the URL and need no header", eq is not None and eq.headers == {} and eq.url == "https://x/y?v=1&app_id=ID123456&app_key=KEY123456")
+qlog = []
+bq = B.Buses("https://api.example/siri", [("", "1900HA100230")], {}, fetch=lambda u, b, h: (_ for _ in ()).throw(OSError("refused " + u)), query="app_id=ID&app_key=SECRETKEY", ttl=1, daily_cap=9, log=qlog.append, now=lambda: NOW)
+try: bq.snapshot()
+except RuntimeError: pass
+check("a failure never logs the URL, so credentials in it stay out of the log", qlog and all("SECRETKEY" not in l and "example" not in l for l in qlog))
+gone = B.Buses("https://api.example/siri", [("", "1900HA100230")], {}, fetch=fetch, ttl=10, daily_cap=100, now=lambda: st["now"])
+st["mode"] = "ok"; st["now"] = NOW; gone.snapshot(); st["now"] = NOW + 400; st["mode"] = "down"; gs = gone.snapshot()
+check("an old answer drops the buses that have already left and says it is stale", gs["stale"] is True and [x["line"] for x in gs["stops"][0]["svc"]] == ["36", "2", "66", "5"])
+st["now"] = NOW
 check("from_env: more than three stops is refused", B.from_env({"BUSES_URL": "https://x/y", "BUSES_STOPS": "1900HA100230,1900HA100229,1900HA100228,1900HA100227", "BUSES_APIKEY": KEY}, log=msgs.append) is None and "at most 3" in msgs[-1])
 
 TOK = "t" * 20

@@ -6,16 +6,18 @@ NAME, ignoring namespaces, because this was written from the SIRI standard and m
 after setting it up, compare `curl .../buses` with tools/voice/test_buses.py. The exact URL and the way you log in come from the provider's
 documentation; both are settings below, never in the source.
 
-Requests are rationed: the answer is cached `ttl` seconds (default 90), it is only fetched while the clock is looking, and a hard daily cap
-(default 500 requests, kept in a small file so a restart does not reset it) stops the service from ever running up a bill; when the cap is
-reached the last answer is served, marked stale. Credentials and the URL are never logged or served.
+Requests are rationed: the answer is cached `ttl` seconds (default 180), it is only fetched while the clock is looking, and a hard daily cap
+(default 25 requests, because TransportAPI's free plan allows 30 a day; kept in a small file so a restart does not reset it) stops the service
+from ever running up a bill; when the cap is reached the last answer is served (buses that have already left are dropped), marked stale.
+Credentials and the URL are never logged or served. Each refresh costs one request PER STOP.
 
   BUSES_URL           the service address (https only)
   BUSES_STOPS         ATCO codes, comma separated, up to 3; optionally Label=ATCO to name a stop, e.g. Market=1900HA100230,1900HA100229
   BUSES_USER, BUSES_PASS   HTTP basic login (also used as the SIRI RequestorRef unless BUSES_REQUESTOR is set)
   BUSES_APIKEY        instead of a login: a key sent in the header named by BUSES_APIKEY_HEADER (default x-apikey)
-  BUSES_DAILY_CAP     requests per day, default 500
-  BUSES_TTL           seconds between fetches per stop, default 90 (not below 30)
+  BUSES_QUERY         instead of either: query-string credentials added to the URL, e.g. app_id=...&app_key=... (TransportAPI's style; secret)
+  BUSES_DAILY_CAP     requests per day, default 25 (raise it only if your plan allows more)
+  BUSES_TTL           seconds between fetches per stop, default 180 (not below 30)
   BUSES_STATE         file for the daily counter, default ~/work/clock-voice/buses-hits.json
 """
 import base64, datetime, json, os, re, threading, time, urllib.error, urllib.request, xml.etree.ElementTree as ET
@@ -130,9 +132,11 @@ class Budget:
 
 
 class Buses:
-    def __init__(self, url, stops, auth_headers, requestor="clock", rows=MAX_ROWS, fetch=http_post_xml, ttl=90, daily_cap=500,
-                 state_path=None, log=lambda *a: None, now=time.time):
-        self.url, self.stops, self.headers, self.requestor = url, list(stops), dict(auth_headers), requestor
+    def __init__(self, url, stops, auth_headers, requestor="clock", rows=MAX_ROWS, fetch=http_post_xml, ttl=180, daily_cap=25,
+                 state_path=None, log=lambda *a: None, now=time.time, query=""):
+        q = str(query or "").strip().lstrip("?&")
+        self.url = url + (("&" if "?" in url else "?") + q if q else "")
+        self.stops, self.headers, self.requestor = list(stops), dict(auth_headers), requestor
         self.rows, self.fetch, self.ttl, self.log, self.now = max(1, min(MAX_ROWS, int(rows))), fetch, max(30, ttl) if fetch is http_post_xml else ttl, log, now
         self.budget = Budget(state_path, daily_cap, now)
         self.lock = threading.Lock()
@@ -168,7 +172,8 @@ class Buses:
                     errors.append(c["error"] or "no bus times yet"); continue
                 if c["error"]: errors.append(c["error"])
                 newest = max(newest, c["at"])
-                stops.append({"name": label or c["name"] or atco, "svc": [{k: v for k, v in s.items() if k != "_w"} for s in c["svc"][:self.rows]]})
+                left = [s for s in c["svc"] if s["_w"] >= t - 60]                         # a bus that has gone is not shown, however old the answer
+                stops.append({"name": label or c["name"] or atco, "svc": [{k: v for k, v in s.items() if k != "_w"} for s in left[:self.rows]]})
             if not stops: raise RuntimeError(errors[0] if errors else "no bus times yet")
             out = {"stops": stops, "t": int(newest), "since": round(max(0.0, t - newest), 1)}
             if errors: out["error"] = errors[0]; out["stale"] = True
@@ -191,9 +196,10 @@ def from_env(env, log=lambda *a: None):
     headers = {}
     if user and pw: headers["Authorization"] = "Basic " + base64.b64encode(("%s:%s" % (user, pw)).encode("utf-8")).decode("ascii")
     elif len(key) >= 8: headers[str(env.get("BUSES_APIKEY_HEADER", "") or "x-apikey").strip()] = key
-    else: problems.append("set BUSES_USER and BUSES_PASS, or BUSES_APIKEY")
+    elif len(str(env.get("BUSES_QUERY", "")).strip()) >= 8: pass                     # credentials travel in the query string instead
+    else: problems.append("set BUSES_USER and BUSES_PASS, or BUSES_APIKEY, or BUSES_QUERY")
     if problems:
         log("buses OFF: " + "; ".join(problems)); return None
     return Buses(url, stops[:MAX_STOPS], headers, requestor=str(env.get("BUSES_REQUESTOR", "") or user or "clock"),
-                 ttl=int(env.get("BUSES_TTL", "") or 90), daily_cap=int(env.get("BUSES_DAILY_CAP", "") or 500),
+                 ttl=int(env.get("BUSES_TTL", "") or 180), daily_cap=int(env.get("BUSES_DAILY_CAP", "") or 25), query=str(env.get("BUSES_QUERY", "")),
                  state_path=os.path.expanduser(env.get("BUSES_STATE") or "~/work/clock-voice/buses-hits.json"), log=log)
