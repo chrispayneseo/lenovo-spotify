@@ -76,6 +76,7 @@ public class MainActivity extends Activity {
     private DellVoice dellVoice;
     private WakeWord wake;
     private Podcasts podcasts;
+    private Flights flights;
     private PodcastPlayer podPlayer;
     private volatile boolean remoteShown;          // the page is showing a podcast that plays in another Pocket Casts app
     private String remoteId = "";
@@ -124,6 +125,8 @@ public class MainActivity extends Activity {
         dellVoice.wake = wake;
         wake.startIfEnabled();
         podcasts = new Podcasts(this, new Podcasts.Sink() { @Override public void push(String json) { js("window.__podcasts&&window.__podcasts(" + json + ")"); } });
+        flights = new Flights(this, new Flights.Sink() { @Override public void push(String json) { js("window.__flights&&window.__flights(" + json + ")"); } });
+        ui.postDelayed(new Runnable() { @Override public void run() { flights.refresh(false); ui.postDelayed(this, 600000); } }, 30000);       // is the Flights page set up on the Dell? (checked again every 10 min)
         ui.postDelayed(new Runnable() { @Override public void run() { remoteTick(); ui.postDelayed(this, 15000); } }, 20000);       // is a podcast playing in another Pocket Casts app?
         podPlayer = new PodcastPlayer(this, podcasts, new PodcastPlayer.Host() {
             @Override public void js(String script) { MainActivity.this.js(script); }
@@ -577,7 +580,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public String weather() { return weather == null ? "" : weather.cached(); }
 
-        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (podcasts == null ? "" : podcasts.status() + "\nPHONE PODCAST " + remoteStatus + "\n") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
+        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (podcasts == null ? "" : podcasts.status() + "\nPHONE PODCAST " + remoteStatus + "\n") + (flights == null ? "" : flights.status() + "\n") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
         @JavascriptInterface public void checkUpdate() { updater.checkSoon(); logSystemDiag(); }
         @JavascriptInterface public void micTest() { runMicTest(); }
         @JavascriptInterface public void voiceStart() {
@@ -596,6 +599,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String podcasts() { podcasts.refresh(false); return podcasts.cached(); }
         @JavascriptInterface public void podcastPlay(String id) { if (id != null && id.length() > 0 && id.length() < 80) podPlayer.play(id); }
         @JavascriptInterface public void podcastsRefresh() { podcasts.refresh(true); }
+        /** Last Flights answer ("" when none yet); the page also gets pushes through window.__flights. */
+        @JavascriptInterface public String flights() { return flights == null ? "" : flights.cached(); }
+        @JavascriptInterface public void flightsRefresh() { if (flights != null) flights.refresh(false); }
         @JavascriptInterface public boolean wakeOn() { return wake != null && wake.enabled(); }
         @JavascriptInterface public boolean wakeToggle() { boolean on = !wake.enabled(); wake.setEnabled(on); return on; }
         @JavascriptInterface public void voiceCancel() { dellVoice.cancel(); voice.cancel(); }

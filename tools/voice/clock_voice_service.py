@@ -77,7 +77,7 @@ def flush_print(msg):
     print(msg, flush=True)      # under systemd stdout is a pipe: without the flush the lines sit in a buffer and never reach the journal
 
 
-def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_print, pocketcasts=None, watch=None):
+def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_print, pocketcasts=None, watch=None, flights=None):
     class H(BaseHTTPRequestHandler):
         server_version = "ClockVoice"
         def log_message(self, *a): pass
@@ -101,6 +101,10 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
             elif self.path == "/podcasts/now" and self.guard():
                 if watch is None: self.reply(404, {"error": "podcast watching is off"}); return
                 self.reply(200, watch.view())
+            elif self.path.split("?")[0] == "/flights" and self.guard():
+                if flights is None: self.reply(404, {"error": "flights not set up"}); return
+                try: self.reply(200, flights.snapshot())
+                except Exception as e: log("flights: %s" % e); self.reply(502, {"error": "flight data not reachable"})
             elif self.path.startswith("/podcasts/url?") and self.guard():
                 if pocketcasts is None or not pocketcasts.configured(): self.reply(404, {"error": "podcasts not set up"}); return
                 try:
@@ -115,7 +119,7 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
                     snap = pocketcasts.snapshot(); self.reply(200, snap)
                     log("podcasts served to %s: %d in progress, %d up next%s" % (self.client_address[0], len(snap.get("inProgress", [])), len(snap.get("upNext", [])), " (stale: " + snap["error"] + ")" if snap.get("error") else ""))
                 except Exception as e: log("podcasts: %s" % e); self.reply(502, {"error": "Pocket Casts not reachable"})
-            elif self.path not in ("/health",) and self.path.split("?")[0] != "/podcasts" and self.path != "/podcasts/now" and not self.path.startswith("/podcasts/url?"): self.reply(404, {"error": "no"})
+            elif self.path not in ("/health",) and self.path.split("?")[0] not in ("/podcasts", "/flights") and self.path != "/podcasts/now" and not self.path.startswith("/podcasts/url?"): self.reply(404, {"error": "no"})
 
         def do_POST(self):
             if not self.guard(): return
@@ -174,9 +178,14 @@ def main():
         geti = lambda k, d: int(os.environ.get(k, d))
         watch = PhoneWatch(pc, hold=geti("POCKETCASTS_HOLD", 300), idle=geti("POCKETCASTS_POLL_IDLE", 60), active=geti("POCKETCASTS_POLL_ACTIVE", 15), log=flush_print)
         threading.Thread(target=watch.run, daemon=True).start()
+    from flights import from_env
+    fl = from_env(os.environ, log=flush_print)
+    if fl is not None:
+        if fl.lookups: fl.start_worker()
+        print("flights on: radius %d nm" % fl.radius, flush=True)               # the centre is not printed
     srv = make_server(token, Whisper(os.environ.get("CLOCK_VOICE_MODEL", "base.en")),
                       os.environ.get("ALFRED_WHATSAPP_DB", "/inbox-data/whatsapp-inbox.sqlite3"),
-                      os.environ.get("CLOCK_VOICE_BIND", "0.0.0.0"), int(os.environ.get("CLOCK_VOICE_PORT", "8765")), pocketcasts=pc, watch=watch)
+                      os.environ.get("CLOCK_VOICE_BIND", "0.0.0.0"), int(os.environ.get("CLOCK_VOICE_PORT", "8765")), pocketcasts=pc, watch=watch, flights=fl)
     print("clock voice service on port", srv.server_address[1], flush=True)
     srv.serve_forever()
 

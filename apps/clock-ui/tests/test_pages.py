@@ -345,6 +345,56 @@ with sync_playwright() as p:
     pg.evaluate("window.__state({id:'t1', title:'Song', artist:'Band', album:'LP', duration:200, progress:5, playing:true, device:'kitchen', supportsVolume:true, volume:30})")
     check(hid('ctrl') != 'none' and pg.evaluate("document.getElementById('desc').textContent") == '' and hid('desc') == 'none', "Spotify afterwards: normal controls, no description")
     pg.close()
+    # flights map: the page exists only once the Dell serves aircraft; tap a plane for its card, tap away to go back to the map
+    pg = load(); pg.evaluate("window.__state({idle:true})"); pg.wait_for_timeout(100)
+    dots = lambda: pg.evaluate("document.getElementById('dots').children.length")
+    tr = lambda: pg.evaluate("document.getElementById('track').style.transform")
+    advance = lambda ms: (pg.evaluate("ms => { window.__t += ms; }", ms), pg.wait_for_timeout(1300))
+    cardon = lambda: pg.evaluate("document.getElementById('flcard').className") == 'on'
+    def fl_ac(i, cs, dn_nm, de_nm, **kw):
+        import math
+        a = {'id': 'hex%d' % i, 'cs': cs, 'lat': 10 + dn_nm / 60.0, 'lon': 10 + de_nm / (60.0 * math.cos(math.radians(10))), 'alt': 3500, 'gnd': False, 'gs': 0, 'trk': 90, 'vr': -700, 'age': 0,
+             'type': 'A320', 'reg': 'G-TEST', 'ty': 'Airbus A320', 'air': 'British Airways', 'from': {'iata': 'EDI', 'city': 'Edinburgh'}, 'to': {'iata': 'LHR', 'city': 'London'}}
+        a.update(kw); return a
+    FD = {'t': 0, 'lat': 10, 'lon': 10, 'nm': 25, 'since': 0, 'ac': [fl_ac(1, 'BAW123', 3, 0), fl_ac(2, 'G-ABCD', 0, -4, type='C172', ty='', air='', **{'from': None, 'to': None}), fl_ac(3, 'FAR999', 15, 0)]}
+    check(dots() == 3, "flights: no data from the Dell, no Flights page (3 dots)")
+    pg.evaluate("o => window.__flights(o)", FD); pg.wait_for_timeout(200)
+    check(dots() == 4 and pg.evaluate("document.getElementById('pfl').style.display") != 'none', "flights: data arrives, the page appears after Weather (4 dots)")
+    swipe(pg, -350); swipe(pg, -350); swipe(pg, -350)
+    check(tr() == 'translateX(-2400px)', "flights: three swipes left reach the map (got %s)" % tr())
+    check('2 aircraft within 10 mi' in pg.evaluate("document.getElementById('fltitle').textContent"), "flights: title counts the aircraft inside the range (got %r)" % pg.evaluate("document.getElementById('fltitle').textContent"))
+    advance(600)
+    # 10 mi range = 8.69 nm over 186 px: 21.4 px per nm; centre of the map is (400, 236) and the page sits at x = 0 once the track has moved
+    pg.mouse.click(400, 236 - int(3 * 21.4)); pg.wait_for_timeout(500)
+    check(cardon() and pg.evaluate("document.getElementById('flcs').textContent") == 'BAW123', "flights: tapping a plane opens its card")
+    check('Edinburgh' in pg.evaluate("document.getElementById('flroute').textContent") and 'London' in pg.evaluate("document.getElementById('flroute').textContent"), "flights: the card shows origin and destination")
+    check(pg.evaluate("document.getElementById('flfacts').textContent").count('ft') == 1 and '3,500' in pg.evaluate("document.getElementById('flfacts').textContent"), "flights: the card shows the height")
+    check(pg.evaluate("getComputedStyle(document.getElementById('flranges')).display") == 'none', "flights: range buttons step aside while the card is open")
+    pg.mouse.click(700, 420); pg.wait_for_timeout(500)
+    check(not cardon(), "flights: tapping the map away from any plane closes the card")
+    pg.mouse.click(400 - int(4 * 21.4), 236); pg.wait_for_timeout(300)
+    check(cardon() and pg.evaluate("document.getElementById('flcs').textContent") == 'G-ABCD' and 'not known' in pg.evaluate("document.getElementById('flroute').textContent"), "flights: a plane with no route says so")
+    pg.mouse.click(700, 420); pg.wait_for_timeout(300)
+    pg.click("#flranges button[data-mi='5']"); pg.wait_for_timeout(200)
+    check('2 aircraft within 5 mi' in pg.evaluate("document.getElementById('fltitle').textContent") or '1 aircraft within 5 mi' in pg.evaluate("document.getElementById('fltitle').textContent"), "flights: the 5 mile button narrows the range (got %r)" % pg.evaluate("document.getElementById('fltitle').textContent"))
+    check(pg.evaluate("document.querySelector('#flranges button.on').getAttribute('data-mi')") == '5', "flights: the chosen range is highlighted")
+    # a selected aircraft that leaves the data: the card says so, then goes
+    pg.click("#flranges button[data-mi='10']"); pg.mouse.click(400, 236 - int(3 * 21.4)); pg.wait_for_timeout(300)
+    FD2 = dict(FD); FD2['ac'] = FD['ac'][1:]
+    pg.evaluate("o => window.__flights(o)", FD2); pg.wait_for_timeout(300)
+    check(pg.evaluate("document.getElementById('flcs').textContent") == 'Out of range', "flights: the selected aircraft leaves: the card says so")
+    advance(5000)
+    check(not cardon(), "flights: and the card closes by itself after a few seconds")
+    # stale data and the Dell being off
+    advance(61000)
+    check('out of date' in pg.evaluate("document.getElementById('flnote').textContent"), "flights: no new data for a minute: the map says it is out of date")
+    pg.evaluate("window.__flights({down:true})"); pg.wait_for_timeout(300)
+    check('not reachable' in pg.evaluate("document.getElementById('flnote').textContent"), "flights: Dell not reachable is said plainly")
+    pg.evaluate("o => window.__flights(o)", dict(FD, ac=[])); pg.wait_for_timeout(300)
+    check('No aircraft within' in pg.evaluate("document.getElementById('flnote').textContent"), "flights: an empty sky says so")
+    pg.evaluate("window.__flights({off:true})"); pg.wait_for_timeout(700)
+    check(dots() == 3 and tr() == 'translateX(0px)', "flights: the Dell stops serving flights: the page goes and the display returns to the clock (got %s, %d dots)" % (tr(), dots()))
+    pg.close()
     b.close()
 
 check(not errs, "no page errors %s" % errs[:3])

@@ -14,7 +14,7 @@ button{outline:none;-webkit-appearance:none;appearance:none}
 *{touch-action:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg);color:var(--fg);
   font-family:Roboto,"Helvetica Neue",Arial,sans-serif;transition:background-color .6s,color .6s}
-#track{position:absolute;top:0;left:0;width:4000px;height:480px;display:flex;will-change:transform;
+#track{position:absolute;top:0;left:0;width:4800px;height:480px;display:flex;will-change:transform;
   transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .page{width:800px;height:480px;position:relative;flex:none;overflow:hidden;color:var(--fg)}
 #status{display:none;position:absolute;left:10px;right:10px;bottom:5px;font-size:10px;line-height:12px;color:rgba(128,128,128,.9);z-index:6;max-height:38px;overflow:hidden}
@@ -132,6 +132,26 @@ html[data-face=ring] #date{top:290px;font-size:22px}
 #fchip svg{width:22px;height:22px;margin-right:8px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 html[data-face=ring] #fchip{top:332px}
 
+/* ---------- flights map: page 5 ---------- */
+#pfl{background:var(--bg)}
+#flmap{position:absolute;left:0;top:0;width:800px;height:480px}
+#fltitle{position:absolute;left:22px;top:18px;font-size:16px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);pointer-events:none}
+#flranges{position:absolute;right:16px;top:10px;display:flex;gap:8px;z-index:3}
+#flranges button{min-width:64px;height:40px;border-radius:20px;border:0;background:var(--panel);color:var(--muted);font-weight:600;font-size:17px;line-height:40px;font-family:inherit;padding:0 14px}
+#flranges button.on{background:var(--fg);color:var(--bg)}
+#flnote{position:absolute;left:0;right:0;top:300px;text-align:center;font-size:22px;color:var(--muted);pointer-events:none}
+#flcard{display:none;position:absolute;left:14px;top:14px;bottom:46px;width:322px;border-radius:20px;background:var(--panel);color:var(--fg);z-index:4;box-shadow:0 0 0 1px var(--line)}
+#flcard.on{display:block}
+#flcs{position:absolute;left:20px;top:16px;right:16px;font-size:34px;font-weight:700;line-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#flair{position:absolute;left:20px;top:56px;right:16px;font-size:19px;line-height:24px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#flroute{position:absolute;left:20px;top:94px;right:16px;font-size:22px;line-height:28px;font-weight:500}
+#flroute div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#flkind{position:absolute;left:20px;top:156px;right:16px;font-size:16px;line-height:21px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#flfacts{position:absolute;left:20px;right:20px;top:196px;font-size:17px;color:var(--muted)}
+#flfacts div{display:flex;justify-content:space-between;align-items:baseline;height:38px;border-top:1px solid var(--line)}
+#flfacts b{font-size:21px;font-weight:600;color:var(--fg)}
+#flfacts i{font-style:normal;font-size:15px;font-weight:400;color:var(--muted);margin-left:6px}
+#pfl.sel #flranges,#pfl.sel #fltitle{display:none}
 /* ---------- weather: strip on the clock page + page 3 ---------- */
 svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #wx{display:none;position:absolute;left:0;right:0;top:0;height:92px}
@@ -361,6 +381,14 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     <div id="whours"><div id="whl">Next 12 hours</div><div id="wchart"></div><div id="wsun"></div></div>
     <div id="wweek"></div>
     <div id="wnone"></div>
+  </div>
+  <!-- page 5: flights map (only when the Dell serves /flights) -->
+  <div class="page" id="pfl" style="display:none">
+    <canvas id="flmap" width="800" height="480"></canvas>
+    <div id="fltitle"></div>
+    <div id="flranges" data-noswipe><button data-mi="5">5 mi</button><button data-mi="10">10 mi</button><button data-mi="20">20 mi</button></div>
+    <div id="flnote"></div>
+    <div id="flcard" data-noswipe><div id="flcs"></div><div id="flair"></div><div id="flroute"></div><div id="flkind"></div><div id="flfacts"></div></div>
   </div>
  </div>
  <div id="status" data-noswipe></div>
@@ -818,19 +846,19 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 
   // ----- pages + swipe -----
   // Logical pages: 0 clock, 1 now playing (only while something plays: Spotify, a podcast on the clock or in another Pocket Casts app),
-  // 2 lyrics (only while a song plays), 3 focus timer, 4 weather. A hidden page leaves the track, so the slot (position among the
+  // 2 lyrics (only while a song plays), 3 focus timer, 4 weather, 5 flights map (only when the Dell serves /flights). A hidden page leaves the track, so the slot (position among the
   // visible pages) decides the offset and the number of dots. Paused: the player pages stay for 1 minute, then go.
   var page = 0, track = $('track'), dotsEl = $('dots');
-  var nowShown = false, lyricsShown = false, lastPlayingAt = Q.get('playing') === '0' ? 0 : Date.now(), LYRICS_GRACE_MS = 60000;
+  var nowShown = false, lyricsShown = false, flightsShown = false, lastPlayingAt = Q.get('playing') === '0' ? 0 : Date.now(), LYRICS_GRACE_MS = 60000;
   var want = Q.get('page');
-  if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'focus' || want === '3') page = 3; else if (want === 'weather' || want === '4') page = 4;
-  function pageVisible(p) { return p === 1 ? nowShown : p === 2 ? lyricsShown : true; }
+  if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'focus' || want === '3') page = 3; else if (want === 'weather' || want === '4') page = 4; else if (want === 'flights' || want === '5') page = 5;
+  function pageVisible(p) { return p === 1 ? nowShown : p === 2 ? lyricsShown : p === 5 ? flightsShown : true; }
   function slotOf(p) { var n = 0; for (var i = 0; i < p; i++) if (pageVisible(i)) n++; return n; }
-  function pageCount() { return 3 + (nowShown ? 1 : 0) + (lyricsShown ? 1 : 0); }
-  function stepPage(p, dir) { var q = p + dir; while (q >= 0 && q <= 4 && !pageVisible(q)) q += dir; return (q < 0 || q > 4) ? p : q; }
+  function pageCount() { return 3 + (nowShown ? 1 : 0) + (lyricsShown ? 1 : 0) + (flightsShown ? 1 : 0); }
+  function stepPage(p, dir) { var q = p + dir; while (q >= 0 && q <= 5 && !pageVisible(q)) q += dir; return (q < 0 || q > 5) ? p : q; }
   function buildDots() { var h = ''; for (var i = 0; i < pageCount(); i++) h += '<i></i>'; dotsEl.innerHTML = h; }
   function showPage(p, animate) {
-    p = Math.max(0, Math.min(4, p));
+    p = Math.max(0, Math.min(5, p));
     if (!pageVisible(p)) p = (p === 2 && nowShown) ? 1 : 0;
     page = p;
     var slot = slotOf(page);
@@ -839,6 +867,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
     var dots = dotsEl.children;
     for (var i = 0; i < dots.length; i++) dots[i].className = i === slot ? 'on' : '';
     document.documentElement.style.setProperty('--dotc', (page === 1 || page === 2) ? '#fff' : '');
+    if (window.__flEnter) window.__flEnter(page === 5);
   }
   // The player page exists while something plays and for 1 minute after a pause; nothing loaded: it goes at once. The lyrics page only for songs.
   function updatePages() {
@@ -978,6 +1007,167 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   })();
   setInterval(renderWeather, 30000);
 
+  // ----- flights map: the Dell serves aircraft near the clock (/flights); the shell pushes them in through window.__flights -----
+  // Radar-style map centred on the clock: range rings, planes as icons turned to their heading, colour by height. Positions are
+  // moved on between updates from speed and heading (dead reckoning), so planes glide instead of jumping every 10 s.
+  // Tap a plane for its card; tap the map away from any plane (or the card's plane leaving) to go back to the plain map.
+  var FL = {cx: 400, data: null, rx: 0, off: false, down: false, sel: '', mi: 10, shown: false, timer: 0, poll: 0, drawn: [], gone: 0};
+  var FL_MI_NM = 1 / 1.15078, FL_RANGES = [5, 10, 20], FL_STALE_MS = 60000, FL_FADE_MS = 30000;
+  try { var fm = parseInt(localStorage.getItem('flmi'), 10); if (FL_RANGES.indexOf(fm) >= 0) FL.mi = fm; } catch (e) {}
+  function flThemeColors() {
+    var cs = getComputedStyle(document.documentElement), amber = document.documentElement.getAttribute('data-tint') === 'amber';
+    return {fg: cs.getPropertyValue('--fg').trim() || '#000', muted: cs.getPropertyValue('--muted').trim() || '#777', line: cs.getPropertyValue('--line').trim() || '#ccc',
+            bg: cs.getPropertyValue('--bg').trim() || '#fff', night: document.documentElement.getAttribute('data-theme') === 'night', amber: amber};
+  }
+  function flAltColor(a, c) {      // low = orange, high = blue; amber night keeps the one colour
+    if (c.amber) return c.fg;
+    if (a.gnd || a.alt === null || a.alt === undefined) return c.muted;
+    var f = Math.max(0, Math.min(1, a.alt / 35000)), hue = 28 + f * 175;
+    return 'hsl(' + hue.toFixed(0) + ',' + (c.night ? 88 : 78) + '%,' + (c.night ? 62 : 44) + '%)';
+  }
+  var FL_PLANE = [[0,-11],[2,-4],[11,2],[11,4.5],[2,2],[1.5,8],[5,10],[5,11.5],[0,10.5],[-5,11.5],[-5,10],[-1.5,8],[-2,2],[-11,4.5],[-11,2],[-2,-4]];
+  function flElapsed(a) { return (a.age || 0) + (FL.data.since || 0) + (Date.now() - FL.rx) / 1000; }
+  function flPos(a) {      // nm east and north of the centre, moved on along the track since the aircraft was last seen
+    var d = FL.data, dx = (a.lon - d.lon) * 60 * Math.cos(d.lat * Math.PI / 180), dy = (a.lat - d.lat) * 60;
+    if (a.gs && a.trk !== null && a.trk !== undefined && !a.gnd) {
+      var s = Math.min(flElapsed(a), FL_STALE_MS / 1000) * a.gs / 3600, t = a.trk * Math.PI / 180;
+      dx += Math.sin(t) * s; dy += Math.cos(t) * s;
+    }
+    return {x: dx, y: dy};
+  }
+  var COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  function flDir(b) { return COMPASS[Math.round((b % 360) / 45) % 8]; }
+  function flKnown() { return !!(FL.data && FL.data.ac); }
+  function flAge() { return Date.now() - FL.rx; }
+  function flDraw() {
+    var cv = $('flmap'), g = cv.getContext('2d'), c = flThemeColors(), W = 800, H = 480, cy = 236, R = 186;
+    var tx = FL.sel ? 566 : 400; FL.cx += (tx - FL.cx) * (Math.abs(tx - FL.cx) < 1 ? 1 : 0.45); var cx = FL.cx;
+    g.clearRect(0, 0, W, H);
+    var rangeNm = FL.mi * FL_MI_NM, ppn = R / rangeNm, i, r;
+    g.lineWidth = 1.5; g.strokeStyle = c.line; g.fillStyle = c.muted; g.font = '14px sans-serif'; g.textAlign = 'left';
+    for (i = 1; i <= 3; i++) {      // three rings: a third, two thirds and the full range
+      r = R * i / 3; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+      g.fillText((FL.mi * i / 3).toFixed(1).replace('.0', '') + ' mi', cx + 5, cy - r + 16);
+    }
+    g.beginPath(); g.moveTo(cx - R - 14, cy); g.lineTo(cx + R + 14, cy); g.moveTo(cx, cy - R - 14); g.lineTo(cx, cy + R + 14); g.stroke();
+    g.textAlign = 'center'; g.fillText('N', cx, cy - R - 18); g.fillText('S', cx, cy + R + 24); g.fillText('E', cx + R + 24, cy + 5); g.fillText('W', cx - R - 24, cy + 5);
+    g.fillStyle = c.fg; g.beginPath(); g.arc(cx, cy, 5, 0, Math.PI * 2); g.fill();      // the clock
+    FL.drawn = [];
+    if (!flKnown()) return;
+    var fade = flAge() > FL_FADE_MS ? Math.max(0.25, 1 - (flAge() - FL_FADE_MS) / FL_FADE_MS) : 1;
+    g.globalAlpha = fade;
+    var list = FL.data.ac;
+    for (i = 0; i < list.length; i++) {
+      var a = list[i], p = flPos(a), px = cx + p.x * ppn, py = cy - p.y * ppn;
+      if (Math.hypot(px - cx, py - cy) > R + 6) continue;
+      var col = flAltColor(a, c), sel = a.id === FL.sel, sc = sel ? 1.6 : 1.25;
+      if (sel) { g.strokeStyle = c.fg; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 25, 0, Math.PI * 2); g.stroke(); }
+      g.save(); g.translate(px, py); g.rotate(((a.trk === null || a.trk === undefined) ? 0 : a.trk) * Math.PI / 180); g.scale(sc, sc);
+      g.beginPath(); for (var k = 0; k < FL_PLANE.length; k++) { if (k) g.lineTo(FL_PLANE[k][0], FL_PLANE[k][1]); else g.moveTo(FL_PLANE[k][0], FL_PLANE[k][1]); }
+      g.closePath(); g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = c.bg; g.stroke(); g.fillStyle = col; g.fill(); g.restore();      // the halo keeps ring labels from showing through
+      if (sel || list.length <= 8) { var lb = a.cs || a.reg || a.id; g.font = (sel ? '600 15px' : '13px') + ' sans-serif'; g.textAlign = 'left'; g.lineWidth = 4; g.strokeStyle = c.bg; g.strokeText(lb, px + 20, py + 4); g.fillStyle = c.fg; g.fillText(lb, px + 20, py + 4); }
+      FL.drawn.push({id: a.id, x: px, y: py});
+    }
+    g.globalAlpha = 1;
+  }
+  function flFacts(a) {
+    var alt = a.gnd ? 'On the ground' : (a.alt === null || a.alt === undefined) ? '-' : Math.round(a.alt).toLocaleString('en-GB') + ' ft', vr = a.vr || 0;
+    var trend = a.gnd ? '' : vr > 300 ? '↑ climbing' : vr < -300 ? '↓ descending' : 'level';
+    var spd = a.gs ? Math.round(a.gs * 1.15078) + ' mph' : '-';
+    var hd = (a.trk === null || a.trk === undefined) ? '-' : String(Math.round(a.trk)).padStart(3, '0') + '° ' + flDir(a.trk);
+    var p = flPos(a), dist = Math.hypot(p.x, p.y) / FL_MI_NM, brg = (Math.atan2(p.x, p.y) * 180 / Math.PI + 360) % 360;
+    return '<div>Height<span><b>' + esc(alt) + '</b>' + (trend ? '<i>' + trend + '</i>' : '') + '</span></div><div>Speed<b>' + spd + '</b></div><div>Heading<b>' + hd + '</b></div><div>From you<b>' + dist.toFixed(1) + ' mi ' + flDir(brg) + '</b></div>';
+  }
+  function flPlace(p) { return p ? (p.city || p.icao || p.iata) + (p.iata ? ' (' + p.iata + ')' : '') : ''; }
+  function flCard() {
+    var card = $('flcard'), a = null, i;
+    if (FL.sel && flKnown()) for (i = 0; i < FL.data.ac.length; i++) if (FL.data.ac[i].id === FL.sel) a = FL.data.ac[i];
+    if (FL.sel && !a) { if (!FL.gone) FL.gone = Date.now(); if (Date.now() - FL.gone > 4000) { FL.sel = ''; FL.gone = 0; } }
+    else FL.gone = 0;
+    $('pfl').className = 'page' + (FL.sel ? ' sel' : '');
+    if (!FL.sel) { card.className = ''; return; }
+    card.className = 'on';
+    if (!a) { $('flcs').textContent = 'Out of range'; $('flair').textContent = ''; $('flroute').innerHTML = ''; $('flkind').textContent = 'That aircraft has left the area'; $('flfacts').innerHTML = ''; return; }
+    $('flcs').textContent = a.cs || a.reg || a.id.toUpperCase();
+    $('flair').textContent = a.air || a.op || '';
+    $('flroute').innerHTML = a.from || a.to ? '<div>' + esc(flPlace(a.from) || '?') + '</div><div>→ ' + esc(flPlace(a.to) || '?') + '</div>' : '<div style="color:var(--muted);font-size:19px">Route not known</div>';
+    $('flkind').textContent = [a.ty || a.type, a.reg].filter(Boolean).join(' · ');
+    $('flfacts').innerHTML = flFacts(a);
+  }
+  function flRender() {
+    if (!FL.shown) return;
+    var d = FL.data, n = d && d.ac ? d.ac.length : 0, inRange = 0, i;
+    if (d && d.ac) for (i = 0; i < d.ac.length; i++) { var p = flPos(d.ac[i]); if (Math.hypot(p.x, p.y) <= FL.mi * FL_MI_NM) inRange++; }
+    $('fltitle').textContent = 'Flights · ' + (flKnown() ? inRange + ' aircraft within ' + FL.mi + ' mi' : 'waiting');
+    var note = '';
+    if (!flKnown()) note = FL.down ? 'The Dell is not reachable' : 'Looking for aircraft…';
+    else if (flAge() > FL_STALE_MS) note = FL.down ? 'The Dell is not reachable · showing ' + ago(flAge()) : 'Flight data is out of date';
+    else if (inRange === 0 && !FL.sel) note = 'No aircraft within ' + FL.mi + ' miles';
+    $('flnote').textContent = note; $('flnote').style.left = (FL.cx - 400) + 'px';
+    var b = $('flranges').children; for (i = 0; i < b.length; i++) b[i].className = +b[i].getAttribute('data-mi') === FL.mi ? 'on' : '';
+    flDraw(); flCard();
+  }
+  function flTap(x, y) {
+    var best = null, bd = 34 * 34, i;
+    for (i = 0; i < FL.drawn.length; i++) { var d = FL.drawn[i], dd = (d.x - x) * (d.x - x) + (d.y - y) * (d.y - y); if (dd < bd) { bd = dd; best = d; } }
+    FL.sel = best ? best.id : ''; FL.gone = 0; flRender();
+  }
+  $('flmap').addEventListener('click', function (e) {
+    if (Date.now() - dragEndAt < 400) return;                    // the end of a swipe is not a tap
+    var r = this.getBoundingClientRect(), k = 800 / (r.width || 800);
+    flTap((e.clientX - r.left) * k, (e.clientY - r.top) * k);
+  });
+  $('flranges').addEventListener('click', function (e) {
+    var mi = parseInt(e.target.getAttribute && e.target.getAttribute('data-mi'), 10);
+    if (FL_RANGES.indexOf(mi) < 0) return;
+    FL.mi = mi; try { localStorage.setItem('flmi', String(mi)); } catch (x) {} flRender();
+  });
+  window.__flights = function (o) {
+    if (!o) return;
+    if (o.off) { FL.off = true; FL.data = null; setFlightsShown(false); return; }
+    if (o.down) { FL.down = true; flRender(); return; }
+    if (!o.ac || o.lat === undefined) return;
+    FL.off = false; FL.down = false; FL.data = o; FL.rx = Date.now();
+    setFlightsShown(true); flRender();
+  };
+  function setFlightsShown(on) {
+    if (on === flightsShown) return;
+    var was = page;
+    flightsShown = on; $('pfl').style.display = on ? '' : 'none';
+    buildDots();
+    if (!on && was === 5) showPage(0, true); else showPage(was, false);
+  }
+  window.__flEnter = function (on) {          // called by showPage: draw and poll only while the page is on screen
+    FL.shown = on;
+    clearInterval(FL.timer); clearInterval(FL.poll); FL.timer = FL.poll = 0;
+    if (!on) return;
+    flRender();
+    FL.timer = setInterval(flRender, 150);
+    if (NATIVE && Android.flightsRefresh) { try { Android.flightsRefresh(); } catch (e) {} FL.poll = setInterval(function () { try { Android.flightsRefresh(); } catch (e) {} }, 10000); }
+    else if (!NATIVE && FL.mock) FL.poll = setInterval(FL.mock, 10000);
+  };
+  (function () {      // initial data: the shell's last copy; in a browser preview ?flights=N shows N sample aircraft (?fsel=1 selects one, ?fmi=5|10|20)
+    if (NATIVE) { try { var j = Android.flights(); if (j) window.__flights(JSON.parse(j)); } catch (e) {} return; }
+    var n = parseInt(Q.get('flights') || '0', 10);
+    if (!n) return;
+    if (Q.get('fmi')) FL.mi = parseInt(Q.get('fmi'), 10) || 10;
+    var names = [['BAW123', 'British Airways', 'Airbus A320 232', 'G-EUUU', 'Edinburgh', 'EDI', 'London', 'LHR', 38000, 410, 118, 0], ['EZY45AB', 'easyJet', 'Airbus A319', 'G-EZAB', 'Southampton', 'SOU', 'Glasgow', 'GLA', 3200, 170, 215, -900],
+      ['RYR9XY', 'Ryanair', 'Boeing 737-800', 'EI-DWM', 'Dublin', 'DUB', 'Southampton', 'SOU', 2400, 150, 80, -700], ['G-ABCD', '', 'Cessna 172', 'G-ABCD', '', '', '', '', 1800, 95, 300, 0],
+      ['VIR201', 'Virgin Atlantic', 'Airbus A350-1000', 'G-VLUX', 'London', 'LHR', 'New York', 'JFK', 21000, 460, 275, 1800], ['LOG77', 'Loganair', 'ATR 72', 'G-LMTD', 'Southampton', 'SOU', 'Newquay', 'NQY', 6100, 230, 245, 1500]];
+    var ac = [], i;
+    for (i = 0; i < n && i < names.length; i++) {
+      var m = names[i], ang = (i * 61 + 20) * Math.PI / 180, dist = 3 + i * 3.2;       // miles from the centre
+      ac.push({id: 'mock' + i, cs: m[0], lat: 10 + Math.cos(ang) * dist * FL_MI_NM / 60, lon: 10 + Math.sin(ang) * dist * FL_MI_NM / (60 * Math.cos(10 * Math.PI / 180)),
+        alt: m[8], gnd: false, gs: m[9], trk: m[10], vr: m[11], age: 1, type: '', reg: m[3], ty: m[2], air: m[1], d: dist * FL_MI_NM, b: 0,
+        from: m[5] ? {iata: m[5], city: m[4]} : null, to: m[7] ? {iata: m[7], city: m[6]} : null});
+    }
+    FL.mock = function () { window.__flights({t: 0, lat: 10, lon: 10, nm: 25, since: 0, ac: ac}); };
+    FL.mock();
+    if (Q.get('page') === 'flights' || Q.get('page') === '5') showPage(5, false);
+    if (Q.get('fsel')) { FL.sel = 'mock' + (parseInt(Q.get('fsel'), 10) - 1); FL.cx = 566; }
+    if (Q.get('fnone')) { FL.data.ac = []; }
+  })();
+
   // ----- native bridge: the shell pushes Spotify state in here -----
   var lastActive = Date.now(), wasPlaying = false;
   window.__state = function (o) {
@@ -1062,7 +1252,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
   var lastTouch = Date.now(), IDLE_BACK_MS = 60000;
   window.addEventListener('pointerdown', function () { lastTouch = Date.now(); }, true);
   setInterval(function () {      // nothing playing and no touch for a minute: back to the clock
-    if (NATIVE && !S.playing && page > 0 && Date.now() - lastTouch > IDLE_BACK_MS && $('sheet').className !== 'open' && $('qsheet').className !== 'open' && FOCUS.state !== 'done') showPage(0);
+    if (NATIVE && !S.playing && page > 0 && Date.now() - lastTouch > (page === 5 ? 600000 : IDLE_BACK_MS) && $('sheet').className !== 'open' && $('qsheet').className !== 'open' && FOCUS.state !== 'done') showPage(0);
   }, 5000);
 
   // ----- focus timer: presets, a ring, silent. Kept by the shell (Android.focusSave/focusLoad) so a restart or an update does not lose it -----
