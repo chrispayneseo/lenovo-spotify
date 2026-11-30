@@ -77,7 +77,7 @@ def flush_print(msg):
     print(msg, flush=True)      # under systemd stdout is a pipe: without the flush the lines sit in a buffer and never reach the journal
 
 
-def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_print, pocketcasts=None, watch=None, flights=None):
+def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_print, pocketcasts=None, watch=None, flights=None, trains=None):
     class H(BaseHTTPRequestHandler):
         server_version = "ClockVoice"
         def log_message(self, *a): pass
@@ -105,6 +105,10 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
                 if flights is None: self.reply(404, {"error": "flights not set up"}); return
                 try: self.reply(200, flights.snapshot())
                 except Exception as e: log("flights: %s" % e); self.reply(502, {"error": "flight data not reachable"})
+            elif self.path.split("?")[0] == "/trains" and self.guard():
+                if trains is None: self.reply(404, {"error": "trains not set up"}); return
+                try: self.reply(200, trains.snapshot())
+                except Exception as e: log("trains: %s" % type(e).__name__); self.reply(502, {"error": str(e) if isinstance(e, RuntimeError) else "departures not reachable"})
             elif self.path.split("?")[0] == "/flights/basemap" and self.guard():
                 data = flights.basemap_bytes() if flights is not None else None
                 if data is None: self.reply(404, {"error": "no basemap built (run tools/voice/basemap.py build)"}); return
@@ -123,7 +127,7 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
                     snap = pocketcasts.snapshot(); self.reply(200, snap)
                     log("podcasts served to %s: %d in progress, %d up next%s" % (self.client_address[0], len(snap.get("inProgress", [])), len(snap.get("upNext", [])), " (stale: " + snap["error"] + ")" if snap.get("error") else ""))
                 except Exception as e: log("podcasts: %s" % e); self.reply(502, {"error": "Pocket Casts not reachable"})
-            elif self.path not in ("/health",) and self.path.split("?")[0] not in ("/podcasts", "/flights", "/flights/basemap") and self.path != "/podcasts/now" and not self.path.startswith("/podcasts/url?"): self.reply(404, {"error": "no"})
+            elif self.path not in ("/health",) and self.path.split("?")[0] not in ("/podcasts", "/flights", "/flights/basemap", "/trains") and self.path != "/podcasts/now" and not self.path.startswith("/podcasts/url?"): self.reply(404, {"error": "no"})
 
         def do_POST(self):
             if not self.guard(): return
@@ -182,6 +186,9 @@ def main():
         geti = lambda k, d: int(os.environ.get(k, d))
         watch = PhoneWatch(pc, hold=geti("POCKETCASTS_HOLD", 300), idle=geti("POCKETCASTS_POLL_IDLE", 60), active=geti("POCKETCASTS_POLL_ACTIVE", 15), log=flush_print)
         threading.Thread(target=watch.run, daemon=True).start()
+    from trains import from_env as trains_from_env
+    tr = trains_from_env(os.environ, log=flush_print)
+    if tr is not None: print("trains on: %s, %d rows" % (tr.crs, tr.rows), flush=True)               # neither the key nor the URL is printed
     from flights import from_env
     fl = from_env(os.environ, log=flush_print)
     if fl is not None:
@@ -189,7 +196,7 @@ def main():
         print("flights on: radius %d nm" % fl.radius, flush=True)               # the centre is not printed
     srv = make_server(token, Whisper(os.environ.get("CLOCK_VOICE_MODEL", "base.en")),
                       os.environ.get("ALFRED_WHATSAPP_DB", "/inbox-data/whatsapp-inbox.sqlite3"),
-                      os.environ.get("CLOCK_VOICE_BIND", "0.0.0.0"), int(os.environ.get("CLOCK_VOICE_PORT", "8765")), pocketcasts=pc, watch=watch, flights=fl)
+                      os.environ.get("CLOCK_VOICE_BIND", "0.0.0.0"), int(os.environ.get("CLOCK_VOICE_PORT", "8765")), pocketcasts=pc, watch=watch, flights=fl, trains=tr)
     print("clock voice service on port", srv.server_address[1], flush=True)
     srv.serve_forever()
 
