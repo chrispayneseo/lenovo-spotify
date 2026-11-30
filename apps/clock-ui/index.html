@@ -1095,6 +1095,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
 #flranges{position:absolute;right:16px;top:44px;display:flex;gap:8px;z-index:3}
 #flranges button{min-width:64px;height:40px;border-radius:20px;border:0;background:var(--panel);color:var(--muted);font-weight:600;font-size:17px;line-height:40px;font-family:inherit;padding:0 14px}
 #flranges button.on{background:var(--fg);color:var(--bg)}
+#flranges button.cur{box-shadow:inset 0 0 0 2px var(--fg);color:var(--fg)}
 #flcredit{display:none;position:absolute;left:18px;bottom:6px;font-size:11px;color:var(--muted);pointer-events:none;z-index:2;text-shadow:0 0 4px var(--bg),0 0 8px var(--bg)}
 #flnote{position:absolute;left:0;right:0;top:300px;text-align:center;font-size:22px;color:var(--muted);pointer-events:none;text-shadow:0 0 6px var(--bg),0 0 12px var(--bg)}
 #flcard{display:none;position:absolute;left:14px;top:14px;bottom:46px;width:322px;border-radius:20px;background:var(--panel);color:var(--fg);z-index:4;box-shadow:0 0 0 1px var(--line)}
@@ -1217,7 +1218,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   <div class="page" id="pfl" style="display:none">
     <canvas id="flmap" width="800" height="480"></canvas>
     <div id="fltitle"></div>
-    <div id="flranges" data-noswipe><button data-mi="5">5 mi</button><button data-mi="10">10 mi</button><button data-mi="20">20 mi</button></div>
+    <div id="flranges" data-noswipe><button data-mi="0">Auto</button><button data-mi="5">5 mi</button><button data-mi="10">10 mi</button><button data-mi="20">20 mi</button></div>
     <div id="flnote"></div>
     <div id="flcredit">© OpenStreetMap contributors</div>
     <div id="flcard" data-noswipe><div id="flcs"></div><div id="flair"></div><div id="flroute"></div><div id="flkind"></div><div id="flfacts"></div></div>
@@ -2624,9 +2625,9 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   // Radar-style map centred on the clock: range rings, planes as icons turned to their heading, colour by height. Positions are
   // moved on between updates from speed and heading (dead reckoning), so planes glide instead of jumping every 10 s.
   // Tap a plane for its card; tap the map away from any plane (or the card's plane leaving) to go back to the plain map.
-  var FL = {map: null, mc: null, mapKey: '', cx: 400, data: null, rx: 0, off: false, down: false, sel: '', mi: 10, shown: false, timer: 0, poll: 0, drawn: [], gone: 0};
+  var FL = {auto: true, autoFresh: true, pend: 0, lastChange: 0, map: null, mc: null, mapKey: '', cx: 400, data: null, rx: 0, off: false, down: false, sel: '', mi: 10, shown: false, timer: 0, poll: 0, drawn: [], gone: 0};
   var FL_MI_NM = 1 / 1.15078, FL_RANGES = [5, 10, 20], FL_STALE_MS = 60000, FL_FADE_MS = 30000;
-  try { var fm = parseInt(localStorage.getItem('flmi'), 10); if (FL_RANGES.indexOf(fm) >= 0) FL.mi = fm; } catch (e) {}
+  try { var fm = parseInt(localStorage.getItem('flmi'), 10); if (FL_RANGES.indexOf(fm) >= 0) FL.mi = fm; if (localStorage.getItem('flauto') === '0') FL.auto = false; } catch (e) {}
   function flThemeColors() {
     var cs = getComputedStyle(document.documentElement), amber = document.documentElement.getAttribute('data-tint') === 'amber';
     return {fg: cs.getPropertyValue('--fg').trim() || '#000', muted: cs.getPropertyValue('--muted').trim() || '#777', line: cs.getPropertyValue('--line').trim() || '#ccc',
@@ -2758,8 +2759,23 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     $('flkind').textContent = [a.ty || a.type, a.reg].filter(Boolean).join(' · ');
     $('flfacts').innerHTML = flFacts(a);
   }
+  // Auto range: the smallest of 5/10/20 miles with a plane inside it (20 when there is none). Steady rather than twitchy: a change needs the
+  // same answer for 6 s and at least 15 s since the last change, never zooms out while a plane is still inside the current ring, and waits
+  // while a card is open. Coming back to the page, or tapping Auto, applies it at once.
+  function flAutoStep() {
+    if (!FL.auto || !flKnown() || FL.sel || flAge() > FL_STALE_MS) return;
+    var minD = Infinity, i, cur = FL.mi, want = FL_RANGES[FL_RANGES.length - 1], now = Date.now();
+    for (i = 0; i < FL.data.ac.length; i++) { var p = flPos(FL.data.ac[i]), d = Math.hypot(p.x, p.y); if (d < minD) minD = d; }
+    for (i = 0; i < FL_RANGES.length; i++) if (minD <= FL_RANGES[i] * FL_MI_NM * 0.92) { want = FL_RANGES[i]; break; }
+    if (want > cur && minD <= cur * FL_MI_NM) want = cur;
+    if (want === cur) { FL.pend = 0; FL.autoFresh = false; return; }
+    if (FL.autoFresh) { FL.autoFresh = false; FL.mi = want; FL.lastChange = now; FL.pend = 0; return; }
+    if (!FL.pend || FL.pend.mi !== want) { FL.pend = {mi: want, at: now}; return; }
+    if (now - FL.pend.at >= 6000 && now - FL.lastChange >= 15000) { FL.mi = want; FL.lastChange = now; FL.pend = 0; }
+  }
   function flRender() {
     if (!FL.shown) return;
+    flAutoStep();
     var d = FL.data, inRange = 0, i, ppn0 = FL_R / (FL.mi * FL_MI_NM);
     if (d && d.ac) for (i = 0; i < d.ac.length; i++) { var p = flPos(d.ac[i]), qx = FL.cx + p.x * ppn0, qy = FL_CY - p.y * ppn0; if (qx >= 0 && qx <= 800 && qy >= 0 && qy <= 480) inRange++; }
     $('fltitle').textContent = 'Flights · ' + (flKnown() ? inRange + ' aircraft in view' : 'waiting');
@@ -2769,7 +2785,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     else if (inRange === 0 && !FL.sel) note = 'No aircraft in view';
     $('flcredit').style.display = FL.map ? 'block' : 'none';
     $('flnote').textContent = note; $('flnote').style.left = (FL.cx - 400) + 'px';
-    var b = $('flranges').children; for (i = 0; i < b.length; i++) b[i].className = +b[i].getAttribute('data-mi') === FL.mi ? 'on' : '';
+    var b = $('flranges').children; for (i = 0; i < b.length; i++) { var bm = +b[i].getAttribute('data-mi'); b[i].className = bm === 0 ? (FL.auto ? 'on' : '') : bm === FL.mi ? (FL.auto ? 'cur' : 'on') : ''; }
     flDraw(); flCard();
   }
   function flTap(x, y) {
@@ -2784,8 +2800,11 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   });
   $('flranges').addEventListener('click', function (e) {
     var mi = parseInt(e.target.getAttribute && e.target.getAttribute('data-mi'), 10);
+    if (mi === 0) { FL.auto = true; FL.autoFresh = true; FL.pend = 0; try { localStorage.setItem('flauto', '1'); } catch (x) {} flRender(); return; }
     if (FL_RANGES.indexOf(mi) < 0) return;
-    FL.mi = mi; try { localStorage.setItem('flmi', String(mi)); } catch (x) {} flRender();
+    FL.auto = false; FL.mi = mi;                                  // a distance you tap stays until you tap Auto
+    try { localStorage.setItem('flmi', String(mi)); localStorage.setItem('flauto', '0'); } catch (x) {}
+    flRender();
   });
   window.__flights = function (o) {
     if (!o) return;
@@ -2804,6 +2823,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   }
   window.__flEnter = function (on) {          // called by showPage: draw and poll only while the page is on screen
     FL.shown = on;
+    if (on) { FL.autoFresh = true; FL.pend = 0; }
     clearInterval(FL.timer); clearInterval(FL.poll); FL.timer = FL.poll = 0;
     if (!on) return;
     flRender();
@@ -2815,7 +2835,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     if (NATIVE) { try { var mj = Android.flightsMap && Android.flightsMap(); if (mj) window.__flmap(JSON.parse(mj)); } catch (e) {} try { var j = Android.flights(); if (j) window.__flights(JSON.parse(j)); } catch (e) {} return; }
     var n = parseInt(Q.get('flights') || '0', 10);
     if (!n) return;
-    if (Q.get('fmi')) FL.mi = parseInt(Q.get('fmi'), 10) || 10;
+    if (Q.get('fmi')) { FL.mi = parseInt(Q.get('fmi'), 10) || 10; FL.auto = false; }
     var names = [['BAW123', 'British Airways', 'Airbus A320 232', 'G-EUUU', 'Edinburgh', 'EDI', 'London', 'LHR', 38000, 410, 118, 0], ['EZY45AB', 'easyJet', 'Airbus A319', 'G-EZAB', 'Southampton', 'SOU', 'Glasgow', 'GLA', 3200, 170, 215, -900],
       ['RYR9XY', 'Ryanair', 'Boeing 737-800', 'EI-DWM', 'Dublin', 'DUB', 'Southampton', 'SOU', 2400, 150, 80, -700], ['G-ABCD', '', 'Cessna 172', 'G-ABCD', '', '', '', '', 1800, 95, 300, 0],
       ['VIR201', 'Virgin Atlantic', 'Airbus A350-1000', 'G-VLUX', 'London', 'LHR', 'New York', 'JFK', 21000, 460, 275, 1800], ['LOG77', 'Loganair', 'ATR 72', 'G-LMTD', 'Southampton', 'SOU', 'Newquay', 'NQY', 6100, 230, 245, 1500]];

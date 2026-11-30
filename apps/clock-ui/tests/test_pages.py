@@ -593,6 +593,23 @@ with sync_playwright() as p:
         swipe(pg, -350)
     slot = dots() - 3          # flights sits after Weather, before Podcasts and Football
     check(tr() == 'translateX(%dpx)' % (-slot * 800), "flights: swiping left from the clock reaches the map (got %s, wanted slot %d)" % (tr(), slot))
+    chip = lambda mi: pg.evaluate("document.querySelector('#flranges button[data-mi=\"%d\"]').className" % mi)
+    check(chip(0) == 'on' and chip(5) == 'cur' and chip(10) == '' and chip(20) == '', "flights auto: a plane 3 nm away, so Auto picks 5 mi at once (Auto lit, 5 mi outlined: got %r %r)" % (chip(0), chip(5)))
+    FARONLY = dict(FD, ac=[FD['ac'][2]])
+    pg.evaluate("o => window.__flights(o)", FARONLY); pg.wait_for_timeout(300)
+    check(chip(5) == 'cur', "flights auto: the near plane is gone but a change is not instant (still 5 mi)")
+    advance(7000); advance(10000)
+    check(chip(20) == 'cur' and chip(0) == 'on', "flights auto: only a far plane, after a few seconds Auto widens to 20 mi (got %r)" % chip(20))
+    pg.evaluate("o => window.__flights(o)", FD); advance(7000); advance(16000)
+    check(chip(5) == 'cur', "flights auto: a near plane again: it narrows back to 5 mi")
+    pg.click("#flranges button[data-mi='10']"); pg.wait_for_timeout(200)
+    check(chip(0) == '' and chip(10) == 'on', "flights auto: tapping 10 mi pins it (Auto off, 10 mi filled)")
+    pg.evaluate("o => window.__flights(o)", FARONLY); advance(30000)
+    check(chip(10) == 'on', "flights auto: a pinned range is not changed by the planes")
+    pg.evaluate("o => window.__flights(o)", FD)
+    pg.click("#flranges button[data-mi='0']"); pg.wait_for_timeout(300)
+    check(chip(0) == 'on' and chip(5) == 'cur', "flights auto: tapping Auto goes back to automatic at once")
+    pg.click("#flranges button[data-mi='10']"); pg.wait_for_timeout(200)         # the tests below use 10 mi
     check('2 aircraft in view' in pg.evaluate("document.getElementById('fltitle').textContent"), "flights: title counts the aircraft in view at 10 mi (got %r)" % pg.evaluate("document.getElementById('fltitle').textContent"))
     advance(600)
     # 10 mi range = 8.69 nm over 186 px: 21.4 px per nm; centre of the map is (400, 236) and the page sits at x = 0 once the track has moved
@@ -636,6 +653,7 @@ with sync_playwright() as p:
         swipe(pg, -350)
     pg.wait_for_timeout(400)
     painted = lambda: pg.evaluate("(() => { var d = document.getElementById('flmap').getContext('2d').getImageData(0, 0, 800, 480).data, n = 0; for (var i = 3; i < d.length; i += 4) if (d[i]) n++; return n; })()")
+    pg.click("#flranges button[data-mi='10']"); pg.wait_for_timeout(300)         # pinned: the corner road below is only on screen at 10 mi
     base_px = painted()
     BM = {'v': 1, 'q': 100, 'r': 46.0, 'd': 24.0, 'built': 1, 'coast': [[-800, -300, -300, -350, 0, -250, 400, -300, 800, -200]], 'major': [[-700, 600, 0, 0, 700, -600], [1500, 900, 1700, 950]], 'minor': [[300, -600, 300, 600]],
           'rail': [[-800, 100, 800, 150]], 'air': [[200, -100, 330, -80]], 'places': [{'n': 'Testville', 'x': -400, 'y': 400, 'k': 1}, {'n': 'Tinyham', 'x': 450, 'y': 300, 'k': 2}]}
