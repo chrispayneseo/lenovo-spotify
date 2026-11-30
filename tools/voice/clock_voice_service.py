@@ -105,6 +105,10 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
                 if flights is None: self.reply(404, {"error": "flights not set up"}); return
                 try: self.reply(200, flights.snapshot())
                 except Exception as e: log("flights: %s" % e); self.reply(502, {"error": "flight data not reachable"})
+            elif self.path.split("?")[0] == "/flights/basemap" and self.guard():
+                data = flights.basemap_bytes() if flights is not None else None
+                if data is None: self.reply(404, {"error": "no basemap built (run tools/voice/basemap.py build)"}); return
+                self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)
             elif self.path.startswith("/podcasts/url?") and self.guard():
                 if pocketcasts is None or not pocketcasts.configured(): self.reply(404, {"error": "podcasts not set up"}); return
                 try:
@@ -119,7 +123,7 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
                     snap = pocketcasts.snapshot(); self.reply(200, snap)
                     log("podcasts served to %s: %d in progress, %d up next%s" % (self.client_address[0], len(snap.get("inProgress", [])), len(snap.get("upNext", [])), " (stale: " + snap["error"] + ")" if snap.get("error") else ""))
                 except Exception as e: log("podcasts: %s" % e); self.reply(502, {"error": "Pocket Casts not reachable"})
-            elif self.path not in ("/health",) and self.path.split("?")[0] not in ("/podcasts", "/flights") and self.path != "/podcasts/now" and not self.path.startswith("/podcasts/url?"): self.reply(404, {"error": "no"})
+            elif self.path not in ("/health",) and self.path.split("?")[0] not in ("/podcasts", "/flights", "/flights/basemap") and self.path != "/podcasts/now" and not self.path.startswith("/podcasts/url?"): self.reply(404, {"error": "no"})
 
         def do_POST(self):
             if not self.guard(): return

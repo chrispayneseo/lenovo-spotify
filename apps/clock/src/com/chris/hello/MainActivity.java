@@ -135,7 +135,10 @@ public class MainActivity extends Activity {
             startFlow = new StartFlow(this, spotify, ls == null ? "Smart Clock" : ls.optString("name", "Smart Clock"), new StartFlow.Sink() { @Override public void js(String script) { MainActivity.this.js(script); } });
         }
         podcasts = new Podcasts(this, new Podcasts.Sink() { @Override public void push(String json) { js("window.__podcasts&&window.__podcasts(" + json + ")"); } });
-        flights = new Flights(this, new Flights.Sink() { @Override public void push(String json) { js("window.__flights&&window.__flights(" + json + ")"); } });
+        flights = new Flights(this, new Flights.Sink() {
+            @Override public void push(String json) { js("window.__flights&&window.__flights(" + json + ")"); }
+            @Override public void map(String json) { js("window.__flmap&&window.__flmap(" + json + ")"); }
+        });
         ui.postDelayed(new Runnable() { @Override public void run() { flights.refresh(false); ui.postDelayed(this, 600000); } }, 30000);       // is the Flights page set up on the Dell? (checked again every 10 min)
         ui.postDelayed(new Runnable() { @Override public void run() { remoteTick(); ui.postDelayed(this, 15000); } }, 20000);       // is a podcast playing in another Pocket Casts app?
         podPlayer = new PodcastPlayer(this, podcasts, new PodcastPlayer.Host() {
@@ -684,6 +687,8 @@ public class MainActivity extends Activity {
         /** Last Flights answer ("" when none yet); the page also gets pushes through window.__flights. */
         @JavascriptInterface public String flights() { return flights == null ? "" : flights.cached(); }
         @JavascriptInterface public void flightsRefresh() { if (flights != null) flights.refresh(false); }
+        /** Last Flights basemap ("" when none); the page also gets pushes through window.__flmap. */
+        @JavascriptInterface public String flightsMap() { return flights == null ? "" : flights.cachedMap(); }
         @JavascriptInterface public boolean wakeOn() { return wake != null && wake.enabled(); }
         @JavascriptInterface public boolean wakeToggle() { boolean on = !wake.enabled(); wake.setEnabled(on); return on; }
         @JavascriptInterface public void voiceCancel() { dellVoice.cancel(); voice.cancel(); }

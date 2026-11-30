@@ -626,6 +626,31 @@ with sync_playwright() as p:
     pg.evaluate("window.__flights({off:true})"); pg.wait_for_timeout(700)
     check(dots() == base and tr() == 'translateX(0px)', "flights: the Dell stops serving flights: the page goes and the display returns to the clock (got %s, %d dots)" % (tr(), dots()))
     pg.close()
+    # flights basemap: lines from the Dell are painted under the rings; a bad or empty map is ignored; the page keeps working
+    pg = load(); pg.evaluate("window.__state({idle:true})"); pg.wait_for_timeout(100)
+    pg.evaluate("o => window.__flights(o)", FD); pg.wait_for_timeout(200)
+    for _ in range(9):
+        if pg.evaluate("document.getElementById('fltitle').textContent"): break
+        swipe(pg, -350)
+    pg.wait_for_timeout(400)
+    painted = lambda: pg.evaluate("(() => { var d = document.getElementById('flmap').getContext('2d').getImageData(0, 0, 800, 480).data, n = 0; for (var i = 3; i < d.length; i += 4) if (d[i]) n++; return n; })()")
+    base_px = painted()
+    BM = {'v': 1, 'q': 100, 'r': 25.0, 'built': 1, 'coast': [[-800, -300, -300, -350, 0, -250, 400, -300, 800, -200]], 'major': [[-700, 600, 0, 0, 700, -600]], 'minor': [[300, -600, 300, 600]],
+          'rail': [[-800, 100, 800, 150]], 'air': [[200, -100, 330, -80]], 'places': [{'n': 'Testville', 'x': -400, 'y': 400, 'k': 1}, {'n': 'Tinyham', 'x': 450, 'y': 300, 'k': 2}]}
+    pg.evaluate("o => window.__flmap(o)", BM); pg.wait_for_timeout(300)
+    with_map = painted()
+    check(with_map > base_px + 300, "basemap: the lines and names are painted under the rings (%d -> %d painted pixels)" % (base_px, with_map))
+    pg.click("#flranges button[data-mi='20']"); pg.wait_for_timeout(300)
+    check(painted() > 0 and pg.evaluate("document.querySelector('#flranges button.on').getAttribute('data-mi')") == '20', "basemap: changing the range rebuilds it without trouble")
+    pg.evaluate("window.__flmap({})"); pg.wait_for_timeout(300)
+    pg.click("#flranges button[data-mi='10']"); pg.wait_for_timeout(300)
+    check(painted() <= base_px + 5, "basemap: an empty map from the Dell clears it back to rings only (%d vs %d)" % (painted(), base_px))
+    check(pg.evaluate("getComputedStyle(document.getElementById('flcredit')).display") == 'none', "basemap: no credit line without a map")
+    pg.evaluate("o => window.__flmap(o)", BM); pg.wait_for_timeout(300)
+    check('OpenStreetMap' in pg.evaluate("document.getElementById('flcredit').textContent") and pg.evaluate("getComputedStyle(document.getElementById('flcredit')).display") != 'none', "basemap: with a map the page credits OpenStreetMap")
+    pg.evaluate("window.__flmap(null)"); pg.evaluate("window.__flmap({coast: 'nonsense'})"); pg.wait_for_timeout(200)
+    check(pg.evaluate("document.getElementById('fltitle').textContent").startswith('Flights'), "basemap: nonsense from the Dell does not break the page")
+    pg.close()
     b.close()
 
 check(not errs, "no page errors %s" % errs[:3])

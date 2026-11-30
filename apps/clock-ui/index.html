@@ -1095,6 +1095,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
 #flranges{position:absolute;right:16px;top:44px;display:flex;gap:8px;z-index:3}
 #flranges button{min-width:64px;height:40px;border-radius:20px;border:0;background:var(--panel);color:var(--muted);font-weight:600;font-size:17px;line-height:40px;font-family:inherit;padding:0 14px}
 #flranges button.on{background:var(--fg);color:var(--bg)}
+#flcredit{display:none;position:absolute;left:18px;bottom:6px;font-size:11px;color:var(--muted);pointer-events:none;z-index:2}
 #flnote{position:absolute;left:0;right:0;top:300px;text-align:center;font-size:22px;color:var(--muted);pointer-events:none}
 #flcard{display:none;position:absolute;left:14px;top:14px;bottom:46px;width:322px;border-radius:20px;background:var(--panel);color:var(--fg);z-index:4;box-shadow:0 0 0 1px var(--line)}
 #flcard.on{display:block}
@@ -1218,6 +1219,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     <div id="fltitle"></div>
     <div id="flranges" data-noswipe><button data-mi="5">5 mi</button><button data-mi="10">10 mi</button><button data-mi="20">20 mi</button></div>
     <div id="flnote"></div>
+    <div id="flcredit">© OpenStreetMap contributors</div>
     <div id="flcard" data-noswipe><div id="flcs"></div><div id="flair"></div><div id="flroute"></div><div id="flkind"></div><div id="flfacts"></div></div>
   </div>
   <div class="page" id="p8"></div>
@@ -2622,7 +2624,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   // Radar-style map centred on the clock: range rings, planes as icons turned to their heading, colour by height. Positions are
   // moved on between updates from speed and heading (dead reckoning), so planes glide instead of jumping every 10 s.
   // Tap a plane for its card; tap the map away from any plane (or the card's plane leaving) to go back to the plain map.
-  var FL = {cx: 400, data: null, rx: 0, off: false, down: false, sel: '', mi: 10, shown: false, timer: 0, poll: 0, drawn: [], gone: 0};
+  var FL = {map: null, mc: null, mapKey: '', cx: 400, data: null, rx: 0, off: false, down: false, sel: '', mi: 10, shown: false, timer: 0, poll: 0, drawn: [], gone: 0};
   var FL_MI_NM = 1 / 1.15078, FL_RANGES = [5, 10, 20], FL_STALE_MS = 60000, FL_FADE_MS = 30000;
   try { var fm = parseInt(localStorage.getItem('flmi'), 10); if (FL_RANGES.indexOf(fm) >= 0) FL.mi = fm; } catch (e) {}
   function flThemeColors() {
@@ -2650,15 +2652,61 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   function flDir(b) { return COMPASS[Math.round((b % 360) / 45) % 8]; }
   function flKnown() { return !!(FL.data && FL.data.ac); }
   function flAge() { return Date.now() - FL.rx; }
+  // The basemap (coast, roads, rail, runways, towns) comes from the Dell as lines in hundredths of a nautical mile east/north of the clock.
+  // It is painted once into an off-screen canvas (again only when the range, colours or map change); every frame then just copies it.
+  function flBuildMap(c, R, ppn) {
+    var m = FL.map, key = FL.mi + '|' + c.fg + '|' + c.bg + '|' + (m ? m.built : 0) + '|' + R;
+    if (key === FL.mapKey) return;
+    FL.mapKey = key;
+    if (!m) { FL.mc = null; return; }
+    var S = 2 * R + 8, h = S / 2, cv = FL.mc || (FL.mc = document.createElement('canvas'));
+    cv.width = S; cv.height = S;
+    var g = cv.getContext('2d'), k = ppn / (m.q || 100);
+    g.translate(h, h); g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.clip();
+    g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = c.fg; g.fillStyle = c.fg;
+    function lines(list, width, alpha, dash) {
+      if (!list || !list.length) return;
+      g.lineWidth = width; g.globalAlpha = alpha; g.setLineDash(dash || []); g.beginPath();
+      for (var a = 0; a < list.length; a++) { var r = list[a]; g.moveTo(r[0] * k, -r[1] * k); for (var b = 2; b < r.length; b += 2) g.lineTo(r[b] * k, -r[b + 1] * k); }
+      g.stroke();
+    }
+    if (FL.mi <= 10) lines(m.minor, 1, 0.2);
+    lines(m.rail, 1.2, 0.32, [5, 4]);
+    lines(m.major, 1.8, 0.42);
+    lines(m.coast, 2.2, 0.8);
+    lines(m.air, 4, 0.7);
+    g.setLineDash([]);
+    var pl = m.places || [], boxes = [], i, j;       // town names, biggest first; a name that would overlap one already placed is left out
+    g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = c.bg;
+    for (i = 0; i < pl.length; i++) {
+      var p = pl[i];
+      if (p.k === 2 && FL.mi > 10) continue;
+      var px = p.x * k, py = -p.y * k;
+      if (Math.hypot(px, py) > R - 6) continue;
+      g.font = (p.k === 0 ? '600 15px' : p.k === 1 ? '500 13px' : '11px') + ' sans-serif';
+      var w = g.measureText(p.n).width, bx = px + 6, by = py - 8, hit = false;
+      for (j = 0; j < boxes.length; j++) { var o = boxes[j]; if (bx < o[0] + o[2] + 3 && bx + w > o[0] - 3 && by < o[1] + o[3] + 2 && by + 16 > o[1] - 2) { hit = true; break; } }
+      if (hit || bx + w > R) continue;
+      boxes.push([bx, by, w, 16]);
+      g.globalAlpha = 0.6; g.beginPath(); g.arc(px, py, 2.5, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = 0.9; g.strokeText(p.n, bx, py); g.globalAlpha = 0.72; g.fillText(p.n, bx, py);
+    }
+    g.globalAlpha = 1;
+  }
+  window.__flmap = function (o) { FL.map = (o && o.coast) ? o : null; FL.mapKey = ''; flRender(); };
   function flDraw() {
     var cv = $('flmap'), g = cv.getContext('2d'), c = flThemeColors(), W = 800, H = 480, cy = 236, R = 186;
     var tx = FL.sel ? 566 : 400; FL.cx += (tx - FL.cx) * (Math.abs(tx - FL.cx) < 1 ? 1 : 0.45); var cx = FL.cx;
     g.clearRect(0, 0, W, H);
     var rangeNm = FL.mi * FL_MI_NM, ppn = R / rangeNm, i, r;
+    flBuildMap(c, R, ppn);
+    if (FL.mc) g.drawImage(FL.mc, cx - FL.mc.width / 2, cy - FL.mc.height / 2);
     g.lineWidth = 1.5; g.strokeStyle = c.line; g.fillStyle = c.muted; g.font = '14px sans-serif'; g.textAlign = 'left';
     for (i = 1; i <= 3; i++) {      // three rings: a third, two thirds and the full range
       r = R * i / 3; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
-      g.fillText((FL.mi * i / 3).toFixed(1).replace('.0', '') + ' mi', cx + 5, cy - r + 16);
+      var rl = (FL.mi * i / 3).toFixed(1).replace('.0', '') + ' mi';
+      if (FL.mc) { g.lineWidth = 3; g.strokeStyle = c.bg; g.strokeText(rl, cx + 5, cy - r + 16); g.lineWidth = 1.5; g.strokeStyle = c.line; }
+      g.fillText(rl, cx + 5, cy - r + 16);
     }
     g.beginPath(); g.moveTo(cx - R - 14, cy); g.lineTo(cx + R + 14, cy); g.moveTo(cx, cy - R - 14); g.lineTo(cx, cy + R + 14); g.stroke();
     g.textAlign = 'center'; g.fillText('N', cx, cy - R - 18); g.fillText('S', cx, cy + R + 24); g.fillText('E', cx + R + 24, cy + 5); g.fillText('W', cx - R - 24, cy + 5);
@@ -2714,6 +2762,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     if (!flKnown()) note = FL.down ? 'The Dell is not reachable' : 'Looking for aircraft…';
     else if (flAge() > FL_STALE_MS) note = FL.down ? 'The Dell is not reachable · showing ' + ago(flAge()) : 'Flight data is out of date';
     else if (inRange === 0 && !FL.sel) note = 'No aircraft within ' + FL.mi + ' miles';
+    $('flcredit').style.display = FL.map ? 'block' : 'none';
     $('flnote').textContent = note; $('flnote').style.left = (FL.cx - 400) + 'px';
     var b = $('flranges').children; for (i = 0; i < b.length; i++) b[i].className = +b[i].getAttribute('data-mi') === FL.mi ? 'on' : '';
     flDraw(); flCard();
@@ -2758,7 +2807,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     else if (!NATIVE && FL.mock) FL.poll = setInterval(FL.mock, 10000);
   };
   (function () {      // initial data: the shell's last copy; in a browser preview ?flights=N shows N sample aircraft (?fsel=1 selects one, ?fmi=5|10|20)
-    if (NATIVE) { try { var j = Android.flights(); if (j) window.__flights(JSON.parse(j)); } catch (e) {} return; }
+    if (NATIVE) { try { var mj = Android.flightsMap && Android.flightsMap(); if (mj) window.__flmap(JSON.parse(mj)); } catch (e) {} try { var j = Android.flights(); if (j) window.__flights(JSON.parse(j)); } catch (e) {} return; }
     var n = parseInt(Q.get('flights') || '0', 10);
     if (!n) return;
     if (Q.get('fmi')) FL.mi = parseInt(Q.get('fmi'), 10) || 10;

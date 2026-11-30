@@ -12,8 +12,9 @@ The map centre (the clock's position) comes from the environment on the Dell and
   FLIGHTS_RADIUS_NM          radius fetched, default 25 (max 250)
   FLIGHTS_SOURCE             base URL, default https://api.adsb.lol/v2
   FLIGHTS_LOOKUPS=0          skip the adsbdb detail lookups
+  FLIGHTS_BASEMAP            path of the basemap file made by basemap.py, default ~/work/clock-voice/basemap.json (served at /flights/basemap)
 """
-import json, math, queue, threading, time, urllib.request, urllib.error
+import json, math, os, queue, threading, time, urllib.request, urllib.error
 
 NM_PER_DEG = 60.0
 MAX_AIRCRAFT = 60
@@ -56,7 +57,7 @@ def _place(p):
 
 class Flights:
     def __init__(self, lat, lon, radius_nm=25, source="https://api.adsb.lol/v2", fetch=http_json, ttl=10,
-                 lookups=True, log=lambda *a: None, now=time.time):
+                 lookups=True, log=lambda *a: None, now=time.time, basemap_path=None):
         self.lat, self.lon = float(lat), float(lon)
         self.radius = max(1.0, min(250.0, float(radius_nm)))
         self.source = source.rstrip("/")
@@ -67,9 +68,18 @@ class Flights:
         self.todo = queue.Queue()
         self.queued = set()
         self.last_error = ""
+        self.basemap_path = basemap_path
 
     def configured(self):
         return True
+
+    def basemap_bytes(self):
+        """The basemap JSON written by basemap.py, or None when it has not been built (the clock then just draws rings)."""
+        try:
+            if not self.basemap_path or os.path.getsize(self.basemap_path) > 3 * 1024 * 1024: return None
+            with open(self.basemap_path, "rb") as f: return f.read()
+        except OSError:
+            return None
 
     # ----- positions -----
     def _poll(self):
@@ -196,4 +206,5 @@ def from_env(env, log=lambda *a: None):
         log("flights OFF: FLIGHTS_LAT and FLIGHTS_LON must both be decimal degrees (for example 51.23 and -1.50), latitude -90..90, longitude -180..180")
         return None
     return Flights(lat, lon, float(env.get("FLIGHTS_RADIUS_NM", "25") or 25), env.get("FLIGHTS_SOURCE", "https://api.adsb.lol/v2"),
-                   lookups=env.get("FLIGHTS_LOOKUPS", "1") != "0", log=log)
+                   lookups=env.get("FLIGHTS_LOOKUPS", "1") != "0", log=log,
+                   basemap_path=os.path.expanduser(env.get("FLIGHTS_BASEMAP") or "~/work/clock-voice/basemap.json"))
