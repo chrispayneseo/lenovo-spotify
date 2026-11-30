@@ -1,7 +1,12 @@
 """Next buses at one to three stops, for the Departures page. Standard library only.
 
-Source: a SIRI Stop Monitoring service (the standard bus real-time interface; Traveline's NextBuses API is one, now said to be run by
-TransportAPI): the Dell POSTs a small XML request naming the stop (by its ATCO code) and reads the XML reply. The reply is read by element
+Two ways to ask, chosen by BUSES_FORMAT:
+ - siri (default): a SIRI Stop Monitoring service (the standard bus real-time interface; Traveline's NextBuses API is one, now said to be run
+   by TransportAPI): the Dell POSTs a small XML request naming the stop (by its ATCO code) and reads the XML reply.
+ - json: TransportAPI's ordinary live-bus JSON API, one GET per stop, the address containing {atco} where the stop code goes, e.g.
+   https://transportapi.com/v3/uk/bus/stop/{atco}/live.json  with BUSES_QUERY=app_id=...&app_key=...&group=no&nextbuses=yes
+   (written from memory of how other projects use it: the field names are read tolerantly, NOT yet checked against the live service).
+For siri: The reply is read by element
 NAME, ignoring namespaces, because this was written from the SIRI standard and mock replies, NOT yet checked against the live service:
 after setting it up, compare `curl .../buses` with tools/voice/test_buses.py. The exact URL and the way you log in come from the provider's
 documentation; both are settings below, never in the source.
@@ -11,7 +16,8 @@ Requests are rationed: the answer is cached `ttl` seconds (default 180), it is o
 from ever running up a bill; when the cap is reached the last answer is served (buses that have already left are dropped), marked stale.
 Credentials and the URL are never logged or served. Each refresh costs one request PER STOP.
 
-  BUSES_URL           the service address (https only)
+  BUSES_URL           the service address (https only); for BUSES_FORMAT=json it must contain {atco}
+  BUSES_FORMAT        siri (default) or json
   BUSES_STOPS         ATCO codes, comma separated, up to 3; optionally Label=ATCO to name a stop, e.g. Market=1900HA100230,1900HA100229
   BUSES_USER, BUSES_PASS   HTTP basic login (also used as the SIRI RequestorRef unless BUSES_REQUESTOR is set)
   BUSES_APIKEY        instead of a login: a key sent in the header named by BUSES_APIKEY_HEADER (default x-apikey)
@@ -32,8 +38,10 @@ _TIME = re.compile(r"^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(?:\.\d+)?(Z|[+-
 
 
 def http_post_xml(url, body, headers, timeout=15):
-    h = dict(headers); h["User-Agent"] = UA; h["Content-Type"] = "text/xml; charset=utf-8"; h["Accept"] = "text/xml, application/xml"
-    with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=h, method="POST"), timeout=timeout) as r:
+    """POST the SIRI request; with body None it is a plain GET (the json format)."""
+    h = dict(headers); h["User-Agent"] = UA; h["Accept"] = "text/xml, application/xml, application/json"
+    if body is not None: h["Content-Type"] = "text/xml; charset=utf-8"
+    with urllib.request.urlopen(urllib.request.Request(url, data=body.encode("utf-8") if isinstance(body, str) else body, headers=h, method="POST" if body is not None else "GET"), timeout=timeout) as r:
         return r.read(2 * 1024 * 1024)
 
 
@@ -105,6 +113,49 @@ def parse_visits(xml_bytes, now):
     return stop_name, out
 
 
+def _clock_to_ts(date, hhmm, now):
+    """'2026-11-30' (or '') and '12:07' -> a timestamp in the Dell's local time; with no date, today, or tomorrow if that is long past."""
+    m = re.match(r"^(\d{1,2}):(\d{2})", str(hhmm or "").strip())
+    if not m: return None
+    try:
+        if re.match(r"^\d{4}-\d\d-\d\d$", str(date or "")):
+            y, mo, d = (int(x) for x in str(date).split("-"))
+        else:
+            lt = time.localtime(now); y, mo, d = lt.tm_year, lt.tm_mon, lt.tm_mday
+        ts = time.mktime((y, mo, d, int(m.group(1)), int(m.group(2)), 0, 0, 0, -1))
+    except (ValueError, OverflowError): return None
+    if not date and ts < now - 6 * 3600: ts += 86400
+    return ts
+
+
+def parse_json(raw, now):
+    """TransportAPI live-bus JSON -> (stop name or '', [service dicts sorted by time]); raises ValueError when it has no departures."""
+    try: d = json.loads(raw.decode("utf-8", "replace") if isinstance(raw, (bytes, bytearray)) else raw)
+    except ValueError: raise ValueError("not JSON")
+    if not isinstance(d, dict) or "departures" not in d: raise ValueError("no departures in the reply")
+    deps = d["departures"]
+    if isinstance(deps, dict): deps = [x for v in deps.values() if isinstance(v, list) for x in v]
+    if not isinstance(deps, list): raise ValueError("no departures in the reply")
+    out = []
+    for it in deps:
+        if not isinstance(it, dict): continue
+        date = it.get("expected_departure_date") or it.get("date") or it.get("aimed_departure_date") or ""
+        aimed = _clock_to_ts(it.get("aimed_departure_date") or it.get("date") or date, it.get("aimed_departure_time"), now)
+        expd = _clock_to_ts(date, it.get("expected_departure_time") or it.get("best_departure_estimate"), now)
+        when = expd if expd is not None else aimed
+        if when is None or when < now - 60: continue
+        src = str(it.get("source") or "").lower()
+        cancelled = bool(it.get("cancelled")) or "cancel" in str(it.get("status") or "").lower()
+        live = expd is not None and not cancelled and "timetable" not in src and "tnds" not in src and "sched" not in src
+        item = {"line": re.sub(r"\s+", " ", str(it.get("line_name") or it.get("line") or "?"))[:8], "to": re.sub(r"\s+", " ", str(it.get("direction") or it.get("destination") or ""))[:40],
+                "at": time.strftime("%H:%M", time.localtime(when)), "live": live, "min": max(0, int(round((when - now) / 60.0))) if live else None,
+                "state": "cancelled" if cancelled else "ontime", "_w": when}
+        if live and aimed is not None and expd - aimed >= 120: item["state"] = "late"; item["late"] = int(round((expd - aimed) / 60.0))
+        out.append(item)
+    out.sort(key=lambda x: x["_w"])
+    return re.sub(r"\s+", " ", str(d.get("stop_name") or d.get("name") or ""))[:40], out
+
+
 class Budget:
     """Requests per calendar day, kept in a small file so a restart does not reset it."""
     def __init__(self, path, cap, now=time.time):
@@ -133,14 +184,23 @@ class Budget:
 
 class Buses:
     def __init__(self, url, stops, auth_headers, requestor="clock", rows=MAX_ROWS, fetch=http_post_xml, ttl=180, daily_cap=25,
-                 state_path=None, log=lambda *a: None, now=time.time, query=""):
+                 state_path=None, log=lambda *a: None, now=time.time, query="", fmt="siri"):
         q = str(query or "").strip().lstrip("?&")
         self.url = url + (("&" if "?" in url else "?") + q if q else "")
+        self.fmt = "json" if fmt == "json" else "siri"
         self.stops, self.headers, self.requestor = list(stops), dict(auth_headers), requestor
         self.rows, self.fetch, self.ttl, self.log, self.now = max(1, min(MAX_ROWS, int(rows))), fetch, max(30, ttl) if fetch is http_post_xml else ttl, log, now
         self.budget = Budget(state_path, daily_cap, now)
         self.lock = threading.Lock()
         self.cache = {}                  # atco -> {"at": t, "name": str, "svc": [...], "fail_until": t, "error": str}
+
+    def call(self, atco, t):
+        """(url, body) for one stop: a GET with the stop in the address (json), or the SIRI request (siri)."""
+        if self.fmt == "json": return self.url.replace("{atco}", atco), None
+        return self.url, build_request(atco, self.requestor, t)
+
+    def parse(self, raw, t):
+        return parse_json(raw, t) if self.fmt == "json" else parse_visits(raw, t)
 
     def _refresh(self, atco, t):
         c = self.cache.setdefault(atco, {"at": 0.0, "name": "", "svc": None, "fail_until": 0.0, "error": ""})
@@ -151,8 +211,8 @@ class Buses:
             c["error"] = "daily limit reached"; return c
         try:
             self.budget.spend()
-            body = self.fetch(self.url, build_request(atco, self.requestor, t), self.headers)
-            name, svc = parse_visits(body, t)
+            url, req = self.call(atco, t)
+            name, svc = self.parse(self.fetch(url, req, self.headers), t)
             c.update(at=t, name=name or c["name"], svc=svc, error="")
         except urllib.error.HTTPError as e:
             c["fail_until"] = t + BACKOFF_S; c["error"] = "rate limited" if e.code == 429 else "bus times refused (HTTP %d)" % e.code
@@ -185,7 +245,10 @@ def from_env(env, log=lambda *a: None):
     url, stops_raw = str(env.get("BUSES_URL", "")).strip(), str(env.get("BUSES_STOPS", "")).strip()
     if not (url or stops_raw): return None
     problems, stops = [], []
+    fmt = str(env.get("BUSES_FORMAT", "") or "siri").strip().lower()
+    if fmt not in ("siri", "json"): problems.append("BUSES_FORMAT must be siri or json")
     if not url.startswith("https://"): problems.append("BUSES_URL must be an https:// address")
+    elif fmt == "json" and "{atco}" not in url: problems.append("BUSES_URL must contain {atco} for the json format")
     for part in [p.strip() for p in stops_raw.split(",") if p.strip()]:
         label, _, code = part.rpartition("=")
         if not _ATCO.match(code.strip()): problems.append("%r is not an ATCO stop code" % code.strip()[:16]); continue
@@ -201,5 +264,5 @@ def from_env(env, log=lambda *a: None):
     if problems:
         log("buses OFF: " + "; ".join(problems)); return None
     return Buses(url, stops[:MAX_STOPS], headers, requestor=str(env.get("BUSES_REQUESTOR", "") or user or "clock"),
-                 ttl=int(env.get("BUSES_TTL", "") or 180), daily_cap=int(env.get("BUSES_DAILY_CAP", "") or 25), query=str(env.get("BUSES_QUERY", "")),
+                 ttl=int(env.get("BUSES_TTL", "") or 180), daily_cap=int(env.get("BUSES_DAILY_CAP", "") or 25), query=str(env.get("BUSES_QUERY", "")), fmt=fmt,
                  state_path=os.path.expanduser(env.get("BUSES_STATE") or "~/work/clock-voice/buses-hits.json"), log=log)

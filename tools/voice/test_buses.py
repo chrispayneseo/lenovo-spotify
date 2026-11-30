@@ -130,6 +130,53 @@ with contextlib.redirect_stdout(buf3): code3 = P.main(["buses_probe.py", "--env"
 check("probe: a reply that is not SIRI shows how it starts, masked", code3 == 3 and "could not read it as SIRI" in buf3.getvalue() and "KEYVALUE99" not in buf3.getvalue() and "login ***" in buf3.getvalue())
 check("probe: with a working reply it prints the services and nothing secret", code == 0 and "understood: stop name" in out and "X7" in out and "KEYVALUE99" not in out and "api.example" not in out and "do-not-read" not in out)
 
+# ----- the json format (TransportAPI's ordinary live-bus API) -----
+hm = lambda off: time.strftime("%H:%M", time.gmtime(NOW + off))
+def jdep(line, to, aimed, exp=None, source="NextBuses", **kw):
+    d = {"mode": "bus", "line": line, "line_name": line, "direction": to, "operator": "BLUS", "date": "2026-11-30", "aimed_departure_time": hm(aimed),
+         "expected_departure_time": hm(exp) if exp is not None else None, "best_departure_estimate": hm(exp if exp is not None else aimed), "source": source, "dir": "outbound", "id": "x" + line}
+    d.update(kw); return d
+JSON_ROUTE = json.dumps({"atcocode": "1900HA100230", "stop_name": "Test  Bus Station", "departures": {
+    "X7": [jdep("X7", "Southampton", 300, 300), jdep("X7", "Southampton", -600, -600)],
+    "36": [jdep("36", "Winchester", 600, 840)],
+    "66": [jdep("66", "Salisbury", 1800, None, source="TNDS timetable")],
+    "2": [jdep("2", "Chandlers Ford", 900, 900, status="CANCELLED")]}}).encode()
+jn, js = B.parse_json(JSON_ROUTE, NOW)
+jb = {x["line"]: x for x in js}
+check("json: stop name tidied; departed buses dropped; the rest in time order, whether grouped by route or not", jn == "Test Bus Station" and [x["line"] for x in js] == ["X7", "36", "2", "66"]
+      and [x["line"] for x in B.parse_json(json.dumps({"departures": [jdep("A", "x", 120, 120), jdep("B", "y", 60, 60)]}), NOW)[1]] == ["B", "A"])
+check("json: live on time, live and late, timetable-only, cancelled", jb["X7"]["live"] and jb["X7"]["min"] == 5 and jb["X7"]["at"] == "12:05" and jb["36"]["state"] == "late" and jb["36"]["late"] == 4 and jb["36"]["min"] == 14
+      and jb["66"]["live"] is False and jb["66"]["min"] is None and jb["66"]["at"] == "12:30" and jb["2"]["state"] == "cancelled" and jb["2"]["live"] is False and jb["X7"]["to"] == "Southampton")
+nd = B.parse_json(json.dumps({"departures": [{"line_name": "9", "direction": "z", "aimed_departure_time": hm(1800)}]}), NOW)[1]
+check("json: a time with no date means today", len(nd) == 1 and nd[0]["at"] == "12:30" and nd[0]["live"] is False)
+for bad in (b'{"error": "Invalid app_id"}', b"<html/>", b"[]", b'{"departures": 5}'):
+    try: B.parse_json(bad, NOW); check("json: a reply with no departures is refused (%r)" % bad[:20], False)
+    except ValueError: check("json: a reply with no departures is refused (%r)" % bad[:20], True)
+jcalls = []
+def jfetch(url, body, headers): jcalls.append((url, body, dict(headers))); return JSON_ROUTE
+jb2 = B.Buses("https://api.example/v3/bus/stop/{atco}/live.json", [("Market", "1900HA100230"), ("", "1900HA100229")], {}, fetch=jfetch, query="app_id=ID123456&app_key=KEY123456&group=no&nextbuses=yes",
+              ttl=1, daily_cap=100, now=lambda: NOW, fmt="json")
+js2 = jb2.snapshot()
+check("json: one GET per stop with the stop in the address, the query added, and no body", [c[0] for c in jcalls] == ["https://api.example/v3/bus/stop/1900HA100230/live.json?app_id=ID123456&app_key=KEY123456&group=no&nextbuses=yes",
+      "https://api.example/v3/bus/stop/1900HA100229/live.json?app_id=ID123456&app_key=KEY123456&group=no&nextbuses=yes"] and all(c[1] is None for c in jcalls))
+check("json: the page gets the same shape as for siri", [x["name"] for x in js2["stops"]] == ["Market", "Test Bus Station"] and js2["stops"][0]["svc"][0]["line"] == "X7" and "_w" not in js2["stops"][0]["svc"][0])
+check("from_env: json needs {atco} in the address, and the format must be known", B.from_env({"BUSES_URL": "https://x/y", "BUSES_STOPS": "1900HA100230", "BUSES_QUERY": "app_id=ID123456&app_key=KEY123456", "BUSES_FORMAT": "json"}, log=msgs.append) is None and "{atco}" in msgs[-1]
+      and B.from_env({"BUSES_URL": "https://x/{atco}", "BUSES_STOPS": "1900HA100230", "BUSES_QUERY": "app_id=ID123456&app_key=KEY123456", "BUSES_FORMAT": "xml"}, log=msgs.append) is None and "siri or json" in msgs[-1])
+ej = B.from_env({"BUSES_URL": "https://x/{atco}/live.json", "BUSES_STOPS": "1900HA100230", "BUSES_QUERY": "app_id=ID123456&app_key=KEY123456", "BUSES_FORMAT": "JSON"})
+check("from_env: a valid json setup", ej is not None and ej.fmt == "json" and ej.call("1900HA100230", NOW)[0].startswith("https://x/1900HA100230/live.json?app_id="))
+import http.server
+seen = []
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def _do(self):
+        n = int(self.headers.get("Content-Length", "0") or 0); body = self.rfile.read(n) if n else b""
+        seen.append((self.command, self.headers.get("x-apikey"), self.headers.get("Content-Type"), body)); self.send_response(200); self.send_header("Content-Length", "2"); self.end_headers(); self.wfile.write(b"ok")
+    do_GET = do_POST = _do
+hs = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=hs.serve_forever, daemon=True).start()
+base = "http://127.0.0.1:%d/x" % hs.server_address[1]
+B.http_post_xml(base, None, {"x-apikey": "k1"}); B.http_post_xml(base, "<a/>", {"x-apikey": "k2"})
+check("http: no body is a GET without a content type; a body is a POST as XML", seen[0][0] == "GET" and seen[0][1] == "k1" and seen[0][2] is None and seen[1][0] == "POST" and seen[1][2].startswith("text/xml") and seen[1][3] == b"<a/>")
+
 TOK = "t" * 20
 def serve(bu, tr=None):
     srv = svc.make_server(TOK, type("W", (), {"name": "stub"})(), "/nonexistent", "127.0.0.1", 0, log=lambda *a: None, buses=bu, trains=tr)

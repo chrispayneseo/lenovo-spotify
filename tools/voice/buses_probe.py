@@ -43,7 +43,8 @@ def main(argv, fetch=None):
     print("asking for stop %s ..." % atco)
     t = time.time()
     try:
-        body = bus.fetch(bus.url, B.build_request(atco, bus.requestor, t), bus.headers)
+        url, req = bus.call(atco, t)
+        body = bus.fetch(url, req, bus.headers)
     except urllib.error.HTTPError as e:
         extra = ""
         try: extra = mask(e.read(300).decode("utf-8", "replace"), secrets)
@@ -53,9 +54,9 @@ def main(argv, fetch=None):
         print("failed: %s (%s)" % (type(e).__name__, mask(str(e), secrets)[:200])); return 2
     print("reply: %d bytes" % len(body))
     try:
-        name, svc = B.parse_visits(body, t)
+        name, svc = bus.parse(body, t)
     except ValueError as e:
-        print("could not read it as SIRI (%s). It starts: %s" % (e, mask(body[:400].decode("utf-8", "replace"), secrets))); return 3
+        print("could not read it as %s (%s). It starts: %s" % (bus.fmt.upper(), e, mask(body[:400].decode("utf-8", "replace"), secrets))); return 3
     print("understood: stop name %r, %d services" % (name, len(svc)))
     for s in svc[:4]:
         print("  %-4s %-28s %s %s" % (s["line"], s["to"][:28], s["at"], ("live in %d min" % s["min"]) if s["live"] else "timetable"))
