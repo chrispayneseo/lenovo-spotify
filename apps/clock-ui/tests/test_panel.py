@@ -74,7 +74,7 @@ with sync_playwright() as p:
 
     # ---- the gesture ----
     pg = load(); T = tools(pg)
-    pg.evaluate("window.__state({idle: true})"); pg.wait_for_timeout(1300)          # nothing playing: clock, focus, weather
+    pg.evaluate("window.__state({idle: true})"); pg.wait_for_timeout(1300)          # nothing playing: clock, agenda, weather, podcasts, football
     check(T.closed(), "the panel starts closed")
     T.pull(260)
     check(T.opened(), "pulling down from the top edge opens the panel")

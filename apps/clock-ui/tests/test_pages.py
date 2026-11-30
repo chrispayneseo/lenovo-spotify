@@ -56,9 +56,9 @@ with sync_playwright() as p:
 
     pg.evaluate("window.__state({idle:true})"); pg.wait_for_timeout(100)
     nowp = lambda: pg.evaluate("getComputedStyle(document.getElementById('p1')).display")
-    check(dots() == 7 and lyr() == 'none' and nowp() == 'none', "idle: no Now playing page and no lyrics page, 7 dots (clock, agenda, play, focus, weather, podcasts, football)")
+    check(dots() == 6 and lyr() == 'none' and nowp() == 'none', "idle: no Now playing page and no lyrics page, 6 dots (clock, agenda, play, weather, podcasts, football)")
     state()
-    check(dots() == 8 and lyr() != 'none' and nowp() != 'none', "playing: Now playing and lyrics pages appear, 8 dots")
+    check(dots() == 7 and lyr() != 'none' and nowp() != 'none', "playing: Now playing and lyrics pages appear, 7 dots")
     check(cls('qbtn') == 'on' and cls('upnext') == '', "no queue yet: the queue button is there (to add the first song), no box")
     pg.evaluate("q => window.__queue('a', q)", Q)
     check(cls('qbtn') == 'on' and cls('devbtn') == 'narrow', "queue arrived: queue button shows, device button narrows")
@@ -91,7 +91,7 @@ with sync_playwright() as p:
     check(cls('qsheet') == '', "tapping outside closes the sheet")
     pg.close()
 
-    # swiping: idle there is no player page (clock, focus, weather); while playing Now playing and lyrics sit after the clock
+    # swiping: idle there is no player page (clock, agenda, play, weather, podcasts, football); while playing Now playing and lyrics sit after the clock
     def swipe(pg, dx):
         x0 = 600 if dx < 0 else 200
         # y = 100 is the title area; the progress bar, volume and buttons are no-swipe zones on purpose
@@ -104,11 +104,11 @@ with sync_playwright() as p:
     swipe(pg, -350)
     check(tr(pg) == 'translateX(-1600px)', "another swipe left lands on the Play page (got %s)" % tr(pg))
     swipe(pg, -350)
-    check(tr(pg) == 'translateX(-2400px)', "then Focus (got %s)" % tr(pg))
-    swipe(pg, -350); swipe(pg, -350); swipe(pg, -350); swipe(pg, -350)
-    check(tr(pg) == 'translateX(-4800px)', "then Weather, Podcasts, Football, the last page, and no further (got %s)" % tr(pg))
+    check(tr(pg) == 'translateX(-2400px)', "then Weather (got %s)" % tr(pg))
+    swipe(pg, -350); swipe(pg, -350); swipe(pg, -350)
+    check(tr(pg) == 'translateX(-4000px)', "then Podcasts, Football, the last page, and no further (got %s)" % tr(pg))
     for _ in range(6): swipe(pg, 350)
-    check(tr(pg) == 'translateX(0px)', "six swipes right come back to the clock (got %s)" % tr(pg))
+    check(tr(pg) == 'translateX(0px)', "swipes right come back to the clock (got %s)" % tr(pg))
     pg.close()
 
     # while playing, a start from the clock page jumps to Now playing; left reaches the lyrics page; when the music stops it goes to the clock
@@ -225,67 +225,6 @@ with sync_playwright() as p:
     check(theme_at('18:15') == 'day' and theme_at('20:30') == 'night' and theme_at('06:30') == 'night', "no sun times: the fixed hours apply (18:15 day, 20:30 night, 06:30 night)")
     check(theme_at('18:15', SUN, age_h=40) == 'day', "sun times older than 36 hours are not trusted: fixed hours")
 
-    # ---- focus timer (silent): presets, ring, pause, finish, brightness, restore
-    def fpage(extra="", theme="night", pre=""):
-        pg = b.new_page(viewport={"width": 800, "height": 480}); pg.add_init_script(INIT)
-        if pre: pg.add_init_script(pre)
-        pg.on("pageerror", lambda e: errs.append(str(e)))
-        pg.goto("file://" + UI + "/index.html?page=focus&theme=%s%s" % (theme, extra)); pg.wait_for_timeout(400)
-        return pg
-    pg = fpage()
-    g = lambda i: pg.evaluate("document.getElementById('%s').textContent" % i)
-    pcls = lambda: pg.evaluate("document.getElementById('pf').className")
-    chip = lambda: (pg.evaluate("document.getElementById('fchip').className"), g('fchipt'))
-    def adv(ms):
-        pg.evaluate("ms => { window.__t += ms; }", ms); pg.wait_for_timeout(1300)
-    nights = lambda: pg.evaluate("window.__nights || []")
-    check(len(pg.query_selector_all('#fpre .fp')) == 8, "focus page: 8 presets")
-    check([int(x) for x in pg.evaluate("Array.from(document.querySelectorAll('#fpre .fp')).map(e => e.dataset.m)")] == [2, 5, 10, 15, 20, 30, 45, 60], "presets are 2, 5, 10, 15, 20, 30, 45, 60 minutes")
-    check(pcls().endswith('st-idle') and chip()[0] == '', "idle: presets showing, no chip on the clock page")
-    pg.click('.fp[data-m="5"]'); pg.wait_for_timeout(100)
-    check(pcls().endswith('st-run') and g('ftime') == '05:00' and 'of 5 min' in g('fof'), "tap 5: running, 05:00 of 5 min (got %s, %s)" % (pcls(), g('ftime')))
-    check(chip() == ('on', 'Focus 05:00'), "the clock page chip appears: %s" % (chip(),))
-    saved = pg.evaluate("JSON.parse(window.__saved[window.__saved.length - 1])")
-    check(saved['state'] == 'run' and saved['total'] == 300 and saved['last'] == 5, "the shell is told (state run, 300 s, last 5)")
-    adv(10000); check(g('ftime') == '04:50', "10 s later: 04:50 (got %s)" % g('ftime'))
-    pg.click('#fpause'); pg.wait_for_timeout(100)
-    check(pcls().endswith('st-pause') and g('fpause') == 'Resume' and chip() == ('on', 'Focus paused 04:50'), "pause: paused, button says Resume, chip says paused")
-    adv(120000); check(g('ftime') == '04:50', "2 minutes paused: still 04:50")
-    pg.click('#fpause'); pg.wait_for_timeout(100); check(pcls().endswith('st-run'), "resume: running again")
-    check(nights() and nights()[-1] is True, "night theme while running: backlight stays low (setNight true)")
-    adv(289000); check(pcls().endswith('st-run') and g('ftime') == '00:01', "1 s left (got %s)" % g('ftime'))
-    adv(2000)
-    check(pcls().endswith('st-done') and g('fdsub') == '5 minutes' and chip() == ('on', 'Time is up'), "time is up: finished screen and chip (got %s)" % pcls())
-    check(tr(pg) == 'translateX(-2400px)', "it moved to the Focus page by itself (got %s)" % tr(pg))
-    check(nights()[-1] is False, "finished at night: backlight brought up (setNight false)")
-    adv(70000); check(pcls().endswith('st-done') and tr(pg) == 'translateX(-2400px)', "70 s with no touch: the finished screen stays")
-    pg.click('#fagain'); pg.wait_for_timeout(100)
-    check(pcls().endswith('st-run') and g('ftime') == '05:00' and nights()[-1] is True, "Again: 05:00 again and the backlight is low again")
-    pg.click('#fstop'); pg.wait_for_timeout(100)
-    check(pcls().endswith('st-idle') and chip()[0] == '', "Stop: back to the presets, chip gone")
-    pg.click('.fp[data-m="2"]'); pg.wait_for_timeout(100); adv(125000)
-    check(pcls().endswith('st-done'), "2 minute preset finishes")
-    pg.click('#fdone-btn'); pg.wait_for_timeout(500)
-    check(pcls().endswith('st-idle') and tr(pg) == 'translateX(0px)' and nights()[-1] is True, "Done: idle, back on the clock page, backlight low (got %s)" % tr(pg))
-    pg.click('.fp[data-m="2"]'); pg.wait_for_timeout(100)
-    pg.evaluate("document.getElementById('fchip').click()"); pg.wait_for_timeout(500)
-    check(tr(pg) == 'translateX(-2400px)', "tapping the chip opens the Focus page (got %s)" % tr(pg))
-    adv(125000); adv(601000)
-    check(pcls().endswith('st-idle') and nights()[-1] is True, "nobody touched the finished screen for 10 minutes: it clears and the backlight goes low")
-    pg.close()
-    # restore after a restart or update
-    run = "window.__focusLoad = JSON.stringify({state:'run', total:1200, endAt: window.__t + 754000, left:0, last:20, doneAt:0});"
-    pg = fpage(pre=run); g = lambda i: pg.evaluate("document.getElementById('%s').textContent" % i)
-    check(pg.evaluate("document.getElementById('pf').className").endswith('st-run') and g('ftime') == '12:34', "restart in the middle of a timer: keeps counting (got %s)" % g('ftime'))
-    pg.close()
-    late = "window.__focusLoad = JSON.stringify({state:'run', total:1200, endAt: window.__t - 60000, left:0, last:20, doneAt:0});"
-    pg = fpage(pre=late)
-    check(pg.evaluate("document.getElementById('pf').className").endswith('st-done'), "restart after the end time: shows the finished screen")
-    pg.close()
-    paused = "window.__focusLoad = JSON.stringify({state:'pause', total:1200, endAt:0, left:301, last:20, doneAt:0});"
-    pg = fpage(pre=paused)
-    check(pg.evaluate("document.getElementById('ftime').textContent") == '05:01' and pg.evaluate("document.getElementById('pf').className").endswith('st-pause'), "a paused timer is restored paused")
-    pg.close()
     # voice to Alfred: mic -> listening -> thinking -> I heard (sends itself after 4 s) / cancel / sent / errors
     pg = load(); cls = lambda i: pg.evaluate("document.getElementById('%s').className" % i); v = lambda: pg.evaluate("window.__v||[]")
     txt = lambda i: pg.evaluate("document.getElementById('%s').textContent" % i)
@@ -325,7 +264,7 @@ with sync_playwright() as p:
     pg.evaluate("window.__state({id:'pc:a', title:'Long Episode', artist:'Show One', album:'Podcast', duration:3600, progress:1200, playing:true, device:'Smart Clock', supportsVolume:true, volume:60, kind:'podcast'})")
     dots = pg.evaluate("document.getElementById('dots').children.length")
     check('15' in pg.evaluate("document.getElementById('bprev').innerHTML") and '30' in pg.evaluate("document.getElementById('bnext').innerHTML"), "prev/next show back 15 and forward 30 for a podcast")
-    check(pg.evaluate("document.getElementById('p2').style.display") == 'none' and dots == 7, "no lyrics page while a podcast plays (dots: clock, agenda, now playing, focus, weather, podcasts, football)")
+    check(pg.evaluate("document.getElementById('p2').style.display") == 'none' and dots == 6, "no lyrics page while a podcast plays (dots: clock, agenda, now playing, weather, podcasts, football)")
     pg.evaluate("window.__queue('pc:a', [{id:'q1', title:'Queued One', artist:'Show Two', album:'', artUrl:''}, {id:'q2', title:'Queued Two', artist:'Show Three', album:'', artUrl:''}])")
     check(pg.evaluate("document.getElementById('qbtn').className") == 'on', "queue button shows for the Pocket Casts Up Next")
     pg.click('#devbtn'); pg.wait_for_timeout(200)
@@ -366,10 +305,6 @@ with sync_playwright() as p:
     def plain(query):
         q = b.new_page(viewport={"width": 800, "height": 480}); q.on("pageerror", lambda e: errs.append(str(e)))
         q.goto("file://" + UI + "/index.html?" + query + "&time=10:42:36&frozen=1"); q.wait_for_timeout(1300); return q
-    pg = plain("page=focus&theme=day&focus=run&fleft=848&ftotal=20")
-    w = pg.evaluate("(() => { var r = document.createRange(); r.selectNodeContents(document.getElementById('ftime')); return r.getBoundingClientRect().width; })()")
-    check(w <= 262, "focus timer: the countdown (%d px wide) fits inside the ring (inner width 286, chord at the digits 273)" % w)
-    pg.close()
     pg = plain("page=agenda&theme=day")
     check('min until start' in pg.evaluate("document.querySelector('#aghero .cd').textContent") or 'hours until start' in pg.evaluate("document.querySelector('#aghero .cd').textContent") or 'days until start' in pg.evaluate("document.querySelector('#aghero .cd').textContent"), "agenda: the next event's countdown has a unit")
     pg.close()
@@ -533,7 +468,7 @@ with sync_playwright() as p:
     check('Spotify is not reachable' in (txt(pg, '#voice') or '') and pg.evaluate("document.getElementById('voice').className").startswith('open'), "a search error shows in the voice overlay")
     pg.close()
     pg = playpage(); swipe(pg, -350)
-    check(tr(pg) == 'translateX(-2400px)', "swipe works on the Play page (left reaches Focus) (got %s)" % tr(pg))
+    check(tr(pg) == 'translateX(-2400px)', "swipe works on the Play page (left reaches Weather) (got %s)" % tr(pg))
     swipe(pg, 350); check(tr(pg) == 'translateX(-1600px)', "and back (got %s)" % tr(pg))
     pg.close()
     pg = playpage(); pg.evaluate("window.__tl = []; new MutationObserver(rs => rs.forEach(r => window.__tl.push(r.oldValue))).observe(document.getElementById('track'), {attributes: true, attributeFilter: ['style'], attributeOldValue: true})")
@@ -692,7 +627,7 @@ with sync_playwright() as p:
     check(dots() == dbase + 1 and pg.evaluate("document.getElementById('pdp').style.display") != 'none', "departures: the Dell says trains/buses are set up (no data yet): the page exists (%d dots)" % dots())
     pg.evaluate("o => window.__departures(o)", {'t': 1, 'trains': TR, 'buses': BU}); pg.wait_for_timeout(200)
     check(dots() == dbase + 1, "departures: data arrives, the page stays (%d dots)" % dots())
-    def swipe_hi(dx):          # starts above the Focus page's preset tiles: the test's mouse would otherwise "tap" one and start a timer
+    def swipe_hi(dx):          # starts high on the page, clear of any tile or button
         x0 = 600 if dx < 0 else 200
         pg.mouse.move(x0, 60); pg.mouse.down(); pg.mouse.move(x0 + dx, 65, steps=6); pg.mouse.up(); pg.wait_for_timeout(500)
     for _ in range(10):

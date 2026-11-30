@@ -14,7 +14,7 @@ SHOTS = "--shots" in sys.argv
 INIT = """
 window.__t = 1790000000000; Date.now = () => window.__t; window.__noBurn = true;
 window.__sent = []; window.__cfg = %s;
-window.Android = {isNative: true, tz: () => '', setNight(){}, focusSave(){}, focusLoad: () => '', beat(){}, weather: () => '',
+window.Android = {isNative: true, tz: () => '', setNight(){}, beat(){}, weather: () => '',
   deckConfigured: () => window.__cfg.length > 0, deckMacs: () => JSON.stringify(window.__cfg), deckSnapshot: () => JSON.stringify(window.__snap || []),
   lastPage: () => window.__last || '', setLastPage(p){ (window.__lastSet = window.__lastSet || []).push(p); },
   deckSend(m, a, arg){ window.__sent.push([m, a, arg]); return 'id' + window.__sent.length; }};
@@ -49,8 +49,8 @@ with sync_playwright() as p:
 
     # ---- not set up: no page ----
     pg = load([], "theme=day")
-    check(pg.evaluate("document.getElementById('dots').children.length") == 6 and pg.evaluate("getComputedStyle(document.getElementById('pd')).display") == 'none',
-          "no Mac set up: no deck page, still 6 dots (clock, agenda, focus, weather, podcasts, football)")
+    check(pg.evaluate("document.getElementById('dots').children.length") == 5 and pg.evaluate("getComputedStyle(document.getElementById('pd')).display") == 'none',
+          "no Mac set up: no deck page, still 5 dots (clock, agenda, weather, podcasts, football)")
     pg.close()
 
     # ---- set up, nothing heard yet: no page (it only exists while a Mac is docked) ----
@@ -61,19 +61,19 @@ with sync_playwright() as p:
     on = lambda: [a for a, c, t in btns() if 'off' not in c.split()]
     push = lambda o: (pg.evaluate("o => window.__deck(o)", o), pg.wait_for_timeout(80))
     advance = lambda s: (pg.evaluate("s => { window.__t += s * 1000; }", s), pg.wait_for_timeout(1300))
-    check(dots() == 6 and pg.evaluate("getComputedStyle(document.getElementById('pd')).display") == 'none', "Macs set up but none heard from: no deck page, 6 dots")
+    check(dots() == 5 and pg.evaluate("getComputedStyle(document.getElementById('pd')).display") == 'none', "Macs set up but none heard from: no deck page, 5 dots")
     check(txt('dkname') == 'No Mac docked' and 'Personal: no news yet' in txt('dksub') and 'Work: no news yet' in txt('dksub'), "nothing heard: 'No Mac docked' and what is missing")
     check(len(btns()) == 8 and on() == [], "8 buttons, all greyed out (in the page that is not shown)")
     push(state('personal', docked=False)); push(state('work', online=False, ts=NOW + 1))
-    check(dots() == 6, "Macs reporting 'not docked' or offline: still no deck page")
+    check(dots() == 5, "Macs reporting 'not docked' or offline: still no deck page")
     push(state('work', ts=NOW + 2))
-    check(dots() == 7 and pg.evaluate("getComputedStyle(document.getElementById('pd')).display") != 'none', "a Mac docks: the deck page appears (7 dots)")
+    check(dots() == 6 and pg.evaluate("getComputedStyle(document.getElementById('pd')).display") != 'none', "a Mac docks: the deck page appears (6 dots)")
     push(state('work', docked=False, ts=NOW + 3))
-    check(dots() == 6, "it undocks: the page goes again")
+    check(dots() == 5, "it undocks: the page goes again")
     push(state('work', ts=NOW + 4)); advance(40 * 60)
-    check(dots() == 6, "docked but silent for 40 minutes (counts as offline): the page goes")
+    check(dots() == 5, "docked but silent for 40 minutes (counts as offline): the page goes")
     push(state('work', ts=NOW + 40 * 60))
-    check(dots() == 7, "it reports again: the page returns")
+    check(dots() == 6, "it reports again: the page returns")
     pg.close()
     # ---- the deck page on screen: the flow starts with the personal Mac docked ----
     pg = load(['personal', 'work'], "theme=day&page=deck", snap=[state('personal', ssh=['alfred']), state('work', docked=False)])
@@ -83,7 +83,7 @@ with sync_playwright() as p:
     on = lambda: [a for a, c, t in btns() if 'off' not in c.split()]
     push = lambda o: (pg.evaluate("o => window.__deck(o)", o), pg.wait_for_timeout(80))
     advance = lambda s: (pg.evaluate("s => { window.__t += s * 1000; }", s), pg.wait_for_timeout(1300))
-    check(dots() == 7, "a Mac docked: the deck adds a dot (7)")
+    check(dots() == 6, "a Mac docked: the deck adds a dot (6)")
     check(pg.evaluate("Math.round(document.getElementById('pd').getBoundingClientRect().left)") == 0, "?page=deck opens on the deck")
     if SHOTS: pg.screenshot(path=os.path.join(PREVIEW, "deck-none-day.png"))
 
@@ -180,15 +180,13 @@ with sync_playwright() as p:
     swipe(600, 250); swipe(600, 250)
     check(left('p7') == 0, "the next page after the deck is the agenda")
     swipe(600, 250)
-    check(left('pf') == 0, "then the focus timer (clock, deck, agenda, focus, weather, podcasts, football)")
-    swipe(600, 250)
-    check(left('p3') == 0, "then weather")
+    check(left('p3') == 0, "then weather (clock, deck, agenda, weather, podcasts, football)")
     swipe(600, 250)
     check(left('p8') == 0, "then podcasts")
     swipe(600, 250)
     check(left('p6') == 0, "then football, the last page")
     swipe(600, 250)
-    check(left('p6') == 0 and pg.evaluate("document.getElementById('dots').children.length") == 7, "nothing after football: 7 dots")
+    check(left('p6') == 0 and pg.evaluate("document.getElementById('dots').children.length") == 6, "nothing after football: 6 dots")
     pg.close()
 
     # ---- the deck stays put; other pages still drift back to the clock ----
@@ -215,7 +213,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 800, "height": 480}); pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.add_init_script((INIT % json.dumps(['personal'])) + "window.__last = 'deck'; window.__snap = %s;" % json.dumps([state('personal', docked=False)]))
     pg.goto("file://" + UI + "/index.html?theme=day"); pg.wait_for_timeout(500)
-    check(left('p0') == 0 and pg.evaluate("document.getElementById('dots').children.length") == 6, "deck remembered but its Mac is not docked now: opens on the clock, no deck page")
+    check(left('p0') == 0 and pg.evaluate("document.getElementById('dots').children.length") == 5, "deck remembered but its Mac is not docked now: opens on the clock, no deck page")
     pg.close()
     pg = b.new_page(viewport={"width": 800, "height": 480}); pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.add_init_script((INIT % json.dumps([])) + "window.__last = 'deck';")
@@ -325,7 +323,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500)
         check(lf('p1') == 0, "%s: music starts and the clock jumps to Now Playing" % label)
         music(pg, playing=False); settle(pg, 90)
-        check(lf(home) == 0 and pg.evaluate("document.getElementById('dots').children.length") == 7, "%s: the music stopped for over a minute: back to the %s, not to the other one" % (label, label))
+        check(lf(home) == 0 and pg.evaluate("document.getElementById('dots').children.length") == 6, "%s: the music stopped for over a minute: back to the %s, not to the other one" % (label, label))
         pg.close()
     # already playing when you swipe to the deck: no jump
     pg = load(['personal'], "theme=day&page=clock"); music(pg)
