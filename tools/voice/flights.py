@@ -181,13 +181,19 @@ class Flights:
             return snap
 
 
+def _coord(v):
+    """A decimal-degree number from text, forgiving a degree sign, quotes and spaces; None when it is not one."""
+    try: return float(str(v).strip().strip("\"'").replace("\u00b0", "").strip())
+    except ValueError: return None
+
+
 def from_env(env, log=lambda *a: None):
-    """A Flights from FLIGHTS_* variables, or None when the centre is not set."""
-    try:
-        lat, lon = float(env.get("FLIGHTS_LAT", "")), float(env.get("FLIGHTS_LON", ""))
-    except ValueError:
+    """A Flights from FLIGHTS_* variables, or None. Unset is silent (flights are simply off); set but unusable says why in the log."""
+    raw_lat, raw_lon = env.get("FLIGHTS_LAT", ""), env.get("FLIGHTS_LON", "")
+    if not str(raw_lat).strip() and not str(raw_lon).strip(): return None
+    lat, lon = _coord(raw_lat), _coord(raw_lon)
+    if lat is None or lon is None or not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        log("flights OFF: FLIGHTS_LAT and FLIGHTS_LON must both be decimal degrees (for example 51.23 and -1.50), latitude -90..90, longitude -180..180")
         return None
-    if not (-90 <= lat <= 90 and -180 <= lon <= 180): return None
-    f = Flights(lat, lon, float(env.get("FLIGHTS_RADIUS_NM", "25") or 25), env.get("FLIGHTS_SOURCE", "https://api.airplanes.live/v2"),
-                lookups=env.get("FLIGHTS_LOOKUPS", "1") != "0", log=log)
-    return f
+    return Flights(lat, lon, float(env.get("FLIGHTS_RADIUS_NM", "25") or 25), env.get("FLIGHTS_SOURCE", "https://api.airplanes.live/v2"),
+                   lookups=env.get("FLIGHTS_LOOKUPS", "1") != "0", log=log)
