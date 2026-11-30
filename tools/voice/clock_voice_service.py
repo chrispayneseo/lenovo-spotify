@@ -147,8 +147,10 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
                 quiet = not in_hours(hours, clock())
                 for key, mod in (("trains", trains), ("buses", buses)):          # one answer for the Departures page; a source that fails says so in its own part
                     if mod is None: continue
-                    if quiet: out[key] = {"quiet": True, "from": hhmm(hours[0]), "until": hhmm(hours[1])}; continue         # outside the active hours no request is spent
-                    try: out[key] = mod.snapshot()
+                    if quiet and not getattr(mod, "supports_schedule", False): out[key] = {"quiet": True, "from": hhmm(hours[0]), "until": hhmm(hours[1])}; continue
+                    try:
+                        out[key] = mod.snapshot(quiet=True) if quiet else mod.snapshot()                  # outside the active hours: the timetable only, refreshed rarely
+                        if quiet: out[key]["sched"] = True; out[key]["from"] = hhmm(hours[0]); out[key]["until"] = hhmm(hours[1])
                     except Exception as e: log("departures %s: %s" % (key, type(e).__name__)); out[key] = {"error": str(e) if isinstance(e, RuntimeError) else "not reachable"}
                 self.reply(200, out)
             elif self.path.split("?")[0] == "/flights/basemap" and self.guard():

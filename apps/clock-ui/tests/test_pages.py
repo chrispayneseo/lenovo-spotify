@@ -723,6 +723,10 @@ with sync_playwright() as p:
     two = {'stops': [BU['stops'][0], {'name': 'Second Stop', 'svc': [{'line': '2', 'to': 'Chandlers Ford', 'min': 1, 'at': '12:04', 'live': True, 'state': 'ontime'}]}], 'since': 0}
     pg.evaluate("o => window.__departures(o)", {'t': 1, 'buses': two}); pg.wait_for_timeout(200)
     check(pg.evaluate("document.getElementById('pdp').className").endswith('bu') and cnt('#dpbu .dpsh') == 2 and cnt('#dpbu .dpr') == 3, "departures: buses only, two stops: each has its own heading (2 rows max for the first)")
+    pg.evaluate("o => window.__departures(o)", {'t': 1, 'trains': {'quiet': True, 'from': '07:00', 'until': '20:00'}, 'buses': {'quiet': True, 'from': '07:00', 'until': '20:00'}}); pg.wait_for_timeout(200)
+    check('Quiet hours' in txt('#dptr .dpe') and '07:00 to 20:00' in txt('#dptr .dpe') and 'Quiet hours' in txt('#dpbu .dpe') and cnt('#dptr .dpr') == 0 and cnt('#dpbu .dpr') == 0 and txt('#dptr .dph').startswith('Trains'), "departures: outside the active hours each panel says so, with the times, and shows no old rows")
+    pg.evaluate("o => window.__departures(o)", {'t': 1, 'trains': TR, 'buses': {'quiet': True, 'from': '07:00', 'until': '20:00'}}); pg.wait_for_timeout(200)
+    check(cnt('#dptr .dpr') == 4 and 'Quiet hours' in txt('#dpbu .dpe'), "departures: quiet buses do not hide the trains")
     pg.evaluate("window.__departures({off:true})"); pg.wait_for_timeout(700)
     check(dots() == dbase and tr() == 'translateX(0px)', "departures: the Dell stops serving them: the page goes and the display returns to the clock (got %s, %d dots)" % (tr(), dots()))
     pg.close()

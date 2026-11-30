@@ -134,7 +134,7 @@ def _clock_to_ts(date, hhmm, now):
     return ts
 
 
-def parse_json(raw, now):
+def parse_json(raw, now, sched=False):
     """TransportAPI live-bus JSON -> (stop name or '', [service dicts sorted by time]); raises ValueError when it has no departures."""
     try: d = json.loads(raw.decode("utf-8", "replace") if isinstance(raw, (bytes, bytearray)) else raw)
     except ValueError: raise ValueError("not JSON")
@@ -158,7 +158,7 @@ def parse_json(raw, now):
         cancelled = cancelled or bool(it.get("cancelled"))
         # Live = the service gave an expected time. (Checked against a real reply: "source" was "tnds, Vix" for EVERY departure, including ones with
         # no expected time at all, so the source text says nothing about whether a bus is being tracked; a missing expected time does.)
-        live = expd is not None and not cancelled
+        live = expd is not None and not cancelled and not sched              # sched: timetable-only view, whatever the reply says
         item = {"line": re.sub(r"\s+", " ", str(it.get("line_name") or it.get("line") or "?"))[:8], "to": re.sub(r"\s+", " ", str(it.get("direction") or it.get("destination") or ""))[:40],
                 "at": time.strftime("%H:%M", time.localtime(when)), "live": live, "min": max(0, int(round((when - now) / 60.0))) if live else None,
                 "state": "cancelled" if cancelled else "ontime", "_w": when}
@@ -196,42 +196,57 @@ class Budget:
 
 class Buses:
     def __init__(self, url, stops, auth_headers, requestor="clock", rows=MAX_ROWS, fetch=http_post_xml, ttl=180, daily_cap=25,
-                 state_path=None, log=lambda *a: None, now=time.time, query="", fmt="siri"):
-        q = str(query or "").strip().lstrip("?&")
-        self.url = url + (("&" if "?" in url else "?") + q if q else "")
+                 state_path=None, log=lambda *a: None, now=time.time, query="", fmt="siri", quiet_ttl=10800):
+        self.base_url, self.query = url, str(query or "").strip().lstrip("?&")
+        self.url = self._join(url, self.query)
         self.fmt = "json" if fmt == "json" else "siri"
+        self.supports_schedule = self.fmt == "json"          # the timetable-only view (outside the active hours) needs the JSON API
+        self.quiet_ttl = quiet_ttl
         self.stops, self.headers, self.requestor = list(stops), dict(auth_headers), requestor
         self.rows, self.fetch, self.ttl, self.log, self.now = max(1, min(MAX_ROWS, int(rows))), fetch, max(30, ttl) if fetch is http_post_xml else ttl, log, now
         self.budget = Budget(state_path, daily_cap, now)
         self.lock = threading.Lock()
         self.cache = {}                  # atco -> {"at": t, "name": str, "svc": [...], "fail_until": t, "error": str}
 
-    def call(self, atco, t):
+    @staticmethod
+    def _join(url, q): return url + (("&" if "?" in url else "?") + q if q else "")
+
+    def _query_for(self, quiet):
+        """The query string; for the timetable-only view real-time is switched off and the look-ahead widened to 10 hours, so a night-time
+        look still shows the first buses of the morning."""
+        if not quiet: return self.query
+        q = re.sub(r"(^|&)live=[^&]*", "", self.query).lstrip("&")
+        q += ("&" if q else "") + "live=false"
+        if "to_offset=" not in q: q += "&to_offset=PT10:00:00"
+        return q
+
+    def call(self, atco, t, quiet=False):
         """(url, body) for one stop: a GET with the stop in the address (json), or the SIRI request (siri)."""
-        if self.fmt == "json": return self.url.replace("{atco}", atco), None
+        if self.fmt == "json": return self._join(self.base_url, self._query_for(quiet)).replace("{atco}", atco), None
         return self.url, build_request(atco, self.requestor, t, self.rows + 3)
 
-    def parse(self, raw, t):
-        return parse_json(raw, t) if self.fmt == "json" else parse_visits(raw, t)
+    def parse(self, raw, t, quiet=False):
+        return parse_json(raw, t, sched=quiet) if self.fmt == "json" else parse_visits(raw, t)
 
-    def _ttl_for(self, c, t):
+    def _ttl_for(self, c, t, quiet=False):
         """Seconds an answer stays fresh: the normal ttl, or longer while the next bus is more than 20 minutes away (35% of the wait, up to 15 minutes),
         because nothing worth a request changes then; this stretches a small daily allowance."""
+        if quiet: return self.quiet_ttl                  # the timetable barely changes: a few hours
         soon = min((x["_w"] for x in (c["svc"] or []) if x["_w"] >= t - 60), default=None)
         if soon is None or soon - t < 1200: return self.ttl
         return min(900.0, max(self.ttl, 0.35 * (soon - t)))
 
-    def _refresh(self, atco, t):
-        c = self.cache.setdefault(atco, {"at": 0.0, "name": "", "svc": None, "fail_until": 0.0, "error": ""})
-        if c["svc"] is not None and t - c["at"] < self._ttl_for(c, t): return c
+    def _refresh(self, atco, t, quiet=False):
+        c = self.cache.setdefault((atco, quiet), {"at": 0.0, "name": "", "svc": None, "fail_until": 0.0, "error": ""})
+        if c["svc"] is not None and t - c["at"] < self._ttl_for(c, t, quiet): return c
         if t < c["fail_until"]: return c
         if not self.budget.allow():
             if c["error"] != "daily limit reached": self.log("buses: daily request cap reached")
             c["error"] = "daily limit reached"; return c
         try:
             self.budget.spend()
-            url, req = self.call(atco, t)
-            name, svc = self.parse(self.fetch(url, req, self.headers), t)
+            url, req = self.call(atco, t, quiet)
+            name, svc = self.parse(self.fetch(url, req, self.headers), t, quiet)
             c.update(at=t, name=name or c["name"], svc=svc, error="")
         except urllib.error.HTTPError as e:
             c["fail_until"] = t + BACKOFF_S; c["error"] = "rate limited" if e.code == 429 else "bus times refused (HTTP %d)" % e.code
@@ -241,12 +256,14 @@ class Buses:
             self.log("buses: %s" % type(e).__name__)             # never the message: it could contain the URL
         return c
 
-    def snapshot(self):
+    def snapshot(self, quiet=False):
+        """quiet=True: the timetable-only view for outside the active hours (JSON format only)."""
+        if quiet and not self.supports_schedule: raise RuntimeError("no timetable view for this format")
         with self.lock:
             t = self.now()
             stops, errors, newest = [], [], 0.0
             for label, atco in self.stops:
-                c = self._refresh(atco, t)
+                c = self._refresh(atco, t, quiet)
                 if c["svc"] is None:
                     errors.append(c["error"] or "no bus times yet"); continue
                 if c["error"]: errors.append(c["error"])

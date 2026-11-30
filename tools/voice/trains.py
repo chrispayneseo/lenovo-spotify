@@ -112,6 +112,8 @@ class Trains:
         self.fetch, self.ttl, self.log, self.now = fetch, max(ttl, MIN_GAP_S) if fetch is http_json else ttl, log, now
         self.lock = threading.Lock()
         self.snap, self.snap_at, self.fail_until, self.last_error = None, 0.0, 0.0, ""
+        self.supports_schedule = True
+        self.qsnap, self.qsnap_at = None, 0.0               # the timetable-only view (outside the active hours): refreshed rarely
 
     def _url(self):
         n = self.rows * 3 if self.to_crs else self.rows           # ask for more when a filter will drop some
@@ -120,7 +122,22 @@ class Trains:
         if q: u += ("&" if "?" in u else "?") + q
         return u
 
-    def snapshot(self):
+    def snapshot(self, quiet=False):
+        """quiet=True: outside the active hours: the board as a plain timetable (no status, platforms or reasons), refreshed at most every 30 minutes."""
+        if quiet:
+            with self.lock:
+                t = self.now()
+                if self.qsnap is None or (t - self.qsnap_at >= 1800 and t >= self.fail_until):
+                    try:
+                        b = normalise(self.fetch(self._url(), {"x-apikey": self.apikey}), self.rows, self.to_crs or None)
+                        b["svc"] = [{"id": x["id"], "std": x["std"], "to": x["to"], "op": x.get("op", ""), "state": "sched", "plat": ""} for x in b["svc"]]
+                        self.qsnap, self.qsnap_at = b, t
+                    except Exception as e:
+                        self.fail_until = t + BACKOFF_S
+                        self.log("trains: %s" % (("HTTP %d" % e.code) if isinstance(e, urllib.error.HTTPError) else type(e).__name__))
+                        if self.qsnap is None: raise RuntimeError("departures not reachable")
+                out = dict(self.qsnap); out["t"] = int(self.qsnap_at); out["since"] = round(max(0.0, t - self.qsnap_at), 1)
+                return out
         with self.lock:
             t = self.now()
             fresh = self.snap is not None and t - self.snap_at < self.ttl

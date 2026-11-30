@@ -2899,6 +2899,7 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
     else txt = 'Updated ' + ago(age);
     return '<div class="dpf ' + cls + '">' + esc(txt) + '</div>';
   }
+  function dpQuiet(part) { return '<div class="dpe">Quiet hours<br><span style="font-size:17px">Live times from ' + esc(part.from || '') + ' to ' + esc(part.until || '') + '</span></div>'; }
   function dpTrainRow(s) {
     var cx = s.state === 'cancelled', chip = cx ? 'Cancelled' : s.state === 'late' ? '+' + s.late + ' min' : s.state === 'delayed' ? 'Delayed' : 'On time';
     var cls = s.state === 'late' ? 'late' : (cx || s.state === 'delayed') ? 'bad' : '', parts = [];
@@ -2922,7 +2923,8 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
     var t = d.trains, h = '', i, j;
     if (t) {
       h = '<div class="dph">Trains' + (t.station && t.station.name ? ' · ' + esc(t.station.name) : '') + '</div>';
-      if (!t.svc) h += '<div class="dpe">' + esc(t.error || 'Trains are not available') + '</div>';
+      if (t.quiet) h += dpQuiet(t);
+      else if (!t.svc) h += '<div class="dpe">' + esc(t.error || 'Trains are not available') + '</div>';
       else {
         h += '<div class="dpl">'; for (i = 0; i < t.svc.length && i < 5; i++) h += dpTrainRow(t.svc[i]); h += '</div>';
         if (!t.svc.length) h += '<div class="dpe">No trains due</div>';
@@ -2934,7 +2936,8 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
     if (b) {
       var stops = b.stops || [], per = stops.length > 1 ? 2 : 5;
       h = '<div class="dph">Buses' + (stops.length === 1 && stops[0].name ? ' · ' + esc(stops[0].name) : '') + '</div>';
-      if (!b.stops) h += '<div class="dpe">' + esc(b.error || 'Buses are not available') + '</div>';
+      if (b.quiet) h += dpQuiet(b);
+      else if (!b.stops) h += '<div class="dpe">' + esc(b.error || 'Buses are not available') + '</div>';
       else {
         h += '<div class="dpl">';
         for (i = 0; i < stops.length; i++) {

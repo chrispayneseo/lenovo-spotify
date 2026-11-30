@@ -245,6 +245,27 @@ check("probe --detail shows the raw timing fields and the source text, with no s
 check("the probe masks the app id and key too", all(x in P.secrets_of({"BUSES_APP_ID": "APPID1234", "BUSES_APP_KEY": "APPKEY1234", "BUSES_URL": "https://x/y"}) for x in ("APPID1234", "APPKEY1234")))
 check("from_env: with no login at all it names the settings to use", B.from_env({"BUSES_URL": "https://x/y", "BUSES_STOPS": "1900HA100230"}, log=msgs.append) is None and "BUSES_APP_ID" in msgs[-1])
 
+# ----- the timetable-only view for outside the active hours -----
+qcalls = []
+def qfetch(url, body, headers): qcalls.append(url); return JSON_ROUTE
+bq2 = B.Buses("https://api.example/v3/stop/{atco}.json", [("A", "1900HA100230")], {}, fetch=qfetch, query="live=true&limit=10", ttl=90, quiet_ttl=10800, daily_cap=100, now=lambda: NOW, fmt="json")
+bq2.snapshot()
+qs = bq2.snapshot(quiet=True)
+check("the timetable view asks with real-time off and a 10 hour look-ahead (live=true replaced, limit kept)", qcalls[0].endswith("?live=true&limit=10") and qcalls[1].endswith("?limit=10&live=false&to_offset=PT10:00:00"))
+check("the timetable view never marks a bus live and shows clock times", all(s["live"] is False and s["min"] is None for s in qs["stops"][0]["svc"]) and qs["stops"][0]["svc"][0]["at"] == "12:05")
+st["now"] = NOW + 3600
+bq3 = B.Buses("https://api.example/v3/stop/{atco}.json", [("A", "1900HA100230")], {}, fetch=qfetch, query="live=true&to_offset=PT03:00:00", ttl=90, quiet_ttl=10800, daily_cap=100, now=lambda: st["now"], fmt="json")
+n = len(qcalls); bq3.snapshot(quiet=True); bq3.snapshot(quiet=True)
+check("a to_offset the user already set is kept, and the timetable answer stays fresh for hours", qcalls[n].endswith("?to_offset=PT03:00:00&live=false") and len(qcalls) == n + 1)
+st["now"] = NOW + 3600 + 10801; bq3.snapshot(quiet=True)
+check("after the timetable lifetime it is asked again", len(qcalls) == n + 2)
+bq4 = B.Buses("https://api.example/siri", [("A", "1900HA100230")], {}, fetch=qfetch, daily_cap=100, now=lambda: NOW)
+try: bq4.snapshot(quiet=True); check("the SIRI format has no timetable view", False)
+except RuntimeError: check("the SIRI format has no timetable view", bq4.supports_schedule is False)
+bq5 = B.Buses("https://api.example/v3/stop/{atco}.json", [("A", "1900HA100230")], {}, fetch=qfetch, query="live=true", ttl=90, daily_cap=100, now=lambda: NOW, fmt="json")
+n = len(qcalls); bq5.snapshot(quiet=True); bq5.snapshot()
+check("the live view and the timetable view keep separate answers (switching at 07:00 or 20:00 fetches fresh)", len(qcalls) == n + 2)
+st["now"] = NOW
 TOK = "t" * 20
 def serve(bu, tr=None):
     srv = svc.make_server(TOK, type("W", (), {"name": "stub"})(), "/nonexistent", "127.0.0.1", 0, log=lambda *a: None, buses=bu, trains=tr)

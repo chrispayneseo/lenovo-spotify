@@ -144,7 +144,14 @@ def serve3(hours, when):
     threading.Thread(target=srv.serve_forever, daemon=True).start(); return srv
 n0, b0 = len(calls), CountBuses.n
 code, body = get(serve3((420, 1200), at(6, 59)), "/departures")
-check("outside the hours both parts say quiet, with the times, and no provider is asked", code == 200 and body["trains"] == {"quiet": True, "from": "07:00", "until": "20:00"} and body["buses"]["quiet"] is True and len(calls) == n0 and CountBuses.n == b0)
+check("outside the hours, trains show the timetable only (no status, platform or reason), marked sched with the active hours", code == 200 and body["trains"]["sched"] is True and body["trains"]["from"] == "07:00" and body["trains"]["until"] == "20:00"
+      and all(x["state"] == "sched" and x["plat"] == "" and "why" not in x and "late" not in x for x in body["trains"]["svc"]) and len(body["trains"]["svc"]) == 6)
+check("outside the hours a source with no timetable view just says quiet, and is not asked", body["buses"] == {"quiet": True, "from": "07:00", "until": "20:00"} and CountBuses.n == b0)
+tq = T.Trains("https://api.example/{crs}", KEY, "TST", fetch=fetch, now=lambda: state["now"])
+state["now"] = 20000.0; tq.snapshot(quiet=True); nq = len(calls); state["now"] += 600; tq.snapshot(quiet=True)
+check("the trains timetable view is refreshed at most every 30 minutes", len(calls) == nq)
+state["now"] += 1300; tq.snapshot(quiet=True)
+check("and after 30 minutes it is asked again", len(calls) == nq + 1)
 code, body = get(serve3((420, 1200), at(7)), "/departures")
 check("inside the hours the providers are asked as usual", code == 200 and len(body["trains"]["svc"]) == 6 and "stops" in body["buses"] and CountBuses.n == b0 + 1)
 code, body = get(serve3((420, 1200), at(3)), "/departures?check=1")
