@@ -21,7 +21,8 @@ Credentials and the URL are never logged or served. Each refresh costs one reque
   BUSES_STOPS         ATCO codes, comma separated, up to 3; optionally Label=ATCO to name a stop, e.g. Market=1900HA100230,1900HA100229
   BUSES_USER, BUSES_PASS   HTTP basic login (also used as the SIRI RequestorRef unless BUSES_REQUESTOR is set)
   BUSES_APIKEY        instead of a login: a key sent in the header named by BUSES_APIKEY_HEADER (default x-apikey)
-  BUSES_QUERY         instead of either: query-string credentials added to the URL, e.g. app_id=...&app_key=... (TransportAPI's style; secret)
+  BUSES_APP_ID, BUSES_APP_KEY   TransportAPI's two credentials, sent in the X-App-Id / X-App-Key headers (preferred: they stay out of the URL)
+  BUSES_QUERY         query-string text added to the URL: other options (live=true&limit=10) or, instead of the headers, app_id=...&app_key=...
   BUSES_DAILY_CAP     requests per day, default 25 (raise it only if your plan allows more)
   BUSES_TTL           seconds between fetches per stop, default 180 (not below 30)
   BUSES_STATE         file for the daily counter, default ~/work/clock-voice/buses-hits.json
@@ -45,13 +46,15 @@ def http_post_xml(url, body, headers, timeout=15):
         return r.read(2 * 1024 * 1024)
 
 
-def build_request(atco, requestor, now):
-    ts = datetime.datetime.fromtimestamp(now, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+def build_request(atco, requestor, now, visits=8, preview="PT3H"):
+    """The SIRI-SM request in the shape TransportAPI documents for POST /nextbuses (namespace http://www.siri.org.uk/, optional visit limit and preview window)."""
+    ts = datetime.datetime.fromtimestamp(now, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     return ('<?xml version="1.0" encoding="UTF-8"?>'
-            '<Siri version="1.0" xmlns="http://www.siri.org.uk/siri"><ServiceRequest>'
+            '<Siri version="1.0" xmlns="http://www.siri.org.uk/"><ServiceRequest>'
             "<RequestTimestamp>%s</RequestTimestamp><RequestorRef>%s</RequestorRef>"
             '<StopMonitoringRequest version="1.0"><RequestTimestamp>%s</RequestTimestamp><MessageIdentifier>1</MessageIdentifier>'
-            "<MonitoringRef>%s</MonitoringRef></StopMonitoringRequest></ServiceRequest></Siri>") % (ts, escape(requestor), ts, escape(atco))
+            "<MonitoringRef>%s</MonitoringRef><MaximumStopVisits>%d</MaximumStopVisits><PreviewInterval>%s</PreviewInterval>"
+            "</StopMonitoringRequest></ServiceRequest></Siri>") % (ts, escape(requestor), ts, escape(atco), int(visits), escape(preview))
 
 
 def _local(tag):
@@ -100,8 +103,11 @@ def parse_visits(xml_bytes, now):
         if when is None: continue
         if when < now - 60: continue                                                  # already gone
         line = re.sub(r"\s+", " ", _child_text(mvj, "PublishedLineName", "LineName", "LineRef"))[:8]
-        dest = re.sub(r"\s+", " ", _child_text(mvj, "DestinationName", "DestinationDisplay"))[:40]
-        monitored = _child_text(mvj, "Monitored").lower() == "true"
+        dest = re.sub(r"\s+", " ", _child_text(mvj, "DestinationName", "DestinationDisplay", "DirectionName"))[:40]
+        mon = _child_text(mvj, "Monitored").lower()
+        # a reply with a Monitored flag is believed; one without (TransportAPI's) counts as live only when the expected time differs from the
+        # timetable, because "expected = aimed" cannot tell a tracked bus from a timetable fallback (an on-time live bus then shows its clock time)
+        monitored = (mon == "true") if mon else (expd is not None and aimed is not None and abs(expd - aimed) >= 30)
         cancelled = _child_text(visit, "Cancellation").lower() == "true"
         live = monitored and expd is not None and not cancelled
         item = {"line": line or "?", "to": dest, "at": datetime.datetime.fromtimestamp(when).strftime("%H:%M"), "live": live,
@@ -139,14 +145,20 @@ def parse_json(raw, now):
     out = []
     for it in deps:
         if not isinstance(it, dict): continue
-        date = it.get("expected_departure_date") or it.get("date") or it.get("aimed_departure_date") or ""
-        aimed = _clock_to_ts(it.get("aimed_departure_date") or it.get("date") or date, it.get("aimed_departure_time"), now)
-        expd = _clock_to_ts(date, it.get("expected_departure_time") or it.get("best_departure_estimate"), now)
+        ad = ((it.get("aimed") or {}).get("departure") or {}) if isinstance(it.get("aimed"), dict) else {}
+        ed = ((it.get("expected") or {}).get("departure") or {}) if isinstance(it.get("expected"), dict) else {}
+        date = it.get("expected_departure_date") or ed.get("date") or it.get("date") or it.get("aimed_departure_date") or ad.get("date") or ""
+        aimed = _clock_to_ts(it.get("aimed_departure_date") or ad.get("date") or it.get("date") or date, it.get("aimed_departure_time") or ad.get("time"), now)
+        expd = _clock_to_ts(date, it.get("expected_departure_time") or ed.get("time") or it.get("best_departure_estimate"), now)
         when = expd if expd is not None else aimed
         if when is None or when < now - 60: continue
-        src = str(it.get("source") or "").lower()
-        cancelled = bool(it.get("cancelled")) or "cancel" in str(it.get("status") or "").lower()
-        live = expd is not None and not cancelled and "timetable" not in src and "tnds" not in src and "sched" not in src
+        stt = it.get("status")
+        if isinstance(stt, dict): cancelled = bool((stt.get("cancellation") or {}).get("value")) if isinstance(stt.get("cancellation"), dict) else bool(stt.get("cancelled"))
+        else: cancelled = "cancel" in str(stt or "").lower()
+        cancelled = cancelled or bool(it.get("cancelled"))
+        # "source" lists where the times came from, e.g. "tnds, Countdown instant" (timetable plus a live feed) or just "tnds" (timetable only)
+        toks = [x.strip().lower() for x in str(it.get("source") or "").split(",") if x.strip()]
+        live = expd is not None and not cancelled and any(x != "tnds" and "timetable" not in x and "schedul" not in x for x in toks)
         item = {"line": re.sub(r"\s+", " ", str(it.get("line_name") or it.get("line") or "?"))[:8], "to": re.sub(r"\s+", " ", str(it.get("direction") or it.get("destination") or ""))[:40],
                 "at": time.strftime("%H:%M", time.localtime(when)), "live": live, "min": max(0, int(round((when - now) / 60.0))) if live else None,
                 "state": "cancelled" if cancelled else "ontime", "_w": when}
@@ -197,7 +209,7 @@ class Buses:
     def call(self, atco, t):
         """(url, body) for one stop: a GET with the stop in the address (json), or the SIRI request (siri)."""
         if self.fmt == "json": return self.url.replace("{atco}", atco), None
-        return self.url, build_request(atco, self.requestor, t)
+        return self.url, build_request(atco, self.requestor, t, self.rows + 3)
 
     def parse(self, raw, t):
         return parse_json(raw, t) if self.fmt == "json" else parse_visits(raw, t)
@@ -256,11 +268,13 @@ def from_env(env, log=lambda *a: None):
     if not stops and not problems: problems.append("BUSES_STOPS is empty")
     if len(stops) > MAX_STOPS: problems.append("at most %d stops" % MAX_STOPS)
     user, pw, key = str(env.get("BUSES_USER", "")), str(env.get("BUSES_PASS", "")), str(env.get("BUSES_APIKEY", "")).strip()
+    app_id, app_key = str(env.get("BUSES_APP_ID", "")).strip(), str(env.get("BUSES_APP_KEY", "")).strip()
     headers = {}
-    if user and pw: headers["Authorization"] = "Basic " + base64.b64encode(("%s:%s" % (user, pw)).encode("utf-8")).decode("ascii")
+    if app_id and app_key: headers["X-App-Id"] = app_id; headers["X-App-Key"] = app_key
+    elif user and pw: headers["Authorization"] = "Basic " + base64.b64encode(("%s:%s" % (user, pw)).encode("utf-8")).decode("ascii")
     elif len(key) >= 8: headers[str(env.get("BUSES_APIKEY_HEADER", "") or "x-apikey").strip()] = key
-    elif len(str(env.get("BUSES_QUERY", "")).strip()) >= 8: pass                     # credentials travel in the query string instead
-    else: problems.append("set BUSES_USER and BUSES_PASS, or BUSES_APIKEY, or BUSES_QUERY")
+    elif "app_key=" in str(env.get("BUSES_QUERY", "")): pass                       # credentials travel in the query string instead
+    else: problems.append("set BUSES_APP_ID and BUSES_APP_KEY (or BUSES_USER and BUSES_PASS, or BUSES_APIKEY, or app_id/app_key in BUSES_QUERY)")
     if problems:
         log("buses OFF: " + "; ".join(problems)); return None
     return Buses(url, stops[:MAX_STOPS], headers, requestor=str(env.get("BUSES_REQUESTOR", "") or user or "clock"),

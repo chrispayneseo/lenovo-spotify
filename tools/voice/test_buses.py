@@ -177,6 +177,46 @@ base = "http://127.0.0.1:%d/x" % hs.server_address[1]
 B.http_post_xml(base, None, {"x-apikey": "k1"}); B.http_post_xml(base, "<a/>", {"x-apikey": "k2"})
 check("http: no body is a GET without a content type; a body is a POST as XML", seen[0][0] == "GET" and seen[0][1] == "k1" and seen[0][2] is None and seen[1][0] == "POST" and seen[1][2].startswith("text/xml") and seen[1][3] == b"<a/>")
 
+# ----- shapes taken from TransportAPI's own documentation -----
+def tapi_siri(*visits):
+    return ('<Siri xmlns="http://www.siri.org.uk/" version="1.0"><ServiceDelivery><ResponseTimestamp>%s</ResponseTimestamp><StopMonitoringDelivery version="1.0">'
+            "<ResponseTimestamp>%s</ResponseTimestamp>%s</StopMonitoringDelivery></ServiceDelivery></Siri>") % (iso(0), iso(0), "".join(visits))
+def tapi_visit(line, direction, aimed, expd):
+    return ("<MonitoredStopVisit><RecordedAtTime>%s</RecordedAtTime><MonitoringRef>1900HA100230</MonitoringRef><MonitoredVehicleJourney>"
+            "<FramedVehicleJourneyRef><DataFrameRef>-</DataFrameRef><DatedVehicleJourneyRef>-</DatedVehicleJourneyRef></FramedVehicleJourneyRef><VehicleMode>bus</VehicleMode>"
+            "<PublishedLineName>%s</PublishedLineName><DirectionName>%s</DirectionName><OperatorRef>BLUS</OperatorRef><MonitoredCall>"
+            "<AimedDepartureTime>%s</AimedDepartureTime><ExpectedDepartureTime>%s</ExpectedDepartureTime></MonitoredCall></MonitoredVehicleJourney></MonitoredStopVisit>") % (iso(0), line, direction, iso(aimed), iso(expd))
+tn, ts_ = B.parse_visits(tapi_siri(tapi_visit("A4", "Cippenham, Moreton", 300, 300), tapi_visit("X7", "Southampton", 600, 780)).encode(), NOW)
+tb = {x["line"]: x for x in ts_}
+check("TransportAPI SIRI: DirectionName is the destination; no stop name in the reply is fine", tb["A4"]["to"] == "Cippenham, Moreton" and tn == "")
+check("TransportAPI SIRI (no Monitored flag): expected = aimed is shown as a timetable time, a differing expected time is live and late", tb["A4"]["live"] is False and tb["A4"]["at"] == "12:05"
+      and tb["X7"]["live"] is True and tb["X7"]["state"] == "late" and tb["X7"]["late"] == 3 and tb["X7"]["min"] == 13)
+rq = B.build_request("1900HA100230", "clock", NOW, visits=8, preview="PT3H")
+check("the SIRI request uses TransportAPI's namespace and asks for a limited number of visits over a preview window", 'xmlns="http://www.siri.org.uk/"' in rq and "<MaximumStopVisits>8</MaximumStopVisits>" in rq and "<PreviewInterval>PT3H</PreviewInterval>" in rq and rq.count("<MonitoringRef>") == 1)
+def tapi_item(line, direction, aimed, expd, source, cancelled=False):
+    return {"id": "https://example/x", "mode": "bus", "dir": "outbound", "line": line, "line_name": line, "direction": direction, "operator": "BLUS", "operator_name": "Bluestar",
+            "date": "2026-11-30", "aimed_departure_time": hm(aimed), "aimed": {"arrival": {"date": "2026-11-30", "time": hm(aimed)}, "departure": {"date": "2026-11-30", "time": hm(aimed)}},
+            "expected_departure_date": "2026-11-30", "expected_departure_time": hm(expd), "expected": {"departure": {"date": "2026-11-30", "time": hm(expd)}},
+            "best_departure_estimate": hm(aimed), "status": {"cancellation": {"value": cancelled, "reason": "Vehicle malfunction" if cancelled else None}, "occupancy": {"types": []}}, "source": source}
+STOPTT = json.dumps({"request_time": "2026-11-30T12:00:00+00:00", "atcocode": "1900HA100230", "smscode": "hamapmjw", "name": "Romsey Bus Station (Stop A)", "stop_name": "Romsey Bus Station",
+    "departures": {"all": [tapi_item("X7", "Southampton", 300, 300, "tnds, Countdown instant"), tapi_item("36", "Winchester", 600, 840, "tnds, Countdown instant"),
+                           tapi_item("66", "Salisbury", 1800, 1800, "tnds"), tapi_item("2", "Chandlers Ford", 900, 900, "tnds, Countdown instant", cancelled=True),
+                           tapi_item("4", "Gone", -600, -600, "tnds")]}}).encode()
+sn, ss = B.parse_json(STOPTT, NOW)
+sb = {x["line"]: x for x in ss}
+check("TransportAPI stop_timetables: the stop's own name, the list under departures.all, departed buses dropped", sn == "Romsey Bus Station" and [x["line"] for x in ss] == ["X7", "36", "2", "66"])
+check("TransportAPI stop_timetables: 'tnds, Countdown instant' is live, plain 'tnds' is timetable only", sb["X7"]["live"] is True and sb["X7"]["min"] == 5 and sb["36"]["state"] == "late" and sb["36"]["late"] == 4 and sb["66"]["live"] is False and sb["66"]["at"] == "12:30")
+check("TransportAPI stop_timetables: status.cancellation.value decides cancelled, and a False does not cancel the rest", sb["2"]["state"] == "cancelled" and sb["2"]["live"] is False and sb["X7"]["state"] == "ontime" and sb["66"]["state"] == "ontime")
+ni = tapi_item("9", "Nested only", 600, 600, "tnds, Countdown instant")
+for k in ("aimed_departure_time", "expected_departure_time", "date", "expected_departure_date", "best_departure_estimate"): ni.pop(k)
+check("TransportAPI stop_timetables: times are read from the nested aimed/expected blocks too", B.parse_json(json.dumps({"departures": {"all": [ni]}}), NOW)[1][0]["at"] == "12:10")
+ha = B.from_env({"BUSES_URL": "https://transportapi.com/v3/uk/bus/stop_timetables/{atco}.json", "BUSES_FORMAT": "json", "BUSES_STOPS": "Market=1900HA100230,1900HA100229",
+                 "BUSES_APP_ID": "APPID1234", "BUSES_APP_KEY": "APPKEY1234", "BUSES_QUERY": "live=true&limit=10"})
+check("from_env: TransportAPI's id and key go in the X-App-Id and X-App-Key headers, the query holds only options", ha is not None and ha.headers == {"X-App-Id": "APPID1234", "X-App-Key": "APPKEY1234"}
+      and ha.call("1900HA100230", NOW)[0] == "https://transportapi.com/v3/uk/bus/stop_timetables/1900HA100230.json?live=true&limit=10" and ha.call("1900HA100230", NOW)[1] is None)
+check("the probe masks the app id and key too", all(x in P.secrets_of({"BUSES_APP_ID": "APPID1234", "BUSES_APP_KEY": "APPKEY1234", "BUSES_URL": "https://x/y"}) for x in ("APPID1234", "APPKEY1234")))
+check("from_env: with no login at all it names the settings to use", B.from_env({"BUSES_URL": "https://x/y", "BUSES_STOPS": "1900HA100230"}, log=msgs.append) is None and "BUSES_APP_ID" in msgs[-1])
+
 TOK = "t" * 20
 def serve(bu, tr=None):
     srv = svc.make_server(TOK, type("W", (), {"name": "stub"})(), "/nonexistent", "127.0.0.1", 0, log=lambda *a: None, buses=bu, trains=tr)

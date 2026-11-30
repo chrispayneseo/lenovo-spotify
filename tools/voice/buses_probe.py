@@ -15,7 +15,7 @@ import buses as B
 
 def secrets_of(env):
     out = set()
-    for k in ("BUSES_URL", "BUSES_PASS", "BUSES_APIKEY", "BUSES_USER", "BUSES_QUERY"):
+    for k in ("BUSES_URL", "BUSES_PASS", "BUSES_APIKEY", "BUSES_USER", "BUSES_QUERY", "BUSES_APP_ID", "BUSES_APP_KEY"):
         v = str(env.get(k, "")).strip()
         if len(v) >= 4: out.add(v)
     for part in str(env.get("BUSES_QUERY", "")).replace("?", "&").split("&"):         # each value in app_id=...&app_key=...
