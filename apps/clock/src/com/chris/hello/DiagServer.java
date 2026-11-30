@@ -38,6 +38,11 @@ final class DiagServer {
     private final Updater updater;
     private final Speaker speaker;
 
+    /** Extra status lines for the page (weather, football, agenda, deck ...), supplied by the activity. */
+    interface Extra { String lines(); }
+    private Extra extra;
+    DiagServer extra(Extra e) { this.extra = e; return this; }
+
     DiagServer(Context ctx, Updater updater, Speaker speaker) { this.ctx = ctx; this.updater = updater; this.speaker = speaker; }
 
     /** Adds a line to the timeline (thread-safe, bounded). */
@@ -111,6 +116,7 @@ final class DiagServer {
         sb.append("clock diag ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date()))
           .append("  uptime ").append(SystemClock.elapsedRealtime() / 1000).append("s\n\n");
         sb.append(updater.status()).append('\n').append(updater.diag()).append("\n\n");
+        try { if (extra != null) sb.append(extra.lines()).append("\n"); } catch (Throwable e) { sb.append("extra: ").append(e).append('\n'); }
         try { for (String l : updater.diagSystem()) sb.append(l).append('\n'); } catch (Throwable e) { sb.append("diagSystem: ").append(e).append('\n'); }
         sb.append("\nHOME candidates: ");
         try {

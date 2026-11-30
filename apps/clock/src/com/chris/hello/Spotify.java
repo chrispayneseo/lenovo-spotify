@@ -28,6 +28,10 @@ final class Spotify {
     private final SharedPreferences prefs;
     private final String clientId;
     private String refreshToken;
+    private final TokenSwap swap;                 // candidate-then-promote token choice (see TokenSwap)
+    private String seenCandidate = "";
+    /** Set by SpotifyReceiver: the next call fetches a fresh access token at once (so a new refresh token is tried now, not in an hour). */
+    static volatile boolean expireNow;
     private String accessToken;
     private long accessExpiresAt;
     /** Epoch millis before which no API call should be made (429 Retry-After). */
@@ -42,7 +46,17 @@ final class Spotify {
             prefs.edit().putString("seed_tag", seedTag).putString("refresh", seedRefreshToken == null ? "" : seedRefreshToken).apply();
         }
         this.refreshToken = prefs.getString("refresh", "");
+        this.swap = new TokenSwap(refreshToken);
     }
+
+    /** A new refresh token pushed over adb (SpotifyReceiver). It is only a candidate until a refresh with it works. */
+    static void saveCandidate(Context c, String token) {
+        c.getSharedPreferences("spotify", Context.MODE_PRIVATE).edit().putString("candidate", token).apply();
+        expireNow = true;
+    }
+
+    /** One line for the log view: how the token swap is going (empty when there is none). */
+    String tokenNote() { return swap.note(); }
 
     boolean configured() { return clientId != null && clientId.length() > 0 && refreshToken != null && refreshToken.length() > 0; }
 
@@ -85,21 +99,40 @@ final class Spotify {
     }
 
     private void refresh() throws Exception {
-        String form = "grant_type=refresh_token&client_id=" + URLEncoder.encode(clientId, "UTF-8")
-                + "&refresh_token=" + URLEncoder.encode(refreshToken, "UTF-8");
-        Resp r = http("POST", TOKEN_URL, "application/x-www-form-urlencoded", form.getBytes("UTF-8"), null);
-        if (r.code != 200) throw new Exception("token refresh HTTP " + r.code + " " + r.body);
-        JSONObject j = new JSONObject(r.body);
-        accessToken = j.getString("access_token");
-        accessExpiresAt = System.currentTimeMillis() + (j.optLong("expires_in", 3600) - 60) * 1000L;
-        String nr = j.optString("refresh_token", "");
-        if (nr.length() > 0 && !nr.equals(refreshToken)) {
-            refreshToken = nr;
-            prefs.edit().putString("refresh", nr).apply();
+        String cand = prefs.getString("candidate", "");
+        if (cand.length() > 0 && !cand.equals(seenCandidate)) { seenCandidate = cand; swap.setCandidate(cand); }
+        Exception last = null;
+        for (String tok : swap.order()) {
+            String form = "grant_type=refresh_token&client_id=" + URLEncoder.encode(clientId, "UTF-8")
+                    + "&refresh_token=" + URLEncoder.encode(tok, "UTF-8");
+            Resp r = http("POST", TOKEN_URL, "application/x-www-form-urlencoded", form.getBytes("UTF-8"), null);
+            if (r.code != 200) {
+                Exception e = new Exception("token refresh HTTP " + r.code + " " + r.body);
+                if (r.code != 400 && r.code != 401) throw e;           // Spotify busy or down: not the token's fault, so it does not count against a candidate
+                swap.result(tok, false); saveSwap(); last = e;
+                continue;                                              // a failed candidate falls back to the old token in the same call
+            }
+            swap.result(tok, true);
+            JSONObject j = new JSONObject(r.body);
+            accessToken = j.getString("access_token");
+            accessExpiresAt = System.currentTimeMillis() + (j.optLong("expires_in", 3600) - 60) * 1000L;
+            swap.rotate(tok, j.optString("refresh_token", ""));
+            saveSwap();
+            return;
         }
+        throw last != null ? last : new Exception("no refresh token");
+    }
+
+    /** Keeps the stored tokens in step with TokenSwap: the active token, and the candidate only while it is still pending. */
+    private void saveSwap() {
+        refreshToken = swap.active();
+        SharedPreferences.Editor e = prefs.edit().putString("refresh", refreshToken);
+        if (!swap.hasCandidate()) { e.remove("candidate"); seenCandidate = ""; }
+        e.apply();
     }
 
     private String token() throws Exception {
+        if (expireNow) { expireNow = false; accessToken = null; }
         if (accessToken == null || System.currentTimeMillis() >= accessExpiresAt) refresh();
         return accessToken;
     }
@@ -177,6 +210,8 @@ final class Spotify {
         o.put("duration", item.optLong("duration_ms") / 1000.0);
         o.put("progress", p.optLong("progress_ms") / 1000.0);
         o.put("playing", p.optBoolean("is_playing"));
+        o.put("shuffle", p.optBoolean("shuffle_state"));
+        o.put("repeat", p.optString("repeat_state", "off"));
         JSONObject d = p.optJSONObject("device");
         if (d != null) {
             o.put("device", d.optString("name"));
@@ -214,12 +249,34 @@ final class Spotify {
         return out;
     }
 
+    private static String dev(String deviceId, String sep) throws Exception {
+        return deviceId != null && deviceId.length() > 0 ? sep + "device_id=" + URLEncoder.encode(deviceId, "UTF-8") : "";
+    }
+
+    // ---- start from the clock (StartFlow): search, devices, history, lookups, play, queue ----
+    Resp search(String q, String types, int limit) throws Exception { return api("GET", "/search?q=" + URLEncoder.encode(q, "UTF-8") + "&type=" + types + "&limit=" + limit, null); }
+    Resp devicesRaw() throws Exception { return api("GET", "/me/player/devices", null); }
+    Resp recentlyPlayedRaw() throws Exception { return api("GET", "/me/player/recently-played?limit=50", null); }
+    /** Name and pictures of an artist or playlist from its uri (spotify:artist:ID / spotify:playlist:ID). */
+    Resp lookup(String uri) throws Exception {
+        String[] p = uri.split(":");
+        if (p.length == 3 && "artist".equals(p[1])) return api("GET", "/artists/" + p[2], null);
+        if (p.length == 3 && "playlist".equals(p[1])) return api("GET", "/playlists/" + p[2] + "?fields=name,images", null);
+        throw new Exception("cannot look up " + uri);
+    }
+    Resp playRaw(String deviceId, JSONObject body) throws Exception { return api("PUT", "/me/player/play" + dev(deviceId, "?"), body.toString()); }
+    Resp queueAdd(String uri) throws Exception { return api("POST", "/me/player/queue?uri=" + URLEncoder.encode(uri, "UTF-8"), null); }
+
     int command(String cmd, String arg, String deviceId) throws Exception {
         String dq = (deviceId != null && deviceId.length() > 0) ? "device_id=" + URLEncoder.encode(deviceId, "UTF-8") : "";
         if ("play".equals(cmd)) return api("PUT", "/me/player/play" + (dq.length() > 0 ? "?" + dq : ""), null).code;
         if ("pause".equals(cmd)) return api("PUT", "/me/player/pause" + (dq.length() > 0 ? "?" + dq : ""), null).code;
         if ("next".equals(cmd)) return api("POST", "/me/player/next" + (dq.length() > 0 ? "?" + dq : ""), null).code;
         if ("prev".equals(cmd)) return api("POST", "/me/player/previous" + (dq.length() > 0 ? "?" + dq : ""), null).code;
+        if ("shuffle_on".equals(cmd) || "shuffle_off".equals(cmd))
+            return api("PUT", "/me/player/shuffle?state=" + ("shuffle_on".equals(cmd) ? "true" : "false") + (dq.length() > 0 ? "&" + dq : ""), null).code;
+        if ("repeat_off".equals(cmd) || "repeat_context".equals(cmd) || "repeat_track".equals(cmd))
+            return api("PUT", "/me/player/repeat?state=" + cmd.substring(7) + (dq.length() > 0 ? "&" + dq : ""), null).code;
         if ("seek".equals(cmd)) {
             return api("PUT", "/me/player/seek?position_ms=" + arg + (dq.length() > 0 ? "&" + dq : ""), null).code;
         }

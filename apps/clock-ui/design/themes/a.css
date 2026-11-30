@@ -1,0 +1,53 @@
+/* OPTION A: AURORA. Light and airy. Soft pastel light fields behind frosted white glass by day; deep indigo with violet, rose and teal glows
+   by night. Friendly geometric type (Figtree). Violet-to-rose accent. */
+:root{--font:"Figtree","Inter",Arial,sans-serif;--font-num:"Figtree","Inter",Arial,sans-serif}
+
+html[data-theme=day]{
+  --ink:#1d1a3d;--ink2:rgba(29,26,61,.72);
+  --wall:radial-gradient(62% 78% at 10% 6%,rgba(255,190,222,.95),transparent 62%),radial-gradient(56% 72% at 94% 4%,rgba(184,220,255,.95),transparent 60%),
+    radial-gradient(72% 84% at 88% 100%,rgba(198,255,226,.9),transparent 60%),radial-gradient(62% 72% at 2% 100%,rgba(255,228,184,.92),transparent 60%),#f2edff;
+  --glass:rgba(255,255,255,.55);--glass-strong:rgba(255,255,255,.8);--glass-brd:rgba(255,255,255,.9);--glass-hi:#fff;
+  --shadow:0 12px 32px rgba(92,64,178,.15);--sheet:rgba(255,255,255,.8);--scrim:rgba(70,50,140,.28);--vscrim:rgba(24,14,70,.66);
+  --accent:#7b5cff;--accent2:#ff69a8;--on-accent:#fff;--track:rgba(29,26,61,.13);
+  --digit-top:rgba(255,255,255,.96);--digit-bot:rgba(255,255,255,.6);--seam-c:rgba(123,92,255,.22);--digit:#1d1a3d;
+}
+html[data-theme=night]{
+  --ink:#f5f2ff;--ink2:rgba(245,242,255,.62);
+  --wall:radial-gradient(60% 80% at 8% 0%,rgba(112,72,255,.6),transparent 60%),radial-gradient(54% 70% at 100% 0%,rgba(255,72,150,.34),transparent 60%),
+    radial-gradient(70% 82% at 92% 106%,rgba(0,196,214,.38),transparent 60%),radial-gradient(60% 70% at 0% 106%,rgba(70,110,255,.34),transparent 60%),#080a1c;
+  --glass:rgba(255,255,255,.09);--glass-strong:rgba(255,255,255,.17);--glass-brd:rgba(255,255,255,.17);--glass-hi:rgba(255,255,255,.3);
+  --shadow:0 12px 40px rgba(0,0,0,.45);--sheet:rgba(30,26,64,.78);--scrim:rgba(4,4,20,.5);
+  --accent:#9a82ff;--accent2:#ff7ab4;--on-accent:#fff;--track:rgba(255,255,255,.2);
+  --digit-top:rgba(255,255,255,.2);--digit-bot:rgba(255,255,255,.07);--seam-c:rgba(0,0,0,.4);--digit:#f5f2ff;
+}
+html[data-theme=night][data-tint=amber]{
+  --ink:#ffc27a;--ink2:rgba(255,194,122,.68);
+  --wall:radial-gradient(60% 80% at 10% 0%,rgba(190,86,10,.5),transparent 60%),radial-gradient(60% 80% at 95% 105%,rgba(140,60,6,.5),transparent 60%),radial-gradient(40% 50% at 100% 0%,rgba(110,40,6,.4),transparent 60%),#0a0502;
+  --glass:rgba(255,170,80,.08);--glass-strong:rgba(255,170,80,.16);--glass-brd:rgba(255,170,80,.2);--glass-hi:rgba(255,190,120,.3);
+  --sheet:rgba(50,24,6,.8);--scrim:rgba(10,4,0,.55);--accent:#ff9a3c;--accent2:#ffd27a;--on-accent:#2a1202;--track:rgba(255,170,80,.22);
+  --digit-top:rgba(255,170,80,.2);--digit-bot:rgba(255,170,80,.07);--digit:#ffc27a;
+}
+html{--bg:#f2edff;--tile:var(--glass);--tile2:var(--glass-strong);--panel:var(--glass);--line:var(--track);--seam:transparent;--muted:var(--ink2);--fg:var(--ink)}
+html[data-theme=night]{--bg:#080a1c}
+html[data-theme=night][data-tint=amber]{--bg:#0a0502}
+
+/* per page colour: focus warms up, weather cools down */
+#pf{--accent:#ff7a45;--accent2:#ffb347}
+html[data-theme=night] #pf{--accent:#ff8a5c;--accent2:#ffc070}
+#p3{--accent:#3d9bff;--accent2:#35d6c4}
+#pd{--accent:#7b5cff;--accent2:#ff69a8}
+/* player pages sit on the album colours: white glass, white ink */
+#p1,#p2{--fg:#fff;--muted:rgba(255,255,255,.74);--panel:rgba(255,255,255,.16);--tile:rgba(255,255,255,.16);--line:rgba(255,255,255,.3);--ink:#fff;--ink2:rgba(255,255,255,.74);--glass:rgba(255,255,255,.16);--glass-strong:rgba(255,255,255,.28);--glass-brd:rgba(255,255,255,.32);--glass-hi:rgba(255,255,255,.5);
+  --accent:#fff;--accent2:#ece4ff;--on-accent:#2b1a66;--track:rgba(255,255,255,.3);--shadow:0 10px 30px rgba(0,0,0,.25)}
+
+/* big numerals get the gradient */
+html[data-face=light] #lt{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+html[data-face=light] #ltc{opacity:.5}
+#wtemp{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+#rgsvg circle,#fring circle{stroke-width:11}
+#rgt{color:var(--ink)}
+.flip{font-weight:600}
+svg.wic{stroke-width:1.9}
+#wxt,#wxt svg{color:var(--ink)}
+#wxrain i{background:linear-gradient(rgba(123,92,255,0),var(--accent))}
+#wtoast{color:var(--ink)}

@@ -1,0 +1,51 @@
+/* Shared by the art-movement themes (no glass): undoes base.css blur/gradients and drives surfaces from per-theme tokens.
+   Tokens a theme sets: --surf (card fill) --edge (border colour) --bw (border width) --r (card radius) --r-sm --r-btn (round buttons)
+   --sh (card shadow) --paper (sheets / panel fill) --accent --accent2 --on-accent --ink --ink2 --wall --track --knob-r --bar-h */
+:root{--surf:rgba(255,255,255,.7);--edge:#000;--bw:1px;--sh:none;--paper:#fff;--r-btn:50%;--knob-r:50%;--bar-h:8px;--r-art:0}
+.fp,.dkb,.cpt,#devbtn,#qbtn,.btn,#fchip span,#wtoast,.fb,#dkpick button,#micbtn,#wweek,#whours,.cpa{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--surf);border:var(--bw) solid var(--edge);color:var(--ink);box-shadow:var(--sh)}
+.fp,.dkb{border-radius:var(--r)}
+.cpt,.cpa,#whours,#wweek{border-radius:var(--r)}
+#devbtn,#qbtn,#fchip span,.fb,#dkpick button,#wtoast{border-radius:var(--r-sm)}
+.btn{border-radius:var(--r-btn)}
+.fp:active,.dkb:active,.cpt:active,.btn:active,.fb:active{background:var(--acc)}
+.fp.last,.dkb.on,.cpt.on,.fb.on,.btn.big,.cpa.on,#dkpick button.on,#fdone .fcheck{background:var(--acc)!important;color:var(--on-accent);border-color:var(--edge);box-shadow:var(--sh)}
+.fp.last span,.fp.last b{color:var(--on-accent)}
+.btn.big{box-shadow:var(--sh)}
+#sheet,#qsheet,#dksheet{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--scrim)}
+#sheetbox,#qsheetbox,#dksheetbox{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--paper)!important;border:var(--bw) solid var(--edge)!important;border-radius:var(--r);box-shadow:var(--sh);color:var(--ink)}
+#sheetbox,#qsheetbox{--ink:var(--ink-p,var(--ink));--ink2:var(--ink2-p,var(--ink2))}
+#sheetbox .dev svg,#qsheetbox .dev svg{fill:var(--ink2)}
+.dev,.qr{border-bottom:1px solid var(--edge2,var(--track))}
+#cpbox{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--paper);border:0;border-bottom:var(--bw) solid var(--edge);border-radius:0;box-shadow:var(--sh)}
+#cpbk{background:var(--scrim)}
+#cphandle i{background:var(--ink);opacity:.5}
+#voice{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--vscrim)}
+#voice .dot{box-shadow:none;background:var(--acc)}
+#voice .vbar i,.bar .fill,#unfill{background:var(--acc)}
+#voice .vt,#voice .vs,#vhint{color:#fff}
+.bar,.cps .bar{height:var(--bar-h);border-radius:0;background:var(--track)}
+#vknob,.cps .knob{border-radius:var(--knob-r);box-shadow:none;background:var(--knob-c,var(--ink));border:var(--bw) solid var(--edge)}
+#art{border-radius:var(--r-art);box-shadow:var(--sh);border:var(--bw) solid var(--edge)}
+#upnext{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--paper);border:var(--bw) solid var(--edge);border-radius:var(--r-sm);color:var(--ink)}
+.upper,.lower{box-shadow:none;border:var(--bw) solid var(--edge);border-radius:var(--r-sm);background:var(--digit-bg)}
+.colon i{box-shadow:none;background:var(--acc)}
+#rgsvg circle,#fring circle{stroke-linecap:butt}
+#rgarc,#farc{stroke:var(--acc)!important}
+html[data-face=light] #lt{background:none;-webkit-text-fill-color:currentColor;color:var(--ink)}
+#wtemp{background:none;-webkit-text-fill-color:currentColor;color:var(--ink)}
+.fp b,#dkname,#title,#wtemp,#ftime,#rgt,#lt{letter-spacing:0}
+.ln.cur{text-shadow:none}
+#dots i{background:var(--ink);opacity:.35;border-radius:var(--dot-r,50%)}
+#dots i.on{background:var(--acc);opacity:1;width:22px;border-radius:var(--dot-r,4px)}
+#logclose,#logupd,#logmic,#logloop{border-radius:0}
+#micbtn{border-radius:var(--r-btn)}
+/* the page paints album colours through inline custom properties and gradient layers: a movement owns the palette instead */
+html{--accent:var(--acc);--accent2:var(--acc2,var(--acc))}
+#p1,#p2,#sheetbox,#qsheetbox{--fg:var(--ink)!important;--muted:var(--ink2)!important;--line:var(--track)!important;--panel:var(--surf)!important;--accent:var(--acc)!important}
+.tbg,.tbg.on{background:var(--p-bg,var(--wall))!important}
+#p1,#p2{color:var(--ink)}
+.ln{opacity:var(--ln-o,.62)}
+.ln.cur{opacity:1}
+#dots i{opacity:var(--dot-o,.5)}
+#dots i.on{opacity:1}
