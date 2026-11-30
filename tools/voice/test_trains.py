@@ -3,7 +3,7 @@
    python3 tools/voice/test_trains.py
 The reply shapes are what the Rail Data Marketplace Live Departure Board is expected to send (LDBWS JSON), from public descriptions: NOT yet
 compared with a live reply. After setting it up on the Dell, `curl .../trains` should look like the output of normalise() here."""
-import json, os, sys, threading, urllib.error, urllib.request
+import json, os, sys, threading, time, urllib.error, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trains as T
 import clock_voice_service as svc
@@ -126,4 +126,27 @@ check("/departures needs the token", get(serve2(mk(), None), "/departures", tok=
 n0 = len(calls); code, body = get(serve2(mk(), FakeBuses()), "/departures?check=1")
 check("/departures?check=1 says what exists and asks no provider (no request spent)", code == 200 and body == {"exists": True, "trains": True, "buses": True} and len(calls) == n0)
 check("/departures?check=1 is 404 when nothing is set up", get(serve2(None, None), "/departures?check=1")[0] == 404)
+
+# ----- active hours: outside them no provider is asked -----
+for txt, want in (("7-20", (420, 1200)), ("07:00-20:00", (420, 1200)), ("6:30-21", (390, 1260)), ("", None), ("always", None), ("0-24", None)):
+    check("parse_hours(%r)" % txt, svc.parse_hours(txt) == want)
+for bad in ("20-7", "7", "x-y", "7-25", "-5"):
+    try: svc.parse_hours(bad); check("parse_hours rejects %r" % bad, False)
+    except ValueError: check("parse_hours rejects %r" % bad, True)
+os.environ["TZ"] = "UTC"; time.tzset()
+at = lambda h, m=0: time.mktime((2026, 11, 30, h, m, 0, 0, 0, 0))
+check("in_hours: 06:59 no, 07:00 yes, 19:59 yes, 20:00 no", [svc.in_hours((420, 1200), at(6, 59)), svc.in_hours((420, 1200), at(7)), svc.in_hours((420, 1200), at(19, 59)), svc.in_hours((420, 1200), at(20))] == [False, True, True, False] and svc.in_hours(None, at(3)) is True)
+class CountBuses:
+    n = 0
+    def snapshot(self): CountBuses.n += 1; return {"stops": [], "t": 1, "since": 0.0}
+def serve3(hours, when):
+    srv = svc.make_server(TOK, type("W", (), {"name": "stub"})(), "/nonexistent", "127.0.0.1", 0, log=lambda *a: None, trains=T.Trains("https://api.example/{crs}", KEY, "TST", fetch=fetch, now=lambda: 9900.0), buses=CountBuses(), hours=hours, clock=lambda: when)
+    threading.Thread(target=srv.serve_forever, daemon=True).start(); return srv
+n0, b0 = len(calls), CountBuses.n
+code, body = get(serve3((420, 1200), at(6, 59)), "/departures")
+check("outside the hours both parts say quiet, with the times, and no provider is asked", code == 200 and body["trains"] == {"quiet": True, "from": "07:00", "until": "20:00"} and body["buses"]["quiet"] is True and len(calls) == n0 and CountBuses.n == b0)
+code, body = get(serve3((420, 1200), at(7)), "/departures")
+check("inside the hours the providers are asked as usual", code == 200 and len(body["trains"]["svc"]) == 6 and "stops" in body["buses"] and CountBuses.n == b0 + 1)
+code, body = get(serve3((420, 1200), at(3)), "/departures?check=1")
+check("the existence check works at any hour", code == 200 and body["exists"] is True)
 print("%d checks passed" % ok)

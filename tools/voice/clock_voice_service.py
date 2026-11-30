@@ -73,11 +73,38 @@ def file_to_inbox(db_path: str, text: str, now=None) -> str:
     return mid
 
 
+def parse_hours(text):
+    """'7-20' or '07:00-20:00' -> (start_minute, end_minute) of the day; '' / 'always' / '0-24' -> None (no limit); a bad value raises ValueError."""
+    t = str(text or "").strip().lower()
+    if t in ("", "always", "0-24", "00:00-24:00"): return None
+    def mins(x):
+        x = x.strip()
+        h, _, m = x.partition(":")
+        v = int(h) * 60 + (int(m) if m else 0)
+        if not 0 <= v <= 1440: raise ValueError("hours out of range")
+        return v
+    a, sep, b = t.partition("-")
+    if not sep: raise ValueError("hours must look like 7-20")
+    start, end = mins(a), mins(b)
+    if start >= end: raise ValueError("the end must be after the start (for example 7-20)")
+    return start, end
+
+
+def in_hours(hours, now):
+    if hours is None: return True
+    lt = time.localtime(now)
+    m = lt.tm_hour * 60 + lt.tm_min
+    return hours[0] <= m < hours[1]
+
+
+def hhmm(minutes): return "%02d:%02d" % (minutes // 60, minutes % 60)
+
+
 def flush_print(msg):
     print(msg, flush=True)      # under systemd stdout is a pipe: without the flush the lines sit in a buffer and never reach the journal
 
 
-def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_print, pocketcasts=None, watch=None, flights=None, trains=None, buses=None):
+def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_print, pocketcasts=None, watch=None, flights=None, trains=None, buses=None, hours=None, clock=time.time):
     class H(BaseHTTPRequestHandler):
         server_version = "ClockVoice"
         def log_message(self, *a): pass
@@ -117,8 +144,10 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
                 if trains is None and buses is None: self.reply(404, {"error": "departures not set up"}); return
                 if "check=1" in self.path: self.reply(200, {"exists": True, "trains": trains is not None, "buses": buses is not None}); return          # asks no provider: the clock's 10-minute "is there a page?" check must cost no requests
                 out = {"t": int(time.time())}
+                quiet = not in_hours(hours, clock())
                 for key, mod in (("trains", trains), ("buses", buses)):          # one answer for the Departures page; a source that fails says so in its own part
                     if mod is None: continue
+                    if quiet: out[key] = {"quiet": True, "from": hhmm(hours[0]), "until": hhmm(hours[1])}; continue         # outside the active hours no request is spent
                     try: out[key] = mod.snapshot()
                     except Exception as e: log("departures %s: %s" % (key, type(e).__name__)); out[key] = {"error": str(e) if isinstance(e, RuntimeError) else "not reachable"}
                 self.reply(200, out)
@@ -199,6 +228,9 @@ def main():
         geti = lambda k, d: int(os.environ.get(k, d))
         watch = PhoneWatch(pc, hold=geti("POCKETCASTS_HOLD", 300), idle=geti("POCKETCASTS_POLL_IDLE", 60), active=geti("POCKETCASTS_POLL_ACTIVE", 15), log=flush_print)
         threading.Thread(target=watch.run, daemon=True).start()
+    try: hours = parse_hours(os.environ.get("DEPARTURES_HOURS", "7-20"))
+    except ValueError as e: print("DEPARTURES_HOURS ignored (%s): using 7-20" % e, flush=True); hours = (7 * 60, 20 * 60)
+    print("departures active %s" % ("all day" if hours is None else "%s to %s (nothing is requested outside)" % (hhmm(hours[0]), hhmm(hours[1]))), flush=True)
     from buses import from_env as buses_from_env
     bu = buses_from_env(os.environ, log=flush_print)
     if bu is not None: print("buses on: %d stops, cap %d requests a day" % (len(bu.stops), bu.budget.cap), flush=True)               # neither the login nor the URL is printed
@@ -212,7 +244,7 @@ def main():
         print("flights on: radius %d nm" % fl.radius, flush=True)               # the centre is not printed
     srv = make_server(token, Whisper(os.environ.get("CLOCK_VOICE_MODEL", "base.en")),
                       os.environ.get("ALFRED_WHATSAPP_DB", "/inbox-data/whatsapp-inbox.sqlite3"),
-                      os.environ.get("CLOCK_VOICE_BIND", "0.0.0.0"), int(os.environ.get("CLOCK_VOICE_PORT", "8765")), pocketcasts=pc, watch=watch, flights=fl, trains=tr, buses=bu)
+                      os.environ.get("CLOCK_VOICE_BIND", "0.0.0.0"), int(os.environ.get("CLOCK_VOICE_PORT", "8765")), pocketcasts=pc, watch=watch, flights=fl, trains=tr, buses=bu, hours=hours)
     print("clock voice service on port", srv.server_address[1], flush=True)
     srv.serve_forever()
 
