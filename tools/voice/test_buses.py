@@ -214,6 +214,15 @@ ha = B.from_env({"BUSES_URL": "https://transportapi.com/v3/uk/bus/stop_timetable
                  "BUSES_APP_ID": "APPID1234", "BUSES_APP_KEY": "APPKEY1234", "BUSES_QUERY": "live=true&limit=10"})
 check("from_env: TransportAPI's id and key go in the X-App-Id and X-App-Key headers, the query holds only options", ha is not None and ha.headers == {"X-App-Id": "APPID1234", "X-App-Key": "APPKEY1234"}
       and ha.call("1900HA100230", NOW)[0] == "https://transportapi.com/v3/uk/bus/stop_timetables/1900HA100230.json?live=true&limit=10" and ha.call("1900HA100230", NOW)[1] is None)
+bufd = io.StringIO()
+NOW_SAVED = NOW; NOW = time.time()
+tmpl = tapi_item("4", "Southampton", 600, 600, "tnds, Countdown instant")
+live_now = json.dumps({"stop_name": "X", "departures": {"all": [dict(tmpl, date=time.strftime("%Y-%m-%d"), expected_departure_date=time.strftime("%Y-%m-%d"), aimed_departure_time=time.strftime("%H:%M", time.localtime(NOW + 600)), expected_departure_time=time.strftime("%H:%M", time.localtime(NOW + 600)))]}}).encode()
+NOW = NOW_SAVED
+envj = os.path.join(tempfile.mkdtemp(), "env")
+open(envj, "w").write("BUSES_URL=https://api.example/{atco}.json\nBUSES_FORMAT=json\nBUSES_STOPS=1900HA100230\nBUSES_APP_ID=IDSECRET99\nBUSES_APP_KEY=KEYSECRET99\n")
+with contextlib.redirect_stdout(bufd): P.main(["buses_probe.py", "--env", envj, "--detail"], fetch=lambda u, b, h: live_now)
+check("probe --detail shows the raw timing fields and the source text, with no secrets", "raw fields of the first 1 departures" in bufd.getvalue() and "source='tnds, Countdown instant'" in bufd.getvalue() and "SECRET" not in bufd.getvalue() and "api.example" not in bufd.getvalue())
 check("the probe masks the app id and key too", all(x in P.secrets_of({"BUSES_APP_ID": "APPID1234", "BUSES_APP_KEY": "APPKEY1234", "BUSES_URL": "https://x/y"}) for x in ("APPID1234", "APPKEY1234")))
 check("from_env: with no login at all it names the settings to use", B.from_env({"BUSES_URL": "https://x/y", "BUSES_STOPS": "1900HA100230"}, log=msgs.append) is None and "BUSES_APP_ID" in msgs[-1])
 
