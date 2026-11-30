@@ -692,9 +692,12 @@ with sync_playwright() as p:
     check(dots() == dbase + 1 and pg.evaluate("document.getElementById('pdp').style.display") != 'none', "departures: the Dell says trains/buses are set up (no data yet): the page exists (%d dots)" % dots())
     pg.evaluate("o => window.__departures(o)", {'t': 1, 'trains': TR, 'buses': BU}); pg.wait_for_timeout(200)
     check(dots() == dbase + 1, "departures: data arrives, the page stays (%d dots)" % dots())
+    def swipe_hi(dx):          # starts above the Focus page's preset tiles: the test's mouse would otherwise "tap" one and start a timer
+        x0 = 600 if dx < 0 else 200
+        pg.mouse.move(x0, 60); pg.mouse.down(); pg.mouse.move(x0 + dx, 65, steps=6); pg.mouse.up(); pg.wait_for_timeout(500)
     for _ in range(10):
         if pg.evaluate("document.getElementById('dptr').innerHTML"): break
-        swipe(pg, -350)
+        swipe_hi(-350)
     pg.wait_for_timeout(400)
     check(tr() == 'translateX(%dpx)' % (-(dots() - 3) * 800), "departures: swiping left from the clock reaches the page, after Flights' place (got %s)" % tr())
     check(pg.evaluate("document.getElementById('pdp').className").endswith('both') and 'Testton' in txt('#dptr .dph') and txt('#dpbu .dph').startswith('Buses'), "departures: trains and buses side by side, named")
