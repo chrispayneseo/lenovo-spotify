@@ -77,7 +77,7 @@ def flush_print(msg):
     print(msg, flush=True)      # under systemd stdout is a pipe: without the flush the lines sit in a buffer and never reach the journal
 
 
-def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_print, pocketcasts=None, watch=None, flights=None, trains=None):
+def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_print, pocketcasts=None, watch=None, flights=None, trains=None, buses=None):
     class H(BaseHTTPRequestHandler):
         server_version = "ClockVoice"
         def log_message(self, *a): pass
@@ -109,6 +109,14 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
                 if trains is None: self.reply(404, {"error": "trains not set up"}); return
                 try: self.reply(200, trains.snapshot())
                 except Exception as e: log("trains: %s" % type(e).__name__); self.reply(502, {"error": str(e) if isinstance(e, RuntimeError) else "departures not reachable"})
+            elif self.path.split("?")[0] == "/departures" and self.guard():
+                if trains is None and buses is None: self.reply(404, {"error": "departures not set up"}); return
+                out = {"t": int(time.time())}
+                for key, mod in (("trains", trains), ("buses", buses)):          # one answer for the Departures page; a source that fails says so in its own part
+                    if mod is None: continue
+                    try: out[key] = mod.snapshot()
+                    except Exception as e: log("departures %s: %s" % (key, type(e).__name__)); out[key] = {"error": str(e) if isinstance(e, RuntimeError) else "not reachable"}
+                self.reply(200, out)
             elif self.path.split("?")[0] == "/flights/basemap" and self.guard():
                 data = flights.basemap_bytes() if flights is not None else None
                 if data is None: self.reply(404, {"error": "no basemap built (run tools/voice/basemap.py build)"}); return
@@ -127,7 +135,7 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
                     snap = pocketcasts.snapshot(); self.reply(200, snap)
                     log("podcasts served to %s: %d in progress, %d up next%s" % (self.client_address[0], len(snap.get("inProgress", [])), len(snap.get("upNext", [])), " (stale: " + snap["error"] + ")" if snap.get("error") else ""))
                 except Exception as e: log("podcasts: %s" % e); self.reply(502, {"error": "Pocket Casts not reachable"})
-            elif self.path not in ("/health",) and self.path.split("?")[0] not in ("/podcasts", "/flights", "/flights/basemap", "/trains") and self.path != "/podcasts/now" and not self.path.startswith("/podcasts/url?"): self.reply(404, {"error": "no"})
+            elif self.path not in ("/health",) and self.path.split("?")[0] not in ("/podcasts", "/flights", "/flights/basemap", "/trains", "/departures") and self.path != "/podcasts/now" and not self.path.startswith("/podcasts/url?"): self.reply(404, {"error": "no"})
 
         def do_POST(self):
             if not self.guard(): return

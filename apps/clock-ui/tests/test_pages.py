@@ -673,6 +673,55 @@ with sync_playwright() as p:
     pg.evaluate("window.__flmap(null)"); pg.evaluate("window.__flmap({coast: 'nonsense'})"); pg.wait_for_timeout(200)
     check(pg.evaluate("document.getElementById('fltitle').textContent").startswith('Flights'), "basemap: nonsense from the Dell does not break the page")
     pg.close()
+    # departures: trains and buses on one page, from the Dell's /departures
+    pg = load(); pg.evaluate("window.__state({idle:true})"); pg.wait_for_timeout(100)
+    dbase = dots()
+    TR = {'station': {'name': 'Testton', 'crs': 'TST'}, 'svc': [
+        {'id': 'a', 'std': '12:10', 'state': 'ontime', 'to': 'Southampton Central', 'plat': '2', 'op': 'South Western Railway'},
+        {'id': 'b', 'std': '12:25', 'state': 'late', 'late': 6, 'etd': '12:31', 'to': 'Salisbury', 'plat': '1', 'op': 'GWR'},
+        {'id': 'c', 'std': '12:40', 'state': 'cancelled', 'to': 'Bristol', 'plat': '', 'why': 'a signalling fault'},
+        {'id': 'd', 'std': '12:55', 'state': 'delayed', 'to': 'Cardiff', 'plat': '3', 'why': 'an earlier train'}], 'since': 0}
+    BU = {'stops': [{'name': 'Test Bus Station', 'svc': [
+        {'line': 'X7', 'to': 'Southampton', 'min': 4, 'at': '12:07', 'live': True, 'state': 'ontime'},
+        {'line': '36', 'to': 'Winchester', 'min': 12, 'at': '12:15', 'live': True, 'state': 'late'},
+        {'line': '66', 'to': 'Salisbury', 'min': None, 'at': '13:02', 'live': False}]}], 'since': 0}
+    cnt = lambda sel: pg.evaluate("document.querySelectorAll('%s').length" % sel)
+    txt = lambda sel: pg.evaluate("(document.querySelector('%s') || {textContent: ''}).textContent" % sel)
+    check(pg.evaluate("document.getElementById('pdp').style.display") == 'none', "departures: nothing from the Dell, no Departures page (%d dots)" % dbase)
+    pg.evaluate("o => window.__departures(o)", {'t': 1, 'trains': TR, 'buses': BU}); pg.wait_for_timeout(200)
+    check(dots() == dbase + 1, "departures: data arrives, the page appears (%d dots)" % dots())
+    for _ in range(10):
+        if pg.evaluate("document.getElementById('dptr').innerHTML"): break
+        swipe(pg, -350)
+    pg.wait_for_timeout(400)
+    check(tr() == 'translateX(%dpx)' % (-(dots() - 3) * 800), "departures: swiping left from the clock reaches the page, after Flights' place (got %s)" % tr())
+    check(pg.evaluate("document.getElementById('pdp').className").endswith('both') and 'Testton' in txt('#dptr .dph') and txt('#dpbu .dph').startswith('Buses'), "departures: trains and buses side by side, named")
+    check(cnt('#dptr .dpr') == 4 and cnt('#dpbu .dpr') == 3, "departures: a row for each train and bus (%d, %d)" % (cnt('#dptr .dpr'), cnt('#dpbu .dpr')))
+    rows = pg.evaluate("Array.from(document.querySelectorAll('#dptr .dpr')).map(r => r.className + '|' + r.querySelector('.dpc').textContent + '|' + r.querySelector('.dps').textContent)")
+    check(rows[0].endswith('On time|Platform 2 · South Western Railway') and '+6 min' in rows[1] and 'Now 12:31' in rows[1], "departures: on time and late trains (%s)" % rows[:2])
+    check(rows[2].startswith('dpr x|Cancelled|a signalling fault') and 'Delayed' in rows[3] and 'an earlier train' in rows[3], "departures: a cancelled train is struck through with its reason; a delayed one says why")
+    brows = pg.evaluate("Array.from(document.querySelectorAll('#dpbu .dpr')).map(r => r.querySelector('.bl').textContent + '|' + r.querySelector('.dpm').textContent + '|' + r.querySelector('.dps').textContent)")
+    check(brows[0] == 'X7|4 min|Live' and brows[1].startswith('36|12 min|Running late') and brows[2] == '66|13:02|Timetable', "departures: live buses count down, others show the timetable time (%s)" % brows)
+    advance(180000); pg.evaluate("window.__dpEnter(true)"); pg.wait_for_timeout(200)
+    brows = pg.evaluate("Array.from(document.querySelectorAll('#dpbu .dpm')).map(r => r.textContent)")
+    check(brows[0] == '1 min' and brows[1] == '9 min', "departures: three minutes later the countdown has moved on (%s)" % brows)
+    advance(130000); pg.evaluate("window.__dpEnter(true)"); pg.wait_for_timeout(200)
+    check(pg.evaluate("document.querySelectorAll('#dpbu .dpm')[0].textContent") == 'Due', "departures: a bus that is due says Due")
+    check('Out of date' in txt('#dptr .dpf') and 'Out of date' in txt('#dpbu .dpf'), "departures: five minutes without new data says out of date")
+    pg.evaluate("o => window.__departures(o)", {'t': 1, 'trains': TR, 'buses': BU}); pg.wait_for_timeout(200)
+    check('Updated' in txt('#dptr .dpf'), "departures: fresh data clears that")
+    pg.evaluate("window.__departures({down:true})"); pg.wait_for_timeout(200)
+    check('Dell is not reachable' in txt('#dptr .dpf') and cnt('#dptr .dpr') == 4, "departures: the Dell off: the last data stays, with a plain note")
+    pg.evaluate("o => window.__departures(o)", {'t': 1, 'trains': TR, 'buses': {'error': 'bus times not reachable'}}); pg.wait_for_timeout(200)
+    check(cnt('#dptr .dpr') == 4 and 'bus times not reachable' in txt('#dpbu .dpe'), "departures: one source failing leaves the other working and says why")
+    pg.evaluate("o => window.__departures(o)", {'t': 1, 'trains': dict(TR, svc=[])}); pg.wait_for_timeout(200)
+    check(pg.evaluate("document.getElementById('pdp').className").endswith('tr') and pg.evaluate("getComputedStyle(document.getElementById('dpbu')).display") == 'none' and 'No trains due' in txt('#dptr .dpe'), "departures: trains only: one wide panel; no trains due says so")
+    two = {'stops': [BU['stops'][0], {'name': 'Second Stop', 'svc': [{'line': '2', 'to': 'Chandlers Ford', 'min': 1, 'at': '12:04', 'live': True, 'state': 'ontime'}]}], 'since': 0}
+    pg.evaluate("o => window.__departures(o)", {'t': 1, 'buses': two}); pg.wait_for_timeout(200)
+    check(pg.evaluate("document.getElementById('pdp').className").endswith('bu') and cnt('#dpbu .dpsh') == 2 and cnt('#dpbu .dpr') == 3, "departures: buses only, two stops: each has its own heading (2 rows max for the first)")
+    pg.evaluate("window.__departures({off:true})"); pg.wait_for_timeout(700)
+    check(dots() == dbase and tr() == 'translateX(0px)', "departures: the Dell stops serving them: the page goes and the display returns to the clock (got %s, %d dots)" % (tr(), dots()))
+    pg.close()
     b.close()
 
 check(not errs, "no page errors %s" % errs[:3])

@@ -14,7 +14,7 @@ button{outline:none;-webkit-appearance:none;appearance:none}
 *{touch-action:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg);color:var(--fg);
   font-family:Roboto,"Helvetica Neue",Arial,sans-serif;transition:background-color .6s,color .6s}
-#track{position:absolute;top:var(--by,0px);left:var(--bx,0px);width:8800px;height:480px;display:flex;will-change:transform;
+#track{position:absolute;top:var(--by,0px);left:var(--bx,0px);width:9600px;height:480px;display:flex;will-change:transform;
   transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .page{width:800px;height:480px;position:relative;flex:none;overflow:hidden;color:var(--fg)}
 #status{display:none;position:absolute;left:10px;right:10px;bottom:5px;font-size:10px;line-height:12px;color:rgba(128,128,128,.9);z-index:6;max-height:38px;overflow:hidden}
@@ -1110,6 +1110,35 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
 #flfacts b{font-size:21px;font-weight:600;color:var(--fg)}
 #flfacts i{font-style:normal;font-size:15px;font-weight:400;color:var(--muted);margin-left:6px}
 #pfl.sel #flranges,#pfl.sel #fltitle{display:none}
+/* ---------- departures: trains and buses, page 11 ---------- */
+#pdp{background:var(--bg);--late:#c96a00;--bad:#c62828}
+html[data-theme=night] #pdp{--late:#ffb340;--bad:#ff6b6b}
+html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
+.dpp{display:none;position:absolute;top:44px;bottom:48px;border-radius:22px;background:var(--panel);overflow:hidden}
+#pdp.both #dptr{display:block;left:14px;width:384px}
+#pdp.both #dpbu{display:block;left:402px;width:384px}
+#pdp.tr #dptr,#pdp.bu #dpbu{display:block;left:14px;right:14px}
+.dph{position:absolute;left:20px;right:20px;top:13px;font-size:15px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dpl{position:absolute;left:0;right:0;top:42px}
+.dpr{display:flex;align-items:center;height:62px;padding:0 16px;border-top:1px solid var(--line)}
+.dpr.x .dpt{text-decoration:line-through;color:var(--muted)}
+.dpr.x .dpn{color:var(--muted)}
+.dpt{flex:none;width:84px;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.dpd{flex:1;min-width:0;padding-right:8px}
+.dpn{font-size:20px;font-weight:600;line-height:25px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dps{font-size:15px;line-height:20px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dpc{flex:none;font-size:16px;font-weight:600;color:var(--muted);text-align:right;white-space:nowrap}
+.dpc.late{color:var(--late)}
+.dpc.bad{color:var(--bad)}
+.bl{flex:none;min-width:52px;margin-right:12px;padding:5px 6px;border-radius:9px;background:var(--fg);color:var(--bg);font-size:21px;font-weight:700;text-align:center;white-space:nowrap}
+.dpm{flex:none;font-size:24px;font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dpm i{display:inline-block;width:9px;height:9px;margin-right:8px;border-radius:50%;background:var(--fg);vertical-align:middle;opacity:.8}
+.dpm.tt{color:var(--muted);font-weight:600}
+.dpsh{height:30px;margin-top:2px;padding:6px 20px 0;font-size:14px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dpe{position:absolute;left:20px;right:20px;top:150px;text-align:center;font-size:21px;line-height:28px;color:var(--muted)}
+.dpf{position:absolute;left:20px;right:20px;bottom:9px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dpf.late{color:var(--late)}
+#dpnote{position:absolute;left:0;right:0;top:210px;text-align:center;font-size:22px;color:var(--muted);pointer-events:none}
 </style>
 </head>
 <body>
@@ -1222,6 +1251,11 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     <div id="flnote"></div>
     <div id="flcredit">© OpenStreetMap contributors</div>
     <div id="flcard" data-noswipe><div id="flcs"></div><div id="flair"></div><div id="flroute"></div><div id="flkind"></div><div id="flfacts"></div></div>
+  </div>
+  <!-- page 11: departures, trains and buses (only when the Dell serves /departures) -->
+  <div class="page" id="pdp" style="display:none">
+    <div class="dpp" id="dptr"></div><div class="dpp" id="dpbu"></div>
+    <div id="dpnote"></div>
   </div>
   <div class="page" id="p8"></div>
   <div class="page" id="p6">
@@ -1751,26 +1785,26 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
 
   // ----- pages + swipe -----
   // Logical pages: 0 clock, 1 now playing (only while something plays: Spotify, a podcast on the clock or in another Pocket Casts app),
-  // 2 lyrics (only while a song plays), 3 focus timer, 4 weather, 5 Stream Deck (only once a Mac is set up), 10 flights map (only when the Dell serves /flights). A hidden page leaves the track, so the slot (position among the
+  // 2 lyrics (only while a song plays), 3 focus timer, 4 weather, 5 Stream Deck (only once a Mac is set up), 10 flights map (only when the Dell serves /flights), 11 departures (trains and buses; only when the Dell serves /departures). A hidden page leaves the track, so the slot (position among the
   // visible pages) decides the offset and the number of dots. Paused: the player pages stay for 1 minute, then go.
   var page = 0, track = $('track'), dotsEl = $('dots');
   var playShown = false, SPON = NATIVE ? !!(Android.spAvailable && Android.spAvailable()) : Q.get('play') !== 'off';      // the Play page: only while nothing is loaded, and only when Spotify is set up
-  var flightsShown = false, nowShown = false, lyricsShown = false, lastPlayingAt = Q.get('playing') === '0' ? 0 : Date.now(), LYRICS_GRACE_MS = 60000;
+  var deparShown = false, flightsShown = false, nowShown = false, lyricsShown = false, lastPlayingAt = Q.get('playing') === '0' ? 0 : Date.now(), LYRICS_GRACE_MS = 60000;
   var want = Q.get('page');
-  if (want === 'flights' || want === '10') page = 10; else if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'focus' || want === '3') page = 3; else if (want === 'weather' || want === '4') page = 4; else if (want === 'football' || want === '6') page = 6; else if (want === 'agenda' || want === '7') page = 7; else if (want === 'deck' || want === '5') page = 5; else if (want === 'podcasts' || want === '8') page = 8; else if (want === 'play' || want === '9') page = 9;
+  if (want === 'departures' || want === '11') page = 11; else if (want === 'flights' || want === '10') page = 10; else if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'focus' || want === '3') page = 3; else if (want === 'weather' || want === '4') page = 4; else if (want === 'football' || want === '6') page = 6; else if (want === 'agenda' || want === '7') page = 7; else if (want === 'deck' || want === '5') page = 5; else if (want === 'podcasts' || want === '8') page = 8; else if (want === 'play' || want === '9') page = 9;
   var homePage = 0;            // where the clock settles: the clock face, or the Stream Deck once you rest on it
   function homeSlot() { return (homePage === 5 && deckShown) ? 5 : 0; }
   var deckShown = false;       // page 5, the Stream Deck: only once a Mac is set up (or in the desktop preview with ?page=deck)
-  function pageVisible(p) { return p === 1 ? nowShown : p === 2 ? lyricsShown : p === 5 ? deckShown : p === 9 ? playShown : p === 10 ? flightsShown : true; }
+  function pageVisible(p) { return p === 1 ? nowShown : p === 2 ? lyricsShown : p === 5 ? deckShown : p === 9 ? playShown : p === 10 ? flightsShown : p === 11 ? deparShown : true; }
   // swipe order (also the order of the pages in the track): clock, Stream Deck, now playing, lyrics, focus, weather
-  var ORDER = [0, 5, 7, 9, 1, 2, 3, 4, 10, 8, 6];
+  var ORDER = [0, 5, 7, 9, 1, 2, 3, 4, 10, 11, 8, 6];
   function slotOf(p) { var n = 0; for (var i = 0; i < ORDER.length && ORDER[i] !== p; i++) if (pageVisible(ORDER[i])) n++; return n; }
-  function pageCount() { return 6 + (nowShown ? 1 : 0) + (lyricsShown ? 1 : 0) + (deckShown ? 1 : 0) + (playShown ? 1 : 0) + (flightsShown ? 1 : 0); }
+  function pageCount() { return 6 + (nowShown ? 1 : 0) + (lyricsShown ? 1 : 0) + (deckShown ? 1 : 0) + (playShown ? 1 : 0) + (flightsShown ? 1 : 0) + (deparShown ? 1 : 0); }
   function stepPage(p, dir) { var i = ORDER.indexOf(p) + dir; while (i >= 0 && i < ORDER.length && !pageVisible(ORDER[i])) i += dir; return (i < 0 || i >= ORDER.length) ? p : ORDER[i]; }
   function buildDots() { var h = ''; for (var i = 0; i < pageCount(); i++) h += '<i></i>'; dotsEl.innerHTML = h; }
-  var PGNAMES = ['Clock', 'Now playing', 'Lyrics', 'Focus timer', 'Weather', 'Stream Deck', 'Football', 'Agenda', 'Podcasts', 'Play', 'Flights'], pgTimer = 0;
+  var PGNAMES = ['Clock', 'Now playing', 'Lyrics', 'Focus timer', 'Weather', 'Stream Deck', 'Football', 'Agenda', 'Podcasts', 'Play', 'Flights', 'Departures'], pgTimer = 0;
   function showPage(p, animate) {
-    p = Math.max(0, Math.min(10, p));
+    p = Math.max(0, Math.min(11, p));
     if (!pageVisible(p)) p = (p === 2 && nowShown) ? 1 : 0;
     if (p !== page && typeof lastTouch === 'number' && Date.now() - lastTouch < 2500) {      // a page you moved to yourself: say which one, briefly
       var pn = $('pgname'); pn.textContent = PGNAMES[p]; pn.className = 'on'; clearTimeout(pgTimer); pgTimer = setTimeout(function () { pn.className = ''; }, 1300);
@@ -1787,6 +1821,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     document.documentElement.style.setProperty('--dotc', (page === 1 || page === 2) ? '#fff' : '');
     fxSync();
     if (window.__flEnter) window.__flEnter(page === 10);
+    if (window.__dpEnter) window.__dpEnter(page === 11);
     if (NATIVE && Android.setLastPage) { try { Android.setLastPage(homePage === 5 ? 'deck' : ''); } catch (e) {} }     // left on the deck: come back to it after a restart
   }
   // The player page exists while something plays and for 1 minute after a pause; nothing loaded: it goes at once. The lyrics page only for songs.
@@ -2853,6 +2888,107 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     if (Q.get('fnone')) { FL.data.ac = []; }
   })();
 
+  // ----- departures: trains and buses on one page. The Dell serves /departures: {trains: {station, svc[]}, buses: {stops[{name, svc[]}]}}; the shell pushes it through window.__departures -----
+  var DP = {data: null, rx: 0, down: false, shown: false, timer: 0, poll: 0, mock: null}, DP_STALE_MS = 5 * 60000;
+  function dpAge(part) { return Date.now() - DP.rx + ((part && part.since) || 0) * 1000; }
+  function dpFoot(part) {
+    var age = dpAge(part), txt, cls = '';
+    if (part.error && part.svc) { txt = (part.error === 'rate limited' ? 'Busy, showing' : 'Not reachable, showing') + ' ' + ago(age); cls = 'late'; }
+    else if (DP.down) { txt = 'The Dell is not reachable · showing ' + ago(age); cls = 'late'; }
+    else if (age > DP_STALE_MS) { txt = 'Out of date · ' + ago(age); cls = 'late'; }
+    else txt = 'Updated ' + ago(age);
+    return '<div class="dpf ' + cls + '">' + esc(txt) + '</div>';
+  }
+  function dpTrainRow(s) {
+    var cx = s.state === 'cancelled', chip = cx ? 'Cancelled' : s.state === 'late' ? '+' + s.late + ' min' : s.state === 'delayed' ? 'Delayed' : 'On time';
+    var cls = s.state === 'late' ? 'late' : (cx || s.state === 'delayed') ? 'bad' : '', parts = [];
+    if (s.state === 'late' && s.etd) parts.push('Now ' + s.etd);
+    if (cx && s.why) parts.push(s.why); else if (!cx) parts.push(s.plat ? 'Platform ' + s.plat : 'Platform to be announced');
+    if (!cx && s.state === 'delayed' && s.why) parts.push(s.why); else if (!cx && s.op && parts.length < 2) parts.push(s.op);
+    return '<div class="dpr' + (cx ? ' x' : '') + '"><div class="dpt">' + esc(s.std || '') + '</div><div class="dpd"><div class="dpn">' + esc(s.to || '') + '</div><div class="dps">' + esc(parts.join(' · ')) + '</div></div><div class="dpc ' + cls + '">' + chip + '</div></div>';
+  }
+  function dpBusRow(b, part) {
+    var left = (b.live && b.min !== null && b.min !== undefined) ? Math.max(0, Math.round(b.min - dpAge(part) / 60000)) : null, live = left !== null && left < 60;
+    var when = live ? '<div class="dpm"><i></i>' + (left < 1 ? 'Due' : left + ' min') + '</div>' : '<div class="dpm tt">' + esc(b.at || '') + '</div>';
+    var sub = b.state === 'cancelled' ? 'Cancelled' : live ? (b.state === 'late' ? 'Running late' : 'Live') : 'Timetable';
+    return '<div class="dpr"><div class="bl">' + esc(b.line || '') + '</div><div class="dpd"><div class="dpn">' + esc(b.to || '') + '</div><div class="dps">' + esc(sub) + '</div></div>' + when + '</div>';
+  }
+  function dpRender() {
+    if (!DP.shown) return;
+    var d = DP.data, both = !!(d && d.trains && d.buses), page = $('pdp');
+    page.className = 'page' + (!d ? '' : both ? ' both' : d.trains ? ' tr' : ' bu');
+    $('dpnote').textContent = !d ? (DP.down ? 'The Dell is not reachable' : 'Looking for departures…') : '';
+    if (!d) { $('dptr').innerHTML = ''; $('dpbu').innerHTML = ''; return; }
+    var t = d.trains, h = '', i, j;
+    if (t) {
+      h = '<div class="dph">Trains' + (t.station && t.station.name ? ' · ' + esc(t.station.name) : '') + '</div>';
+      if (!t.svc) h += '<div class="dpe">' + esc(t.error || 'Trains are not available') + '</div>';
+      else {
+        h += '<div class="dpl">'; for (i = 0; i < t.svc.length && i < 5; i++) h += dpTrainRow(t.svc[i]); h += '</div>';
+        if (!t.svc.length) h += '<div class="dpe">No trains due</div>';
+        h += dpFoot(t);
+      }
+    }
+    $('dptr').innerHTML = h;
+    var b = d.buses; h = '';
+    if (b) {
+      var stops = b.stops || [], per = stops.length > 1 ? 2 : 5;
+      h = '<div class="dph">Buses' + (stops.length === 1 && stops[0].name ? ' · ' + esc(stops[0].name) : '') + '</div>';
+      if (!b.stops) h += '<div class="dpe">' + esc(b.error || 'Buses are not available') + '</div>';
+      else {
+        h += '<div class="dpl">';
+        for (i = 0; i < stops.length; i++) {
+          if (stops.length > 1) h += '<div class="dpsh">' + esc(stops[i].name || '') + '</div>';
+          var sv = stops[i].svc || []; for (j = 0; j < sv.length && j < per; j++) h += dpBusRow(sv[j], b);
+          if (!sv.length) h += '<div class="dpr"><div class="dps">No buses due</div></div>';
+        }
+        h += '</div>' + dpFoot(b);
+      }
+    }
+    $('dpbu').innerHTML = h;
+  }
+  window.__departures = function (o) {
+    if (!o) return;
+    if (o.off) { DP.data = null; setDeparturesShown(false); return; }
+    if (o.down) { DP.down = true; dpRender(); return; }
+    if (!o.trains && !o.buses) return;
+    DP.down = false; DP.data = o; DP.rx = Date.now();
+    setDeparturesShown(true); dpRender();
+  };
+  function setDeparturesShown(on) {
+    if (on === deparShown) return;
+    var was = page;
+    deparShown = on; $('pdp').style.display = on ? '' : 'none';
+    buildDots();
+    if (!on && was === 11) showPage(homeSlot(), true); else showPage(was, false);
+  }
+  window.__dpEnter = function (on) {          // called by showPage: refresh and redraw only while the page is on screen
+    DP.shown = on;
+    clearInterval(DP.timer); clearInterval(DP.poll); DP.timer = DP.poll = 0;
+    if (!on) return;
+    dpRender();
+    DP.timer = setInterval(dpRender, 15000);
+    if (NATIVE && Android.departuresRefresh) { try { Android.departuresRefresh(); } catch (e) {} DP.poll = setInterval(function () { try { Android.departuresRefresh(); } catch (e) {} }, 60000); }
+    else if (!NATIVE && DP.mock) DP.poll = setInterval(DP.mock, 60000);
+  };
+  (function () {      // initial data: the shell's last copy; in a browser preview ?departures=both|trains|buses (&dpstops=2, &dpstale=1) shows sample data
+    if (NATIVE) { try { var j = Android.departures(); if (j) window.__departures(JSON.parse(j)); } catch (e) {} return; }
+    var kind = Q.get('departures'); if (!kind) return;
+    var tr = {station: {name: 'Romsey', crs: 'ROM'}, svc: [
+      {id: 'a', std: '12:10', state: 'ontime', to: 'Southampton Central', plat: '2', op: 'South Western Railway'},
+      {id: 'b', std: '12:25', state: 'late', late: 6, etd: '12:31', to: 'Salisbury', plat: '1', op: 'Great Western Railway'},
+      {id: 'c', std: '12:40', state: 'cancelled', to: 'Bristol Temple Meads', plat: '', why: 'a fault with the signalling system'},
+      {id: 'd', std: '12:55', state: 'delayed', to: 'Southampton Central', plat: '2', why: 'a late running earlier train'},
+      {id: 'e', std: '13:20', state: 'ontime', to: 'Cardiff Central', plat: '', op: 'Great Western Railway'}]};
+    var bu = {stops: [
+      {name: 'Romsey Bus Station', svc: [{line: 'X7', to: 'Southampton General', min: 4, at: '12:07', live: true, state: 'ontime'}, {line: '36', to: 'Winchester', min: 12, at: '12:15', live: true, state: 'late'},
+        {line: 'X7', to: 'Southampton General', min: null, at: '12:37', live: false}, {line: '36', to: 'Winchester', min: null, at: '12:45', live: false}, {line: '66', to: 'Salisbury', min: null, at: '13:02', live: false}]},
+      {name: 'Cherville Street', svc: [{line: '2', to: 'Chandlers Ford', min: 1, at: '12:04', live: true, state: 'ontime'}, {line: '2', to: 'Chandlers Ford', min: null, at: '12:34', live: false}]}]};
+    if (Q.get('dpstops') !== '2') bu.stops = bu.stops.slice(0, 1);
+    DP.mock = function () { var o = {t: 0}; if (kind !== 'buses') o.trains = tr; if (kind !== 'trains') o.buses = bu; if (Q.get('dpstale')) { if (o.trains) o.trains.since = 600; if (o.buses) o.buses.since = 600; } window.__departures(o); };
+    DP.mock();
+    if (Q.get('page') === 'departures' || Q.get('page') === '11') showPage(11, false);
+  })();
   // ----- native bridge: the shell pushes Spotify state in here -----
   var lastActive = Date.now(), wasPlaying = false;
   // One empty answer (Spotify 204 between tracks or on a device handoff, an empty Up Next from Pocket Casts) is not "nothing playing":
@@ -2955,7 +3091,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   window.addEventListener('pointerdown', function () { lastTouch = Date.now(); }, true);
   window.__idle = function () { lastTouch = 0; };      // test hook: as if nobody had touched the clock for a while
   setInterval(function () {      // nothing playing and no touch for a minute: back to the clock
-    if (NATIVE && !S.playing && page !== homeSlot() && !(page === 6 && fbLive() && FB && Date.now() - FB.at < FB_STALE_MS) && Date.now() - lastTouch > (page === 10 ? 600000 : IDLE_BACK_MS) && $('sheet').className !== 'open' && $('qsheet').className !== 'open' && $('spres').className !== 'open' && $('voice').className === '' && FOCUS.state !== 'done') showPage(homeSlot());
+    if (NATIVE && !S.playing && page !== homeSlot() && !(page === 6 && fbLive() && FB && Date.now() - FB.at < FB_STALE_MS) && Date.now() - lastTouch > ((page === 10 || page === 11) ? 600000 : IDLE_BACK_MS) && $('sheet').className !== 'open' && $('qsheet').className !== 'open' && $('spres').className !== 'open' && $('voice').className === '' && FOCUS.state !== 'done') showPage(homeSlot());
   }, 5000);
 
   // ----- focus timer: presets, a ring, silent. Kept by the shell (Android.focusSave/focusLoad) so a restart or an update does not lose it -----

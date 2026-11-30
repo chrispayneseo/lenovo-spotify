@@ -102,4 +102,25 @@ check("/trains needs the token", get(serve(T.Trains("https://api.example/{crs}",
 state["mode"] = "down"
 code, body = get(serve(T.Trains("https://api.example/{crs}", KEY, "TST", fetch=fetch, now=lambda: 9500.0)), "/trains")
 check("/trains is 502 with a plain message when there is nothing to serve", code == 502 and "error" in body and KEY not in json.dumps(body) and "example" not in json.dumps(body))
+
+# ----- one combined answer for the Departures page (trains + buses) -----
+class FakeBuses:
+    def snapshot(self): return {"stops": [{"name": "Test Stop", "svc": [{"line": "X7", "to": "Southampton", "min": 4, "live": True}]}], "t": 1, "since": 0.0}
+class BrokenBuses:
+    def snapshot(self): raise RuntimeError("bus times not reachable")
+state["mode"] = "ok"
+mk = lambda: T.Trains("https://api.example/{crs}", KEY, "TST", fetch=fetch, now=lambda: 9900.0)
+def serve2(tr, bu):
+    srv = svc.make_server(TOK, type("W", (), {"name": "stub"})(), "/nonexistent", "127.0.0.1", 0, log=lambda *a: None, trains=tr, buses=bu)
+    threading.Thread(target=srv.serve_forever, daemon=True).start(); return srv
+check("/departures is 404 when neither trains nor buses are set up", get(serve2(None, None), "/departures")[0] == 404)
+code, body = get(serve2(mk(), FakeBuses()), "/departures")
+check("/departures carries both, with a time", code == 200 and len(body["trains"]["svc"]) == 6 and body["buses"]["stops"][0]["svc"][0]["line"] == "X7" and body["t"] > 0)
+code, body = get(serve2(mk(), None), "/departures")
+check("/departures with only trains has no buses part", code == 200 and "trains" in body and "buses" not in body)
+code, body = get(serve2(None, FakeBuses()), "/departures")
+check("/departures with only buses has no trains part", code == 200 and "buses" in body and "trains" not in body)
+code, body = get(serve2(mk(), BrokenBuses()), "/departures")
+check("one source failing leaves the other intact and says why in its own part", code == 200 and len(body["trains"]["svc"]) == 6 and body["buses"] == {"error": "bus times not reachable"})
+check("/departures needs the token", get(serve2(mk(), None), "/departures", tok="x" * 20)[0] == 401)
 print("%d checks passed" % ok)

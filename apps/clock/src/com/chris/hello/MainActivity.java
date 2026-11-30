@@ -83,6 +83,7 @@ public class MainActivity extends Activity {
     private WakeWord wake;
     private Podcasts podcasts;
     private Flights flights;
+    private Departures departures;
     private PodcastPlayer podPlayer;
     private volatile boolean remoteShown;          // the page is showing a podcast that plays in another Pocket Casts app
     private String remoteId = "";
@@ -139,6 +140,8 @@ public class MainActivity extends Activity {
             @Override public void push(String json) { js("window.__flights&&window.__flights(" + json + ")"); }
             @Override public void map(String json) { js("window.__flmap&&window.__flmap(" + json + ")"); }
         });
+        departures = new Departures(this, new Departures.Sink() { @Override public void push(String json) { js("window.__departures&&window.__departures(" + json + ")"); } });
+        ui.postDelayed(new Runnable() { @Override public void run() { departures.refresh(false); ui.postDelayed(this, 600000); } }, 35000);       // is the Departures page set up on the Dell? (checked again every 10 min)
         ui.postDelayed(new Runnable() { @Override public void run() { flights.refresh(false); ui.postDelayed(this, 600000); } }, 30000);       // is the Flights page set up on the Dell? (checked again every 10 min)
         ui.postDelayed(new Runnable() { @Override public void run() { remoteTick(); ui.postDelayed(this, 15000); } }, 20000);       // is a podcast playing in another Pocket Casts app?
         podPlayer = new PodcastPlayer(this, podcasts, new PodcastPlayer.Host() {
@@ -657,7 +660,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String deckSnapshot() { return deck == null ? "[]" : deck.snapshot(); }
         @JavascriptInterface public String deckSend(String mac, String action, String arg) { return deck == null ? "" : deck.send(mac, action, arg); }
 
-        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (football == null ? "" : football.status() + "\n") + (agenda == null ? "" : agenda.status() + "\n") + (deck == null ? "" : deck.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (podcasts == null ? "" : podcasts.status() + "\nPHONE PODCAST " + remoteStatus + "\n") + (flights == null ? "" : flights.status() + "\n") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
+        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (football == null ? "" : football.status() + "\n") + (agenda == null ? "" : agenda.status() + "\n") + (deck == null ? "" : deck.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (podcasts == null ? "" : podcasts.status() + "\nPHONE PODCAST " + remoteStatus + "\n") + (flights == null ? "" : flights.status() + "\n") + (departures == null ? "" : departures.status() + "\n") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
         @JavascriptInterface public void checkUpdate() { updater.checkSoon(); logSystemDiag(); }
         @JavascriptInterface public void micTest() { runMicTest(); }
         @JavascriptInterface public void voiceStart() {
@@ -687,6 +690,9 @@ public class MainActivity extends Activity {
         /** Last Flights answer ("" when none yet); the page also gets pushes through window.__flights. */
         @JavascriptInterface public String flights() { return flights == null ? "" : flights.cached(); }
         @JavascriptInterface public void flightsRefresh() { if (flights != null) flights.refresh(false); }
+        /** Last Departures answer ("" when none yet); the page also gets pushes through window.__departures. */
+        @JavascriptInterface public String departures() { return departures == null ? "" : departures.cached(); }
+        @JavascriptInterface public void departuresRefresh() { if (departures != null) departures.refresh(false); }
         /** Last Flights basemap ("" when none); the page also gets pushes through window.__flmap. */
         @JavascriptInterface public String flightsMap() { return flights == null ? "" : flights.cachedMap(); }
         @JavascriptInterface public boolean wakeOn() { return wake != null && wake.enabled(); }
