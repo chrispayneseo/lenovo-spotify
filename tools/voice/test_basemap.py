@@ -110,6 +110,28 @@ if __name__ == "__main__":
     finally: sys.stdout = so
     check("stats prints the counts", "coast" in buf.getvalue() and "places 3" in buf.getvalue())
 
+    # ----- two tiers: the main tier fills the screen corners, the detail tier only the zoomed-in views -----
+    k0 = 60 * math.cos(math.radians(LAT))
+    ll2 = lambda x, y: {"lat": LAT + y / 60.0, "lon": LON + x / k0}
+    way2 = lambda tags, pts: {"type": "way", "id": 1, "tags": tags, "geometry": [ll2(x, y) for x, y in pts]}
+    tier = B.convert({"elements": [
+        way2({"highway": "primary"}, [(x, 40) for x in range(-5, 6)]),                        # 40 nm out: kept (main tier reaches 46)
+        way2({"highway": "tertiary"}, [(x, 35) for x in range(-5, 6)]),                       # 35 nm out: dropped (detail tier reaches 24)
+        way2({"highway": "tertiary"}, [(x, 10) for x in range(-5, 6)]),                       # 10 nm out: kept
+        {"type": "node", "id": 2, "lat": ll2(0, 40)["lat"], "lon": ll2(0, 40)["lon"], "tags": {"place": "town", "name": "FarTown"}},
+        {"type": "node", "id": 3, "lat": ll2(0, 30)["lat"], "lon": ll2(0, 30)["lon"], "tags": {"place": "village", "name": "FarVillage"}},
+        {"type": "node", "id": 4, "lat": ll2(0, 10)["lat"], "lon": ll2(0, 10)["lon"], "tags": {"place": "village", "name": "NearVillage"}},
+    ]}, LAT, LON, 46)
+    check("tiers: a main road 40 nm out is kept, a B road 35 nm out is not, one 10 nm out is", len(tier["major"]) == 1 and len(tier["minor"]) == 1 and tier["minor"][0][1] == 1000)
+    check("tiers: a town 40 nm out is kept, a village 30 nm out is not, a near village is", sorted(p["n"] for p in tier["places"]) == ["FarTown", "NearVillage"] and tier["d"] == 24.0 and tier["r"] == 46.0)
+    near = [(i * 0.1, 3 + 0.2 * math.sin(i * 0.5)) for i in range(200)]
+    far = [(i * 0.1, 30 + 0.2 * math.sin(i * 0.5)) for i in range(200)]
+    nm = B.convert({"elements": [way2({"natural": "coastline"}, near)]}, LAT, LON, 46)
+    fm = B.convert({"elements": [way2({"natural": "coastline"}, far)]}, LAT, LON, 46)
+    check("simplification is coarser far from the clock than near it", len(fm["coast"][0]) < len(nm["coast"][0]) and B.run_tolerance(far, 0.02) == 0.08 and B.run_tolerance(near, 0.02) == 0.02)
+    q2 = B.overpass_query(LAT, LON, 46, 24)
+    check("query: main tier around 46 nm, detail tier (B roads, villages) around 24 nm", "around:93711" in q2 and q2.count("around:48892") == 2 and q2.count("around:93711") == 5)
+
     # ----- HTTP endpoint -----
     TOK = "t" * 20
     def serve(fl):

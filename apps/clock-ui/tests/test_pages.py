@@ -593,7 +593,7 @@ with sync_playwright() as p:
         swipe(pg, -350)
     slot = dots() - 3          # flights sits after Weather, before Podcasts and Football
     check(tr() == 'translateX(%dpx)' % (-slot * 800), "flights: swiping left from the clock reaches the map (got %s, wanted slot %d)" % (tr(), slot))
-    check('2 aircraft within 10 mi' in pg.evaluate("document.getElementById('fltitle').textContent"), "flights: title counts the aircraft inside the range (got %r)" % pg.evaluate("document.getElementById('fltitle').textContent"))
+    check('2 aircraft in view' in pg.evaluate("document.getElementById('fltitle').textContent"), "flights: title counts the aircraft in view at 10 mi (got %r)" % pg.evaluate("document.getElementById('fltitle').textContent"))
     advance(600)
     # 10 mi range = 8.69 nm over 186 px: 21.4 px per nm; centre of the map is (400, 236) and the page sits at x = 0 once the track has moved
     pg.mouse.click(400, 236 - int(3 * 21.4)); pg.wait_for_timeout(500)
@@ -606,8 +606,10 @@ with sync_playwright() as p:
     pg.mouse.click(400 - int(4 * 21.4), 236); pg.wait_for_timeout(300)
     check(cardon() and pg.evaluate("document.getElementById('flcs').textContent") == 'G-ABCD' and 'not known' in pg.evaluate("document.getElementById('flroute').textContent"), "flights: a plane with no route says so")
     pg.mouse.click(700, 420); pg.wait_for_timeout(300)
+    pg.click("#flranges button[data-mi='20']"); pg.wait_for_timeout(200)
+    check('3 aircraft in view' in pg.evaluate("document.getElementById('fltitle').textContent"), "flights: at 20 mi the far aircraft comes into view too (got %r)" % pg.evaluate("document.getElementById('fltitle').textContent"))
     pg.click("#flranges button[data-mi='5']"); pg.wait_for_timeout(200)
-    check('2 aircraft within 5 mi' in pg.evaluate("document.getElementById('fltitle').textContent") or '1 aircraft within 5 mi' in pg.evaluate("document.getElementById('fltitle').textContent"), "flights: the 5 mile button narrows the range (got %r)" % pg.evaluate("document.getElementById('fltitle').textContent"))
+    check('2 aircraft in view' in pg.evaluate("document.getElementById('fltitle').textContent"), "flights: the 5 mile button zooms in (got %r)" % pg.evaluate("document.getElementById('fltitle').textContent"))
     check(pg.evaluate("document.querySelector('#flranges button.on').getAttribute('data-mi')") == '5', "flights: the chosen range is highlighted")
     # a selected aircraft that leaves the data: the card says so, then goes
     pg.click("#flranges button[data-mi='10']"); pg.mouse.click(400, 236 - int(3 * 21.4)); pg.wait_for_timeout(300)
@@ -622,7 +624,7 @@ with sync_playwright() as p:
     pg.evaluate("window.__flights({down:true})"); pg.wait_for_timeout(300)
     check('not reachable' in pg.evaluate("document.getElementById('flnote').textContent"), "flights: Dell not reachable is said plainly")
     pg.evaluate("o => window.__flights(o)", dict(FD, ac=[])); pg.wait_for_timeout(300)
-    check('No aircraft within' in pg.evaluate("document.getElementById('flnote').textContent"), "flights: an empty sky says so")
+    check('No aircraft in view' in pg.evaluate("document.getElementById('flnote').textContent"), "flights: an empty sky says so")
     pg.evaluate("window.__flights({off:true})"); pg.wait_for_timeout(700)
     check(dots() == base and tr() == 'translateX(0px)', "flights: the Dell stops serving flights: the page goes and the display returns to the clock (got %s, %d dots)" % (tr(), dots()))
     pg.close()
@@ -635,11 +637,13 @@ with sync_playwright() as p:
     pg.wait_for_timeout(400)
     painted = lambda: pg.evaluate("(() => { var d = document.getElementById('flmap').getContext('2d').getImageData(0, 0, 800, 480).data, n = 0; for (var i = 3; i < d.length; i += 4) if (d[i]) n++; return n; })()")
     base_px = painted()
-    BM = {'v': 1, 'q': 100, 'r': 25.0, 'built': 1, 'coast': [[-800, -300, -300, -350, 0, -250, 400, -300, 800, -200]], 'major': [[-700, 600, 0, 0, 700, -600]], 'minor': [[300, -600, 300, 600]],
+    BM = {'v': 1, 'q': 100, 'r': 46.0, 'd': 24.0, 'built': 1, 'coast': [[-800, -300, -300, -350, 0, -250, 400, -300, 800, -200]], 'major': [[-700, 600, 0, 0, 700, -600], [1500, 900, 1700, 950]], 'minor': [[300, -600, 300, 600]],
           'rail': [[-800, 100, 800, 150]], 'air': [[200, -100, 330, -80]], 'places': [{'n': 'Testville', 'x': -400, 'y': 400, 'k': 1}, {'n': 'Tinyham', 'x': 450, 'y': 300, 'k': 2}]}
     pg.evaluate("o => window.__flmap(o)", BM); pg.wait_for_timeout(300)
     with_map = painted()
     check(with_map > base_px + 300, "basemap: the lines and names are painted under the rings (%d -> %d painted pixels)" % (base_px, with_map))
+    strong = lambda: pg.evaluate("(() => { var d = document.getElementById('flmap').getContext('2d').getImageData(680, 20, 120, 50).data, n = 0; for (var i = 3; i < d.length; i += 4) if (d[i] > 150) n++; return n; })()")
+    check(strong() > 20, "basemap: the map fills the screen: a road in the top right corner, far outside the rings, is drawn (%d strong pixels)" % strong())
     pg.click("#flranges button[data-mi='20']"); pg.wait_for_timeout(300)
     check(painted() > 0 and pg.evaluate("document.querySelector('#flranges button.on').getAttribute('data-mi')") == '20', "basemap: changing the range rebuilds it without trouble")
     pg.evaluate("window.__flmap({})"); pg.wait_for_timeout(300)

@@ -1091,12 +1091,12 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
 /* ---------- flights map: page 10 ---------- */
 #pfl{background:var(--bg)}
 #flmap{position:absolute;left:0;top:0;width:800px;height:480px}
-#fltitle{position:absolute;left:22px;top:18px;font-size:16px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);pointer-events:none}
+#fltitle{position:absolute;left:14px;top:48px;padding:7px 14px;border-radius:15px;background:var(--panel);font-size:15px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);pointer-events:none;opacity:.92}
 #flranges{position:absolute;right:16px;top:44px;display:flex;gap:8px;z-index:3}
 #flranges button{min-width:64px;height:40px;border-radius:20px;border:0;background:var(--panel);color:var(--muted);font-weight:600;font-size:17px;line-height:40px;font-family:inherit;padding:0 14px}
 #flranges button.on{background:var(--fg);color:var(--bg)}
-#flcredit{display:none;position:absolute;left:18px;bottom:6px;font-size:11px;color:var(--muted);pointer-events:none;z-index:2}
-#flnote{position:absolute;left:0;right:0;top:300px;text-align:center;font-size:22px;color:var(--muted);pointer-events:none}
+#flcredit{display:none;position:absolute;left:18px;bottom:6px;font-size:11px;color:var(--muted);pointer-events:none;z-index:2;text-shadow:0 0 4px var(--bg),0 0 8px var(--bg)}
+#flnote{position:absolute;left:0;right:0;top:300px;text-align:center;font-size:22px;color:var(--muted);pointer-events:none;text-shadow:0 0 6px var(--bg),0 0 12px var(--bg)}
 #flcard{display:none;position:absolute;left:14px;top:14px;bottom:46px;width:322px;border-radius:20px;background:var(--panel);color:var(--fg);z-index:4;box-shadow:0 0 0 1px var(--line)}
 #flcard.on{display:block}
 #flcs{position:absolute;left:20px;top:16px;right:16px;font-size:34px;font-weight:700;line-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2654,15 +2654,16 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   function flAge() { return Date.now() - FL.rx; }
   // The basemap (coast, roads, rail, runways, towns) comes from the Dell as lines in hundredths of a nautical mile east/north of the clock.
   // It is painted once into an off-screen canvas (again only when the range, colours or map change); every frame then just copies it.
-  function flBuildMap(c, R, ppn) {
-    var m = FL.map, key = FL.mi + '|' + c.fg + '|' + c.bg + '|' + (m ? m.built : 0) + '|' + R;
+  var FL_CY = 236, FL_R = 186, FL_OX = 570;      // the clock sits at y = 236; rings reach 186 px; the painted map reaches 570 px either side (room for the card's slide to the right)
+  function flBuildMap(c, ppn) {
+    var m = FL.map, key = FL.mi + '|' + c.fg + '|' + c.bg + '|' + (m ? m.built : 0);
     if (key === FL.mapKey) return;
     FL.mapKey = key;
     if (!m) { FL.mc = null; return; }
-    var S = 2 * R + 8, h = S / 2, cv = FL.mc || (FL.mc = document.createElement('canvas'));
-    cv.width = S; cv.height = S;
+    var W = 2 * FL_OX, H = 480, cv = FL.mc || (FL.mc = document.createElement('canvas'));
+    cv.width = W; cv.height = H;
     var g = cv.getContext('2d'), k = ppn / (m.q || 100);
-    g.translate(h, h); g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.clip();
+    g.translate(FL_OX, FL_CY);
     g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = c.fg; g.fillStyle = c.fg;
     function lines(list, width, alpha, dash) {
       if (!list || !list.length) return;
@@ -2682,11 +2683,11 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
       var p = pl[i];
       if (p.k === 2 && FL.mi > 10) continue;
       var px = p.x * k, py = -p.y * k;
-      if (Math.hypot(px, py) > R - 6) continue;
+      if (px < -FL_OX + 12 || px > FL_OX - 70 || py < -FL_CY + 14 || py > H - FL_CY - 14) continue;
       g.font = (p.k === 0 ? '600 15px' : p.k === 1 ? '500 13px' : '11px') + ' sans-serif';
       var w = g.measureText(p.n).width, bx = px + 6, by = py - 8, hit = false;
       for (j = 0; j < boxes.length; j++) { var o = boxes[j]; if (bx < o[0] + o[2] + 3 && bx + w > o[0] - 3 && by < o[1] + o[3] + 2 && by + 16 > o[1] - 2) { hit = true; break; } }
-      if (hit || bx + w > R) continue;
+      if (hit || bx + w > FL_OX - 4) continue;
       boxes.push([bx, by, w, 16]);
       g.globalAlpha = 0.6; g.beginPath(); g.arc(px, py, 2.5, 0, Math.PI * 2); g.fill();
       g.globalAlpha = 0.9; g.strokeText(p.n, bx, py); g.globalAlpha = 0.72; g.fillText(p.n, bx, py);
@@ -2695,22 +2696,26 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   }
   window.__flmap = function (o) { FL.map = (o && o.coast) ? o : null; FL.mapKey = ''; flRender(); };
   function flDraw() {
-    var cv = $('flmap'), g = cv.getContext('2d'), c = flThemeColors(), W = 800, H = 480, cy = 236, R = 186;
+    var cv = $('flmap'), g = cv.getContext('2d'), c = flThemeColors(), W = 800, H = 480, cy = FL_CY, R = FL_R;
     var tx = FL.sel ? 566 : 400; FL.cx += (tx - FL.cx) * (Math.abs(tx - FL.cx) < 1 ? 1 : 0.45); var cx = FL.cx;
     g.clearRect(0, 0, W, H);
     var rangeNm = FL.mi * FL_MI_NM, ppn = R / rangeNm, i, r;
-    flBuildMap(c, R, ppn);
-    if (FL.mc) g.drawImage(FL.mc, cx - FL.mc.width / 2, cy - FL.mc.height / 2);
-    g.lineWidth = 1.5; g.strokeStyle = c.line; g.fillStyle = c.muted; g.font = '14px sans-serif'; g.textAlign = 'left';
+    flBuildMap(c, ppn);
+    if (FL.mc) {
+      g.drawImage(FL.mc, cx - FL_OX, 0);                 // the map fills the screen; the rings are a radar overlay on top
+      g.globalAlpha = 0.4; g.fillStyle = c.bg; g.beginPath(); g.rect(0, 0, W, H); g.arc(cx, cy, R, 0, Math.PI * 2, true); g.fill('evenodd'); g.globalAlpha = 1;      // outside the outer ring the map is dimmed
+    }
+    g.lineWidth = 1.5; g.strokeStyle = FL.mc ? c.muted : c.line; g.fillStyle = c.muted; g.font = '14px sans-serif'; g.textAlign = 'left';
+    if (FL.mc) g.globalAlpha = 0.7;
     for (i = 1; i <= 3; i++) {      // three rings: a third, two thirds and the full range
       r = R * i / 3; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
       var rl = (FL.mi * i / 3).toFixed(1).replace('.0', '') + ' mi';
-      if (FL.mc) { g.lineWidth = 3; g.strokeStyle = c.bg; g.strokeText(rl, cx + 5, cy - r + 16); g.lineWidth = 1.5; g.strokeStyle = c.line; }
+      if (FL.mc) { g.lineWidth = 3; g.strokeStyle = c.bg; g.strokeText(rl, cx + 5, cy - r + 16); g.lineWidth = 1.5; g.strokeStyle = c.muted; }
       g.fillText(rl, cx + 5, cy - r + 16);
     }
     g.beginPath(); g.moveTo(cx - R - 14, cy); g.lineTo(cx + R + 14, cy); g.moveTo(cx, cy - R - 14); g.lineTo(cx, cy + R + 14); g.stroke();
     g.textAlign = 'center'; g.fillText('N', cx, cy - R - 18); g.fillText('S', cx, cy + R + 24); g.fillText('E', cx + R + 24, cy + 5); g.fillText('W', cx - R - 24, cy + 5);
-    g.fillStyle = c.fg; g.beginPath(); g.arc(cx, cy, 5, 0, Math.PI * 2); g.fill();      // the clock
+    g.globalAlpha = 1; g.fillStyle = c.fg; g.beginPath(); g.arc(cx, cy, 5, 0, Math.PI * 2); g.fill();      // the clock
     FL.drawn = [];
     if (!flKnown()) return;
     var fade = flAge() > FL_FADE_MS ? Math.max(0.25, 1 - (flAge() - FL_FADE_MS) / FL_FADE_MS) : 1;
@@ -2718,7 +2723,7 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
     var list = FL.data.ac;
     for (i = 0; i < list.length; i++) {
       var a = list[i], p = flPos(a), px = cx + p.x * ppn, py = cy - p.y * ppn;
-      if (Math.hypot(px - cx, py - cy) > R + 6) continue;
+      if (px < -24 || px > W + 24 || py < -24 || py > H + 24) continue;      // anything on the screen is drawn, not only inside the rings
       var col = flAltColor(a, c), sel = a.id === FL.sel, sc = sel ? 1.6 : 1.25;
       if (sel) { g.strokeStyle = c.fg; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 25, 0, Math.PI * 2); g.stroke(); }
       g.save(); g.translate(px, py); g.rotate(((a.trk === null || a.trk === undefined) ? 0 : a.trk) * Math.PI / 180); g.scale(sc, sc);
@@ -2755,13 +2760,13 @@ html[data-style][data-face=light] #lt{font-family:Roboto,"Helvetica Neue",Arial,
   }
   function flRender() {
     if (!FL.shown) return;
-    var d = FL.data, n = d && d.ac ? d.ac.length : 0, inRange = 0, i;
-    if (d && d.ac) for (i = 0; i < d.ac.length; i++) { var p = flPos(d.ac[i]); if (Math.hypot(p.x, p.y) <= FL.mi * FL_MI_NM) inRange++; }
-    $('fltitle').textContent = 'Flights · ' + (flKnown() ? inRange + ' aircraft within ' + FL.mi + ' mi' : 'waiting');
+    var d = FL.data, inRange = 0, i, ppn0 = FL_R / (FL.mi * FL_MI_NM);
+    if (d && d.ac) for (i = 0; i < d.ac.length; i++) { var p = flPos(d.ac[i]), qx = FL.cx + p.x * ppn0, qy = FL_CY - p.y * ppn0; if (qx >= 0 && qx <= 800 && qy >= 0 && qy <= 480) inRange++; }
+    $('fltitle').textContent = 'Flights · ' + (flKnown() ? inRange + ' aircraft in view' : 'waiting');
     var note = '';
     if (!flKnown()) note = FL.down ? 'The Dell is not reachable' : 'Looking for aircraft…';
     else if (flAge() > FL_STALE_MS) note = FL.down ? 'The Dell is not reachable · showing ' + ago(flAge()) : 'Flight data is out of date';
-    else if (inRange === 0 && !FL.sel) note = 'No aircraft within ' + FL.mi + ' miles';
+    else if (inRange === 0 && !FL.sel) note = 'No aircraft in view';
     $('flcredit').style.display = FL.map ? 'block' : 'none';
     $('flnote').textContent = note; $('flnote').style.left = (FL.cx - 400) + 'px';
     var b = $('flranges').children; for (i = 0; i < b.length; i++) b[i].className = +b[i].getAttribute('data-mi') === FL.mi ? 'on' : '';

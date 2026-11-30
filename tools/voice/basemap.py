@@ -8,7 +8,12 @@ GET /flights/basemap. The clock draws it under the range rings (no live map tile
   python3 tools/voice/basemap.py build --env ~/work/clock-voice/env      # download + write (about a minute)
   python3 tools/voice/basemap.py stats [file]                            # sizes and counts of the written file
 
-Settings come from FLIGHTS_LAT, FLIGHTS_LON, FLIGHTS_RADIUS_NM (same as flights.py) read from --env or the environment;
+The map fills the whole screen behind the radar rings, so the main tier (coast, motorway/trunk/primary roads, rail, runways, cities and
+towns) reaches FLIGHTS_BASEMAP_RADIUS_NM (default 46) to cover the screen corners at the 20 mile setting, while the detail tier (secondary
+and tertiary roads, villages) only reaches FLIGHTS_BASEMAP_DETAIL_NM (default 24): it is only drawn at 5 and 10 miles, where the screen
+covers less. Lines far from the clock are simplified more, because they are drawn at a smaller scale.
+
+Settings come from FLIGHTS_LAT and FLIGHTS_LON (same as flights.py) and the two radii above, read from --env or the environment;
 FLIGHTS_BASEMAP overrides the output path (default ~/work/clock-voice/basemap.json).
 
 The output holds positions in hundredths of a nautical mile EAST and NORTH of the clock, never latitude/longitude, so the file
@@ -25,20 +30,25 @@ Q = 100                      # output unit: 1/100 nautical mile
 MAJOR = {"motorway", "trunk", "primary"}
 MINOR = {"secondary", "tertiary"}
 PLACE_RANK = {"city": 0, "town": 1, "village": 2}
-MAX_BYTES = 600 * 1024       # raise the simplification until the file fits
+DEFAULT_RADIUS_NM = 46.0     # main tier: fills the screen corners at the 20 mile setting
+DEFAULT_DETAIL_NM = 24.0     # detail tier: minor roads and villages
+MAX_BYTES = 900 * 1024       # raise the simplification until the file fits
 MAX_PLACES = 140
 
 
-def overpass_query(lat, lon, radius_nm):
-    r = int(radius_nm * NM_M * 1.1)
-    a = "(around:%d,%.5f,%.5f)" % (r, lat, lon)
-    return ("[out:json][timeout:120];("
+def overpass_query(lat, lon, radius_nm, detail_nm=DEFAULT_DETAIL_NM):
+    r1 = int(radius_nm * NM_M * 1.1); r2 = int(min(detail_nm, radius_nm) * NM_M * 1.1)
+    a1 = "(around:%d,%.5f,%.5f)" % (r1, lat, lon)
+    a2 = "(around:%d,%.5f,%.5f)" % (r2, lat, lon)
+    return ("[out:json][timeout:180];("
             'way["natural"="coastline"]%s;'
-            'way["highway"~"^(motorway|trunk|primary|secondary|tertiary)$"]%s;'
+            'way["highway"~"^(motorway|trunk|primary)$"]%s;'
             'way["railway"="rail"]%s;'
             'way["aeroway"="runway"]%s;'
-            'node["place"~"^(city|town|village)$"]%s;'
-            ");out geom;") % (a, a, a, a, a)
+            'node["place"~"^(city|town)$"]%s;'
+            'way["highway"~"^(secondary|tertiary)$"]%s;'
+            'node["place"="village"]%s;'
+            ");out geom;") % (a1, a1, a1, a1, a1, a2, a2)
 
 
 def download(query, endpoints=ENDPOINTS, opener=urllib.request.urlopen, log=print):
@@ -104,9 +114,16 @@ def flat(pts):
     return out
 
 
-def convert(osm, lat0, lon0, radius_nm, tol=0.02, now=time.time):
+def run_tolerance(run, base):
+    """Coarser simplification for lines far from the clock (drawn at a smaller scale there): x1 within 12 nm, x2 to 25 nm, x4 beyond."""
+    near = min(math.hypot(x, y) for x, y in run)
+    return base * (1 if near < 12 else 2 if near < 25 else 4)
+
+
+def convert(osm, lat0, lon0, radius_nm, tol=0.02, now=time.time, detail_nm=DEFAULT_DETAIL_NM):
     """Overpass `out geom` JSON -> the compact basemap object."""
-    radius = float(radius_nm) * 1.04
+    detail_nm = min(float(detail_nm), float(radius_nm))
+    radius, dradius = float(radius_nm) * 1.04, detail_nm * 1.04
     lists = {"coast": [], "major": [], "minor": [], "rail": [], "air": []}
     places = []
     for el in osm.get("elements", []):
@@ -114,7 +131,8 @@ def convert(osm, lat0, lon0, radius_nm, tol=0.02, now=time.time):
         if el.get("type") == "node" and "place" in tags and tags["place"] in PLACE_RANK and "lat" in el:
             x, y = project(lat0, lon0, el["lat"], el["lon"])
             name = str(tags.get("name") or "").strip()
-            if name and math.hypot(x, y) <= float(radius_nm):
+            reach = detail_nm if tags["place"] == "village" else float(radius_nm)
+            if name and math.hypot(x, y) <= reach:
                 places.append({"n": name[:24], "x": int(round(x * Q)), "y": int(round(y * Q)), "k": PLACE_RANK[tags["place"]]})
             continue
         if el.get("type") != "way" or not el.get("geometry"): continue
@@ -125,20 +143,20 @@ def convert(osm, lat0, lon0, radius_nm, tol=0.02, now=time.time):
         elif tags.get("aeroway") == "runway": kind = "air"
         else: continue
         pts = [project(lat0, lon0, g["lat"], g["lon"]) for g in el["geometry"] if "lat" in g and "lon" in g]
-        for run in clip_runs(pts, radius):
-            run = simplify(run, 0.005 if kind == "air" else tol)
+        for run in clip_runs(pts, dradius if kind == "minor" else radius):
+            run = simplify(run, 0.005 if kind == "air" else run_tolerance(run, tol))
             if len(run) > 1: lists[kind].append(flat(run))
     places.sort(key=lambda p: (p["k"], -len(p["n"])))
-    out = {"v": 1, "q": Q, "r": float(radius_nm), "built": int(now()), "places": places[:MAX_PLACES]}
+    out = {"v": 1, "q": Q, "r": float(radius_nm), "d": detail_nm, "built": int(now()), "places": places[:MAX_PLACES]}
     out.update(lists)
     return out
 
 
-def build(lat0, lon0, radius_nm, osm=None, log=print):
+def build(lat0, lon0, radius_nm, osm=None, log=print, detail_nm=DEFAULT_DETAIL_NM):
     """Download (unless `osm` is given), convert, and raise the simplification until the JSON fits MAX_BYTES."""
-    if osm is None: osm = download(overpass_query(lat0, lon0, radius_nm), log=log)
+    if osm is None: osm = download(overpass_query(lat0, lon0, radius_nm, detail_nm), log=log)
     for tol in (0.02, 0.04, 0.08, 0.16):
-        m = convert(osm, lat0, lon0, radius_nm, tol)
+        m = convert(osm, lat0, lon0, radius_nm, tol, detail_nm=detail_nm)
         text = json.dumps(m, separators=(",", ":"))
         if len(text) <= MAX_BYTES: break
         log("%d KB at tolerance %.2f nm: simplifying more" % (len(text) // 1024, tol))
@@ -171,13 +189,14 @@ def main(argv):
     if argv[1] == "stats":
         path = argv[2] if len(argv) > 2 and not argv[2].startswith("--") else default_path(env)
         m = json.load(open(path))
-        print("%s: %d KB, radius %.0f nm, coast %d, major %d, minor %d, rail %d, runways %d, places %d" % (path, os.path.getsize(path) // 1024, m["r"],
+        print("%s: %d KB, radius %.0f nm (detail %.0f nm), coast %d, major %d, minor %d, rail %d, runways %d, places %d" % (path, os.path.getsize(path) // 1024, m["r"], m.get("d", 0),
               len(m["coast"]), len(m["major"]), len(m["minor"]), len(m["rail"]), len(m["air"]), len(m["places"])))
         return
     lat, lon = _coord(env.get("FLIGHTS_LAT", "")), _coord(env.get("FLIGHTS_LON", ""))
     if lat is None or lon is None: sys.exit("FLIGHTS_LAT and FLIGHTS_LON are not set (use --env ~/work/clock-voice/env)")
-    radius = float(env.get("FLIGHTS_RADIUS_NM", "25") or 25)
-    m, text = build(lat, lon, radius)
+    radius = min(120.0, float(env.get("FLIGHTS_BASEMAP_RADIUS_NM", "") or DEFAULT_RADIUS_NM))
+    detail = float(env.get("FLIGHTS_BASEMAP_DETAIL_NM", "") or DEFAULT_DETAIL_NM)
+    m, text = build(lat, lon, radius, detail_nm=detail)
     path = default_path(env)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"

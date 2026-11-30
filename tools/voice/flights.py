@@ -9,7 +9,7 @@ Only polls while the clock is asking (the cache lives `ttl` seconds), so nothing
 The map centre (the clock's position) comes from the environment on the Dell and is never written to the repository.
 
   FLIGHTS_LAT, FLIGHTS_LON   map centre (decimal degrees)         required; without them /flights answers 404 and the page hides
-  FLIGHTS_RADIUS_NM          radius fetched, default 25 (max 250)
+  FLIGHTS_RADIUS_NM          radius fetched, default 40 (max 250)
   FLIGHTS_SOURCE             base URL, default https://api.adsb.lol/v2
   FLIGHTS_LOOKUPS=0          skip the adsbdb detail lookups
   FLIGHTS_BASEMAP            path of the basemap file made by basemap.py, default ~/work/clock-voice/basemap.json (served at /flights/basemap)
@@ -17,7 +17,8 @@ The map centre (the clock's position) comes from the environment on the Dell and
 import json, math, os, queue, threading, time, urllib.request, urllib.error
 
 NM_PER_DEG = 60.0
-MAX_AIRCRAFT = 60
+DEFAULT_RADIUS_NM = 40         # the map fills the screen, so planes are wanted out to the screen corners at the 20 mile setting
+MAX_AIRCRAFT = 100
 LOOKUP_GAP_S = 1.0            # at most one adsbdb request per second
 AIRCRAFT_TTL = 7 * 86400      # an airframe's type and owner do not change
 ROUTE_TTL = 6 * 3600          # callsigns are reused on later flights
@@ -56,7 +57,7 @@ def _place(p):
 
 
 class Flights:
-    def __init__(self, lat, lon, radius_nm=25, source="https://api.adsb.lol/v2", fetch=http_json, ttl=10,
+    def __init__(self, lat, lon, radius_nm=DEFAULT_RADIUS_NM, source="https://api.adsb.lol/v2", fetch=http_json, ttl=10,
                  lookups=True, log=lambda *a: None, now=time.time, basemap_path=None):
         self.lat, self.lon = float(lat), float(lon)
         self.radius = max(1.0, min(250.0, float(radius_nm)))
@@ -205,6 +206,6 @@ def from_env(env, log=lambda *a: None):
     if lat is None or lon is None or not (-90 <= lat <= 90 and -180 <= lon <= 180):
         log("flights OFF: FLIGHTS_LAT and FLIGHTS_LON must both be decimal degrees (for example 51.23 and -1.50), latitude -90..90, longitude -180..180")
         return None
-    return Flights(lat, lon, float(env.get("FLIGHTS_RADIUS_NM", "25") or 25), env.get("FLIGHTS_SOURCE", "https://api.adsb.lol/v2"),
+    return Flights(lat, lon, float(env.get("FLIGHTS_RADIUS_NM", "") or DEFAULT_RADIUS_NM), env.get("FLIGHTS_SOURCE", "https://api.adsb.lol/v2"),
                    lookups=env.get("FLIGHTS_LOOKUPS", "1") != "0", log=log,
                    basemap_path=os.path.expanduser(env.get("FLIGHTS_BASEMAP") or "~/work/clock-voice/basemap.json"))
