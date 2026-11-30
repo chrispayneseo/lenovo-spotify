@@ -2893,7 +2893,8 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
   function dpAge(part) { return Date.now() - DP.rx + ((part && part.since) || 0) * 1000; }
   function dpFoot(part) {
     var age = dpAge(part), txt, cls = '';
-    if (part.error && (part.svc || part.stops)) { txt = (part.error === 'rate limited' ? 'Busy, showing' : 'Not reachable, showing') + ' ' + ago(age); cls = 'late'; }
+    if (part.sched) txt = 'Timetable only · live times ' + (part.from || '') + ' to ' + (part.until || '');         // outside the active hours: a plain timetable, refreshed rarely, so it is never "out of date"
+    else if (part.error && (part.svc || part.stops)) { txt = (part.error === 'rate limited' ? 'Busy, showing' : 'Not reachable, showing') + ' ' + ago(age); cls = 'late'; }
     else if (DP.down) { txt = 'The Dell is not reachable · showing ' + ago(age); cls = 'late'; }
     else if (age > DP_STALE_MS) { txt = 'Out of date · ' + ago(age); cls = 'late'; }
     else txt = 'Updated ' + ago(age);
@@ -2901,6 +2902,9 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
   }
   function dpQuiet(part) { return '<div class="dpe">Quiet hours<br><span style="font-size:17px">Live times from ' + esc(part.from || '') + ' to ' + esc(part.until || '') + '</span></div>'; }
   function dpTrainRow(s) {
+    if (s.state === 'sched') {      // timetable view: the scheduled time and where it goes, nothing about status
+      return '<div class="dpr"><div class="dpt">' + esc(s.std || '') + '</div><div class="dpd"><div class="dpn">' + esc(s.to || '') + '</div><div class="dps">' + esc(s.op || '') + '</div></div><div class="dpc">Scheduled</div></div>';
+    }
     var cx = s.state === 'cancelled', chip = cx ? 'Cancelled' : s.state === 'late' ? '+' + s.late + ' min' : s.state === 'delayed' ? 'Delayed' : 'On time';
     var cls = s.state === 'late' ? 'late' : (cx || s.state === 'delayed') ? 'bad' : '', parts = [];
     if (s.state === 'late' && s.etd) parts.push('Now ' + s.etd);

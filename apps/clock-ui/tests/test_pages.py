@@ -723,6 +723,16 @@ with sync_playwright() as p:
     two = {'stops': [BU['stops'][0], {'name': 'Second Stop', 'svc': [{'line': '2', 'to': 'Chandlers Ford', 'min': 1, 'at': '12:04', 'live': True, 'state': 'ontime'}]}], 'since': 0}
     pg.evaluate("o => window.__departures(o)", {'t': 1, 'buses': two}); pg.wait_for_timeout(200)
     check(pg.evaluate("document.getElementById('pdp').className").endswith('bu') and cnt('#dpbu .dpsh') == 2 and cnt('#dpbu .dpr') == 3, "departures: buses only, two stops: each has its own heading (2 rows max for the first)")
+    SCH = {'t': 1, 'trains': {'station': {'name': 'Testton', 'crs': 'TST'}, 'sched': True, 'from': '07:00', 'until': '20:00', 'since': 0,
+           'svc': [{'id': 'a', 'std': '06:40', 'state': 'sched', 'to': 'Southampton Central', 'plat': '', 'op': 'South Western Railway'}, {'id': 'b', 'std': '06:55', 'state': 'sched', 'to': 'Salisbury', 'plat': '', 'op': 'GWR'}]},
+           'buses': {'sched': True, 'from': '07:00', 'until': '20:00', 'since': 0, 'stops': [{'name': 'Test Stop', 'svc': [{'line': '4', 'to': 'Southampton', 'min': None, 'at': '06:50', 'live': False, 'state': 'ontime'}]}]}}
+    pg.evaluate("o => window.__departures(o)", SCH); pg.wait_for_timeout(200)
+    srows = pg.evaluate("Array.from(document.querySelectorAll('#dptr .dpr')).map(r => r.querySelector('.dpt').textContent + '|' + r.querySelector('.dpn').textContent + '|' + r.querySelector('.dpc').textContent)")
+    check(srows == ['06:40|Southampton Central|Scheduled', '06:55|Salisbury|Scheduled'], "departures: outside the active hours trains show the timetable: time, destination, 'Scheduled' (got %s)" % srows)
+    check(txt('#dpbu .dpm') == '06:50' and txt('#dpbu .dps') == 'Timetable' and 'dpm tt' in pg.evaluate("document.querySelector('#dpbu .dpm').className"), "departures: buses show the timetable clock time, not a countdown")
+    check('Timetable only' in txt('#dptr .dpf') and '07:00 to 20:00' in txt('#dpbu .dpf'), "departures: each panel says it is the timetable and when live times run")
+    advance(3600000); pg.evaluate("window.__dpEnter(true)"); pg.wait_for_timeout(200)
+    check('Out of date' not in txt('#dptr .dpf') and 'Out of date' not in txt('#dpbu .dpf'), "departures: a timetable view an hour old is not 'out of date'")
     pg.evaluate("o => window.__departures(o)", {'t': 1, 'trains': {'quiet': True, 'from': '07:00', 'until': '20:00'}, 'buses': {'quiet': True, 'from': '07:00', 'until': '20:00'}}); pg.wait_for_timeout(200)
     check('Quiet hours' in txt('#dptr .dpe') and '07:00 to 20:00' in txt('#dptr .dpe') and 'Quiet hours' in txt('#dpbu .dpe') and cnt('#dptr .dpr') == 0 and cnt('#dpbu .dpr') == 0 and txt('#dptr .dph').startswith('Trains'), "departures: outside the active hours each panel says so, with the times, and shows no old rows")
     pg.evaluate("o => window.__departures(o)", {'t': 1, 'trains': TR, 'buses': {'quiet': True, 'from': '07:00', 'until': '20:00'}}); pg.wait_for_timeout(200)
