@@ -3520,8 +3520,9 @@ html[data-theme=night] #alertdot i{opacity:.8}
   var THEME_PHASE = false, CPW = null, CPSIG = '';
   var cpBox = $('cpbox'), cpBk = $('cpbk');
   function clamp01(v) { return Math.max(0, Math.min(1, v)); }
-  function brFromFrac(f) { return 0.02 + 0.98 * f * f; }                        // finer steps at the dim end
-  function fracFromBr(b) { return Math.sqrt(clamp01((b - 0.02) / 0.98)); }
+  var BR_MAX = 0.9;     // the slider's far right is 90 % of full power: at 100 % this panel smears bright text (Chris, 2026-12-01); MAX_BRIGHTNESS in MainActivity matches
+  function brFromFrac(f) { return 0.02 + (BR_MAX - 0.02) * f * f; }            // finer steps at the dim end
+  function fracFromBr(b) { return Math.sqrt(clamp01((b - 0.02) / (BR_MAX - 0.02))); }
   function nativeBr(v) { if (NATIVE && Android.setBrightness) { try { Android.setBrightness(v); } catch (e) {} } }
   function cpShow(p, anim) {                   // p: 0 closed ... 1 open
     p = clamp01(p);

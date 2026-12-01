@@ -109,7 +109,7 @@ with sync_playwright() as p:
     T.drag('cpbs', 0.0)
     check(T.brs()[-1] <= 0.03, "dragging to the far left goes very dim (2%)")
     T.drag('cpbs', 1.0)
-    check(T.brs()[-1] == 1.0 or T.brs()[-1] > 0.99, "and to the far right is full brightness")
+    check(abs(T.brs()[-1] - 0.9) < 0.005 and T.text('cpbv') == '90%', "and to the far right is 90 percent, the cap (at full power the panel smears bright text): got %s, %s" % (T.brs()[-1], T.text('cpbv')))
     pg.click("#cpauto"); pg.wait_for_timeout(150)
     check(T.brs()[-1] == -1 and T.text('cpbv') == '' and 'on' in pg.evaluate("document.getElementById('cpauto').className").split(), "Auto hands control back")
     T.drag('cpbs', 0.6)

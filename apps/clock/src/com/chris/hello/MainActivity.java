@@ -68,6 +68,7 @@ public class MainActivity extends Activity {
     private int ourNetId = -1;
     private double nightBrightness = 0.12;
     private volatile float brightnessOverride = -1f;       // the control panel's manual brightness, -1 = none
+    private static final double MAX_BRIGHTNESS = 0.9;          // the highest manual window brightness (the page caps its slider at the same value)
     private volatile long lastBeat = System.currentTimeMillis();   // page heartbeat (JS calls Android.beat() every 5 s)
     private long webCreatedAt = System.currentTimeMillis();
     private long offlineSince = -1;
@@ -602,9 +603,9 @@ public class MainActivity extends Activity {
             } });
         }
 
-        /** Control panel: a manual window brightness (0.02 - 1) that wins over day auto and the night level; a negative value hands control back. The page ends it at sunrise/sunset or after an hour untouched. */
+        /** Control panel: a manual window brightness (0.02 - MAX_BRIGHTNESS) that wins over day auto and the night level; a negative value hands control back. The page ends it at sunrise/sunset or after an hour untouched. */
         @JavascriptInterface public void setBrightness(double f) {
-            brightnessOverride = f < 0 ? -1f : (float) Math.max(0.02, Math.min(1.0, f));
+            brightnessOverride = f < 0 ? -1f : (float) Math.max(0.02, Math.min(MAX_BRIGHTNESS, f));      // capped: at full backlight power this panel smears bright text (Chris, 2026-12-01)
             runOnUiThread(new Runnable() { @Override public void run() {
                 WindowManager.LayoutParams lp = getWindow().getAttributes();
                 lp.screenBrightness = brightnessOverride >= 0 ? brightnessOverride : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
