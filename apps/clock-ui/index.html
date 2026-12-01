@@ -101,6 +101,12 @@ html,body{margin:0;width:800px;height:480px;overflow:hidden;background:var(--bg)
 .colon{width:56px;height:250px;position:relative}
 .colon i{position:absolute;left:50%;width:17px;height:17px;margin-left:-8px;border-radius:50%;background:var(--fg)}
 .colon i:nth-child(1){top:90px}.colon i:nth-child(2){top:143px}
+/* bin day: while a collection is due the colon dots change colour (brown = recycling, black = household; a pale ring keeps black visible at night) */
+html[data-bin] .colon i{box-shadow:0 0 0 2px rgba(255,255,255,.4)!important}
+html[data-bin=recycling] .colon i{background:#8b5a2b!important}
+html[data-bin=household] .colon i{background:#000!important;box-shadow:0 0 0 2px rgba(255,255,255,.55)!important}
+html[data-bin=recycling] #ltc,html[data-bin=recycling] #rgc{color:#8b5a2b!important;-webkit-text-fill-color:#8b5a2b!important;opacity:1!important;-webkit-text-stroke:1px rgba(255,255,255,.4)}
+html[data-bin=household] #ltc,html[data-bin=household] #rgc{color:#000!important;-webkit-text-fill-color:#000!important;opacity:1!important;-webkit-text-stroke:2px rgba(255,255,255,.55)}
 .flip{position:relative;width:158px;height:250px;perspective:900px;font-weight:700;font-size:216px;
   font-family:"Roboto Condensed",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--fg)}
 .half{position:absolute;left:0;width:100%;height:50%;overflow:hidden}
@@ -1408,12 +1414,27 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
     if (isNaN(rm) || isNaN(tm)) return '';
     return ' <span id="sunline">· ' + (mins >= rm && mins < tm ? 'sunset ' + WX.sun.set : 'sunrise ' + WX.sun.rise) + '</span>';
   }
+  // bin days: the Dell sends the next collections [{d:'2026-12-03', t:'recycling'|'household'}]; the colon changes colour from 14:00 the day before until 08:30 on the day
+  var BN = {list: [], force: ''};
+  function binNow(d) {
+    if (BN.force) return BN.force;
+    for (var i = 0; i < BN.list.length; i++) {
+      var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(BN.list[i].d || ''); if (!m) continue;
+      var from = new Date(+m[1], m[2] - 1, m[3] - 1, 14, 0), to = new Date(+m[1], m[2] - 1, +m[3], 8, 30);
+      if (d >= from && d < to) return BN.list[i].t === 'household' ? 'household' : BN.list[i].t === 'recycling' ? 'recycling' : '';
+    }
+    return '';
+  }
+  function setBin(d) {
+    var b = binNow(d), h = document.documentElement;
+    if (b) { if (h.getAttribute('data-bin') !== b) h.setAttribute('data-bin', b); } else if (h.hasAttribute('data-bin')) h.removeAttribute('data-bin');
+  }
   function renderClock(animate) {
     var d = now(), h = pad(d.getHours()), m = pad(d.getMinutes()), s = d.getSeconds();
     digits[0]._set(h.charAt(0), animate); digits[1]._set(h.charAt(1), animate);
     digits[2]._set(m.charAt(0), animate); digits[3]._set(m.charAt(1), animate);
     $('date').innerHTML = esc(DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]) + sunLine(d);
-    $('lth').textContent = h; $('ltm').textContent = m; $('rgt').textContent = h + ':' + m;
+    $('lth').textContent = h; $('ltm').textContent = m; $('rgt').innerHTML = h + '<span id="rgc">:</span>' + m; setBin(d);
     var arc = $('rgarc'), C = 2 * Math.PI * 200, prev = arc._s === undefined ? -1 : arc._s;
     arc.style.transition = s < prev ? 'none' : '';              // jumping back to 0 at the minute must not sweep backwards
     arc.setAttribute('stroke-dasharray', (C * s / 60).toFixed(1) + ' ' + C.toFixed(1)); arc._s = s;
@@ -2946,6 +2967,13 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
     DP.mock = function () { var o = {t: 0}; if (kind !== 'buses') o.trains = tr; if (kind !== 'trains') o.buses = bu; if (Q.get('dpstale')) { if (o.trains) o.trains.since = 600; if (o.buses) o.buses.since = 600; } window.__departures(o); };
     DP.mock();
     if (Q.get('page') === 'departures' || Q.get('page') === '11') showPage(11, false);
+  })();
+  window.__bins = function (o) { BN.list = (o && o.next instanceof Array) ? o.next : []; setBin(now()); };
+  (function () {      // initial data: the shell's last copy; in a browser preview ?bin=recycling|household forces the colour, ?bins=2026-12-03:recycling shows a schedule
+    if (NATIVE) { try { var j = Android.bins(); if (j) window.__bins(JSON.parse(j)); } catch (e) {} return; }
+    var f = Q.get('bin'); if (f === 'recycling' || f === 'household') BN.force = f;
+    var l = Q.get('bins'); if (l) window.__bins({next: l.split(',').map(function (x) { var p = x.split(':'); return {d: p[0], t: p[1]}; })});
+    setBin(now());
   })();
   // ----- native bridge: the shell pushes Spotify state in here -----
   var lastActive = Date.now(), wasPlaying = false;

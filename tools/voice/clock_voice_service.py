@@ -20,7 +20,7 @@ Config by environment:
   POCKETCASTS_WRITE=0                        optional: read-only (the clock's playback position and 'played' are then not saved to Pocket Casts)
   ALFRED_WHATSAPP_DB  Alfred's inbox sqlite file (default /inbox-data/whatsapp-inbox.sqlite3), see tools/voice/README.md
 """
-import hmac, io, ipaddress, json, os, sqlite3, sys, threading, time, uuid, wave
+import datetime as dt, hmac, io, ipaddress, json, os, sqlite3, sys, threading, time, uuid, wave
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -104,7 +104,7 @@ def flush_print(msg):
     print(msg, flush=True)      # under systemd stdout is a pipe: without the flush the lines sit in a buffer and never reach the journal
 
 
-def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_print, pocketcasts=None, watch=None, flights=None, trains=None, buses=None, hours=None, clock=time.time):
+def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_print, pocketcasts=None, watch=None, flights=None, trains=None, buses=None, hours=None, clock=time.time, bins=None):
     class H(BaseHTTPRequestHandler):
         server_version = "ClockVoice"
         def log_message(self, *a): pass
@@ -132,6 +132,9 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
                 if flights is None: self.reply(404, {"error": "flights not set up"}); return
                 try: self.reply(200, flights.snapshot())
                 except Exception as e: log("flights: %s" % e); self.reply(502, {"error": "flight data not reachable"})
+            elif self.path.split("?")[0] == "/bins" and self.guard():
+                if bins is None: self.reply(404, {"error": "bins not set up"}); return
+                self.reply(200, {"t": int(clock()), "next": bins.upcoming(dt.date.fromtimestamp(clock()), 6)})
             elif self.path.split("?")[0] == "/trains" and self.guard():
                 if trains is None: self.reply(404, {"error": "trains not set up"}); return
                 try: self.reply(200, trains.snapshot())
@@ -171,7 +174,7 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
                     snap = pocketcasts.snapshot(); self.reply(200, snap)
                     log("podcasts served to %s: %d in progress, %d up next%s" % (self.client_address[0], len(snap.get("inProgress", [])), len(snap.get("upNext", [])), " (stale: " + snap["error"] + ")" if snap.get("error") else ""))
                 except Exception as e: log("podcasts: %s" % e); self.reply(502, {"error": "Pocket Casts not reachable"})
-            elif self.path not in ("/health",) and self.path.split("?")[0] not in ("/podcasts", "/flights", "/flights/basemap", "/trains", "/buses", "/departures") and self.path != "/podcasts/now" and not self.path.startswith("/podcasts/url?"): self.reply(404, {"error": "no"})
+            elif self.path not in ("/health",) and self.path.split("?")[0] not in ("/podcasts", "/flights", "/flights/basemap", "/trains", "/buses", "/departures", "/bins") and self.path != "/podcasts/now" and not self.path.startswith("/podcasts/url?"): self.reply(404, {"error": "no"})
 
         def do_POST(self):
             if not self.guard(): return
@@ -239,6 +242,9 @@ def main():
     from trains import from_env as trains_from_env
     tr = trains_from_env(os.environ, log=flush_print)
     if tr is not None: print("trains on: %s, %d rows" % (tr.crs, tr.rows), flush=True)               # neither the key nor the URL is printed
+    from bins import from_env as bins_from_env
+    bi = bins_from_env(os.environ, log=flush_print)
+    if bi is not None: print("bins on: next collections %s" % ", ".join("%s %s" % (x["d"], x["t"]) for x in bi.upcoming(dt.date.today(), 3)), flush=True)
     from flights import from_env
     fl = from_env(os.environ, log=flush_print)
     if fl is not None:
@@ -246,7 +252,7 @@ def main():
         print("flights on: radius %d nm" % fl.radius, flush=True)               # the centre is not printed
     srv = make_server(token, Whisper(os.environ.get("CLOCK_VOICE_MODEL", "base.en")),
                       os.environ.get("ALFRED_WHATSAPP_DB", "/inbox-data/whatsapp-inbox.sqlite3"),
-                      os.environ.get("CLOCK_VOICE_BIND", "0.0.0.0"), int(os.environ.get("CLOCK_VOICE_PORT", "8765")), pocketcasts=pc, watch=watch, flights=fl, trains=tr, buses=bu, hours=hours)
+                      os.environ.get("CLOCK_VOICE_BIND", "0.0.0.0"), int(os.environ.get("CLOCK_VOICE_PORT", "8765")), pocketcasts=pc, watch=watch, flights=fl, trains=tr, buses=bu, hours=hours, bins=bi)
     print("clock voice service on port", srv.server_address[1], flush=True)
     srv.serve_forever()
 

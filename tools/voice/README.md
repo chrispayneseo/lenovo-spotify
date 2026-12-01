@@ -39,3 +39,6 @@ The service also watches for a podcast playing in another Pocket Casts app and s
 
 ### Basemap for the Flights page
 `basemap.py build --env ~/work/clock-voice/env` downloads coast, main roads, rail, runways and town names around `FLIGHTS_LAT`/`FLIGHTS_LON` (main tier radius `FLIGHTS_BASEMAP_RADIUS_NM`, default 46; B roads and villages `FLIGHTS_BASEMAP_DETAIL_NM`, default 24; the map fills the whole screen behind the rings, so it must reach the corners) from OpenStreetMap's Overpass service once, simplifies them and writes `~/work/clock-voice/basemap.json` (override with `FLIGHTS_BASEMAP`). The service serves it at `GET /flights/basemap`; without it the clock draws rings only. The file contains offsets from the clock, not coordinates. Tests: `python3 tools/voice/test_basemap.py`. Map data (c) OpenStreetMap contributors (ODbL).
+
+## Bin days (v58)
+`bins.py` works out the next collections from `BINS_ANCHOR` (e.g. `2026-12-03=recycling`) and `BINS_EXCEPTIONS`, and `GET /bins` returns `{"t":..., "next":[{"d":"2026-12-03","t":"recycling"},...]}` (404 when not set up). No network and no secrets. See OPERATIONS.md, "Bin-day colon".
