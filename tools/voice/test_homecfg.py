@@ -58,5 +58,8 @@ loc = json.loads(json.dumps(GOOD)); loc["services"]["sonarr"]["url"] = "http://l
 cl = h.load(ENV, write(loc, "loc.json"))
 check("localhost is accepted without allow_hostnames", cl and cl["services"]["sonarr"]["url"] == "http://localhost:8989")
 check("a name that only starts with localhost is not", cl and "plex" not in cl["services"])
+check("internet_check defaults to on", cfg["internet_check"] is True)
+off = json.loads(json.dumps(GOOD)); off["internet_check"] = False
+check("internet_check can be switched off", h.load(ENV, write(off, "off.json"))["internet_check"] is False)
 print("home config tests %s" % ("ok" if not fails else "FAILED (%d)" % fails))
 sys.exit(1 if fails else 0)

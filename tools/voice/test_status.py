@@ -88,5 +88,48 @@ S401, _ = make(401); s401 = S401.snapshot()
 check("HA 401 -> ha bad, presence unknown (not '0 of 3'), internet unknown", light(s401, "ha")["state"] == "bad" and s401["home"] == {"unknown": True} and light(s401, "internet")["state"] == "unknown" and s401["overall"] == "bad")
 S0, _ = make(0); s0 = S0.snapshot()
 check("HA unreachable -> ha bad, presence unknown", light(s0, "ha")["note"] != light(s401, "ha")["note"] and s0["home"] == {"unknown": True})
+
+# ---- the Dell checks the internet itself (so a dead router sensor in Home Assistant does not blank the broadband card)
+class T:
+    t = 0.0
+    def __call__(self): return self.t
+def fake_connect(ok_hosts, tm=None, cost=0.0123):
+    def connect(addr, timeout):
+        if addr[0] not in ok_hosts: raise OSError("unreachable")
+        if tm: tm.t += cost
+        return type("S", (), {"close": lambda self: None})()
+    return connect
+tm = T()
+check("probe: first target answers -> up, latency in ms", st.probe_internet(("a", "b"), connect=fake_connect({"a"}, tm), timer=tm) == (True, 12.3))
+check("probe: first fails, second answers -> up", st.probe_internet(("a", "b"), connect=fake_connect({"b"}, tm), timer=tm)[0] is True)
+check("probe: all fail -> (False, None)", st.probe_internet(("a", "b"), connect=fake_connect(set()), timer=tm) == (False, None))
+
+STATES_DEAD = [dict(e, state="unavailable") if e["entity_id"] == "binary_sensor.wan" else e for e in STATES]
+class NetH(Net):
+    def __call__(self, method, url, headers, post=None):
+        self.calls.append((url, headers)); return 200, json.dumps(STATES_DEAD).encode(), {}
+def make_net(net, code=200, http=None):
+    chh = st.ClockHealth(); chh.update({"storagePct": 5}, Clock.t)
+    return st.Status(CFG, st.HomeAssistant(CFG["ha"]["url"], CFG["ha"]["token"], http=http or Net(code)), chh, probe, dell=lambda: OKDELL, clock=Clock(), ttl=30, net=net), None
+Sx, _ = make_net(lambda: (True, 14.2), http=NetH()); sx = Sx.snapshot()
+check("router sensor unavailable but the probe says up: internet ok", light(sx, "internet")["state"] == "ok" and sx["broadband"]["up"] is True)
+check("a Home Assistant ping sensor, when configured, wins over the Dell's own ping", sx["broadband"]["pingMs"] == 12.5)
+CFG_NOPING = dict(CFG, roles={"broadband_up": "binary_sensor.wan"})
+chh3 = st.ClockHealth(); chh3.update({"storagePct": 5}, Clock.t)
+sn = st.Status(CFG_NOPING, st.HomeAssistant(CFG["ha"]["url"], CFG["ha"]["token"], http=NetH()), chh3, probe, dell=lambda: OKDELL, clock=Clock(), ttl=30, net=lambda: (True, 14.2)).snapshot()
+check("no ping sensor (the real setup): the Dell's own connect time is the ping", sn["broadband"]["pingMs"] == 14.2 and sn["broadband"]["downMbps"] is None)
+Sx, _ = make_net(lambda: (True, 9.0), code=401); sx = Sx.snapshot()
+check("HA token rejected but the probe says up: internet ok, presence still unknown", light(sx, "internet")["state"] == "ok" and light(sx, "ha")["state"] == "bad" and sx["home"] == {"unknown": True})
+Sx, _ = make_net(lambda: (False, None)); sx = Sx.snapshot()
+check("HA sensor says on but the probe says down: internet bad (the probe wins)", light(sx, "internet")["state"] == "bad" and sx["broadband"]["up"] is False)
+Sx, _ = make_net(lambda: None, http=NetH()); sx = Sx.snapshot()
+check("probe gives no answer and the sensor is unavailable: No data, as before", light(sx, "internet")["state"] == "unknown" and sx["broadband"] is None)
+# transitions are remembered when the router sensor cannot say when it changed
+seq = [(True, 10.0), (False, None), (True, 11.0)]; clk = Clock(); clk.t = 1_800_000_000.0
+chh2 = st.ClockHealth(); chh2.update({"storagePct": 5}, clk.t)
+Sy = st.Status(CFG, st.HomeAssistant(CFG["ha"]["url"], CFG["ha"]["token"], http=NetH()), chh2, probe, dell=lambda: OKDELL, clock=clk, ttl=1, net=lambda: seq.pop(0))
+a = Sy.snapshot()["broadband"]; clk.t += 100; b = Sy.snapshot()["broadband"]; clk.t += 100; c = Sy.snapshot()["broadband"]
+iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(t))
+check("lastOutage: unknown at first, then the moment it went down, then the moment it came back", a["lastOutage"] is None and b["lastOutage"] == iso(1_800_000_100.0) and c["lastOutage"] == iso(1_800_000_200.0))
 print("status tests %s" % ("ok" if not fails else "FAILED (%d)" % fails))
 sys.exit(1 if fails else 0)

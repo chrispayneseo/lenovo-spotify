@@ -4,6 +4,8 @@ The file (default ~/work/clock-voice/home.json, or $HOME_CONFIG) holds NO secret
 key_env, user_env, pass_env), and those live in the Dell's 600 env file. See home.example.json. Only private-network addresses are accepted
 (an IP literal in a private/loopback range, or the name "localhost"; any other hostname only when the file says "allow_hostnames": true).
 
+"internet_check": false switches off the Dell's own internet check (see status.py); it is on by default.
+
 load() returns None when there is no file (silent), or when the file is unusable (one log line saying why, never a secret). A service whose
 address is refused or whose environment variable is missing is left out, and the log names the VARIABLE, not its value.
 """
@@ -79,4 +81,4 @@ def load(env, path=None, log=lambda *a: None):
         if k in th and isinstance(v, (int, float)) and not isinstance(v, bool): th[k] = v
     roles = {str(k): str(v) for k, v in (raw.get("roles") or {}).items()}
     people = [str(x) for x in (raw.get("people") or [])]
-    return {"ha": ha, "roles": roles, "people": people, "services": services, "thresholds": th}
+    return {"ha": ha, "roles": roles, "people": people, "services": services, "thresholds": th, "internet_check": raw.get("internet_check") is not False}

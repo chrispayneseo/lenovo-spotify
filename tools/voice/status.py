@@ -6,12 +6,30 @@ setting it up, compare `curl .../home/status` with Home Assistant's Developer to
 the answer or the log. If Home Assistant is unreachable or rejects the token, its light is red and everything derived from it (presence, the
 internet light) is "unknown", never a made-up "0 home" or "all good".
 """
-import glob, json, shutil, subprocess, threading, time
+import glob, json, shutil, socket, subprocess, threading, time
 from media import Rejected, http as default_http
 
 RANK = {"ok": 0, "warn": 1, "bad": 2}
 CLOCK_SILENT_S = 15 * 60
 KEYS_INT = ("storagePct", "wifiDbm", "lastUpdateCheck", "uptimeS")
+
+
+def probe_internet(targets=("1.1.1.1", "8.8.8.8"), port=443, timeout=2.0, connect=socket.create_connection, timer=time.monotonic):
+    """Can the Dell reach the internet? Opens (and at once closes) a TCP connection to well-known public addresses; no data is sent.
+    Returns (True, milliseconds to connect) for the first one that answers, or (False, None) when none does."""
+    for host in targets:
+        t0 = timer()
+        try: sock = connect((host, port), timeout)
+        except OSError: continue
+        ms = (timer() - t0) * 1000.0
+        try: sock.close()
+        except OSError: pass
+        return True, round(ms, 1)
+    return False, None
+
+
+def iso(t):
+    return time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(t))
 
 
 def num(v):
@@ -82,7 +100,7 @@ def evaluate(p, th):
     L = []
     def add(i, label, state, note): L.append({"id": i, "label": label, "state": state, "note": note})
     bb = p.get("broadband")
-    if p["ha"] in ("rejected", "unreachable") or not bb or bb.get("up") is None: add("internet", "Internet", "unknown", "No data")
+    if not bb or bb.get("up") is None: add("internet", "Internet", "unknown", "No data")
     elif bb["up"]: add("internet", "Internet", "ok", "Online")
     else: add("internet", "Internet", "bad", "Down")
     d = p["dell"]
@@ -112,19 +130,28 @@ def evaluate(p, th):
 
 
 class Status:
-    def __init__(self, cfg, ha, clock_health, media_probe, dell=dell_health, clock=time.time, ttl=30):
-        self.cfg, self.ha, self.ch, self.probe, self.dell, self.clock, self.ttl = cfg, ha, clock_health, media_probe, dell, clock, ttl
+    def __init__(self, cfg, ha, clock_health, media_probe, dell=dell_health, clock=time.time, ttl=30, net=None):
+        self.cfg, self.ha, self.ch, self.probe, self.dell, self.clock, self.ttl, self.net = cfg, ha, clock_health, media_probe, dell, clock, ttl, net
+        self._net_up, self._net_since = None, None          # the Dell's own internet check, and when it last changed
         self.lock, self.cache, self.cache_at = threading.Lock(), None, 0.0
 
-    def _broadband(self, states):
-        r, e = self.cfg.get("roles", {}), None
-        up = states.get(r.get("broadband_up", ""))
+    def _broadband(self, states, now):
+        """Internet state. The Dell's own check (net) wins; the router sensor in Home Assistant is the fallback, and a source of ping/speed numbers."""
+        r = self.cfg.get("roles", {})
+        ha = states.get(r.get("broadband_up", ""))
+        ha_up = {"on": True, "off": False}.get(ha["state"]) if ha else None
+        res = self.net() if self.net else None
+        up, ping = (res if res is not None else (None, None))
+        if res is not None:
+            if self._net_up is not None and up != self._net_up: self._net_since = now
+            self._net_up = up
+        if up is None: up = ha_up
         if up is None: return None
-        s = up["state"]
-        return {"up": True if s == "on" else False if s == "off" else None,
-                "pingMs": num((states.get(r.get("broadband_ping", "")) or {}).get("state")),
-                "downMbps": num((states.get(r.get("broadband_down", "")) or {}).get("state")),
-                "lastOutage": up.get("last_changed")}
+        if ha_up is not None and ha_up == up and ha.get("last_changed"): since = ha["last_changed"]
+        else: since = iso(self._net_since) if res is not None and self._net_since is not None else None
+        ping_ha = num((states.get(r.get("broadband_ping", "")) or {}).get("state"))
+        return {"up": up, "pingMs": ping_ha if ping_ha is not None else ping,
+                "downMbps": num((states.get(r.get("broadband_down", "")) or {}).get("state")), "lastOutage": since}
 
     def _home(self, states):
         people = []
@@ -143,7 +170,7 @@ class Status:
                 try: states, ha_state = self.ha.states(), "ok"
                 except Rejected: ha_state = "rejected"
                 except RuntimeError: ha_state = "unreachable"
-            bb = self._broadband(states) if ha_state == "ok" else None
+            bb = self._broadband(states if ha_state == "ok" else {}, now)
             dell, clock = self.dell(), self.ch.view(now)
             r = evaluate({"ha": ha_state, "broadband": bb, "dell": dell, "clock": clock, "media": self.probe()}, self.cfg["thresholds"])
             out = {"t": int(now), "lights": r["lights"], "overall": r["overall"],

@@ -278,7 +278,8 @@ def main():
         clock_health = ClockHealth()
         ha = HomeAssistant(hc["ha"]["url"], hc["ha"]["token"]) if hc["ha"] else None
         probe = lambda: {"errors": media.snapshot()["errors"] if media is not None else {}, "configured": list(hc["services"])}
-        status = Status(hc, ha, clock_health, probe)
+        from status import probe_internet
+        status = Status(hc, ha, clock_health, probe, net=probe_internet if hc.get("internet_check", True) else None)
         print("home pages on: %d media apps (%s), Home Assistant %s" % (len(hc["services"]), ", ".join(sorted(hc["services"])) or "none", "on" if ha else "off"), flush=True)       # no address, key or entity is printed
     from flights import from_env
     fl = from_env(os.environ, log=flush_print)
