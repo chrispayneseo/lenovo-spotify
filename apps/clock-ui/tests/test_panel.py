@@ -96,7 +96,7 @@ with sync_playwright() as p:
     pg.mouse.move(100, 10); pg.mouse.down(); pg.mouse.move(500, 14, steps=8); pg.mouse.up(); pg.wait_for_timeout(300)
     check(T.closed(), "a sideways swipe along the top edge does not open it")
     pg.mouse.move(600, 240); pg.mouse.down(); pg.mouse.move(150, 244, steps=8); pg.mouse.up(); pg.wait_for_timeout(600)
-    check(abs(pg.evaluate("Math.round(document.getElementById('p7').getBoundingClientRect().left)")) <= 2 and T.closed(), "normal page swipes still work")
+    check(abs(pg.evaluate("Math.round(document.getElementById('p7').getBoundingClientRect().left)")) <= 4 and T.closed(), "normal page swipes still work")        # up to 4 px: the burn-in guard may have the page nudged
     pg.evaluate("window.__t += 1000"); pg.close()
 
     # ---- brightness override ----

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Headless-browser check of the weather animation (layers per weather code, on the clock, deck and weather pages, paused when not showing,
-still under Reduce effects) and of the burn-in guard (the page moves a pixel or two every two minutes and stays within bounds).
+still under Reduce effects) and of the burn-in guard (the page moves up to 4 px every minute and stays within bounds).
     python3 apps/clock-ui/tests/test_fx.py
 """
 import glob, os, sys
@@ -59,10 +59,10 @@ with sync_playwright() as p:
     pg = load("page=clock&theme=day&time=10:00:00&code=0", init="window.__t = 1790000000000; Date.now = () => window.__t;")
     seen = set()
     for i in range(10):
-        pg.evaluate("window.__t += 120000"); pg.wait_for_timeout(1250)
+        pg.evaluate("window.__t += 60000"); pg.wait_for_timeout(1250)
         seen.add(tuple(pg.evaluate("[getComputedStyle(document.getElementById('track')).left, getComputedStyle(document.getElementById('track')).top]")))
     vals = [int(float(v[:-2])) for t in seen for v in t]
-    check(len(seen) >= 6 and all(abs(v) <= 2 for v in vals), "every two minutes the page moves by at most 2 px along a loop (%d positions)" % len(seen))
+    check(len(seen) >= 6 and all(abs(v) <= 4 for v in vals) and max(abs(v) for v in vals) >= 3, "every minute the page moves by at most 4 px (and at least 3 px at the far points) along a loop (%d positions)" % len(seen))
     check(pg.evaluate("Math.round(document.getElementById('p0').getBoundingClientRect().width)") == 800, "pages keep their size")
     pg.close()
     check(not errs, "no page errors %s" % errs)

@@ -1154,6 +1154,9 @@ html[data-theme=night][data-tint=amber] #pmd,html[data-theme=night][data-tint=am
 html[data-theme=night] #alertdot{--late:#ffb340;--bad:#ff6b6b}
 html[data-theme=night][data-tint=amber] #alertdot{--late:var(--fg);--bad:var(--fg)}
 #alertdot.on{display:block}
+#wipe{display:none;position:fixed;left:0;top:0;width:800px;height:480px;z-index:99999;background:#000}
+#wipe.on{display:block}
+#wipe.on.w{background:#fff}
 #alertdot i{position:absolute;left:14px;top:14px;width:16px;height:16px;border-radius:50%;background:var(--late)}
 #alertdot.bad i{background:var(--bad);box-shadow:0 0 0 3px rgba(128,128,128,.35)}
 html[data-theme=night] #alertdot i{opacity:.8}
@@ -1282,6 +1285,7 @@ html[data-theme=night] #alertdot i{opacity:.8}
  <div id="voice" data-noswipe><div class="dot"></div><div class="vs" id="vstate"></div><div class="vt" id="vtext"></div><div class="vbar"><i></i></div><div class="vh" id="vhint">tap anywhere to cancel</div></div>
  <pre id="logview" data-noswipe></pre><button id="logclose" data-noswipe>close</button><button id="logupd" data-noswipe>check update</button><button id="logmic" data-noswipe>mic test</button><button id="logloop" data-noswipe>record+play</button>
  <div id="dots"></div>
+ <div id="wipe"></div>
  <div id="cp" data-noswipe>
   <div id="cpbk"></div>
   <div id="cpbox">
@@ -3686,17 +3690,43 @@ html[data-theme=night] #alertdot i{opacity:.8}
   $('stfx').addEventListener('click', function () { FX = FX ? '' : 'lite'; setStyleAttrs(); saveStyle(); renderStyleSheet(); });
   $('stsheet').addEventListener('click', function (e) { if (e.target === this) this.className = ''; });
   // once a second: end overrides at the next sunrise/sunset or after an hour without any touch; keep an open panel fresh; close it when idle
-  // burn-in guard: every two minutes the whole page moves by a pixel or two along a small loop (the panel keeps one picture for hours)
-  var BURN = [[0, 0], [1, 1], [2, 0], [1, -1], [0, -2], [-1, -1], [-2, 0], [-1, 1]], burnAt = -1;
+  // burn-in guard: every minute the whole page moves by up to 4 px along a small loop (the panel keeps a faint trace of a picture shown for hours;
+  // the first guard moved 1-2 px every two minutes, which did not stop the Stream Deck icons from leaving a ghost)
+  var BURN = [[0, 0], [3, 3], [4, 0], [3, -3], [0, -4], [-3, -3], [-4, 0], [-3, 3]], burnAt = -1;
   function burnTick() {
     if (window.__noBurn) return;           // (tests)
-    var i = Math.floor(Date.now() / 120000) % BURN.length;
+    var i = Math.floor(Date.now() / 60000) % BURN.length;
     if (i === burnAt) return; burnAt = i;
     var de = document.documentElement.style; de.setProperty('--bx', BURN[i][0] + 'px'); de.setProperty('--by', BURN[i][1] + 'px');
   }
+  // Screen care, part 1: the clock no longer rests on the Stream Deck for more than 10 minutes untouched (it used to stay there for hours while a Mac was docked)
+  var DECK_REST_MS = 10 * 60000;
+  function deckRestTick() {
+    if (homePage !== 5 || Date.now() - lastTouch < DECK_REST_MS) return;
+    homePage = 0;
+    if (NATIVE && Android.setLastPage) { try { Android.setLastPage(''); } catch (e) {} }
+    if (page === 5) showPage(0, true);
+  }
+  // Part 3: a gentle wipe once a night. From 04:00 (any time in that hour, once per night) the screen shows white and black in turn, 4 s each, for 3 minutes,
+  // which clears the faint trace the panel keeps. Not while music plays or within 2 minutes of a touch; a touch ends it for the night. Backlight stays as it is.
+  var WIPE_HOUR = 4, WIPE_MS = 3 * 60000, WIPE_STEP_MS = 4000, WIPE_QUIET_MS = 2 * 60000, wipeDone = '', wipeKey = '', wipeAt = 0;
+  function wipeStop(done) { wipeAt = 0; $('wipe').className = ''; if (done) wipeDone = wipeKey; }
+  function wipeTick() {
+    var t = Date.now(), n = now();
+    if (wipeAt) {
+      if (S.playing) { wipeStop(false); return; }
+      if (t - wipeAt >= WIPE_MS) { wipeStop(true); return; }
+      $('wipe').className = 'on' + (Math.floor((t - wipeAt) / WIPE_STEP_MS) % 2 === 0 ? ' w' : '');
+      return;
+    }
+    var key = n.getFullYear() + '-' + n.getMonth() + '-' + n.getDate();
+    if (n.getHours() !== WIPE_HOUR || wipeDone === key || S.playing || t - lastTouch < WIPE_QUIET_MS) return;
+    wipeKey = key; wipeAt = t; $('wipe').className = 'on w';
+  }
+  window.addEventListener('pointerdown', function () { if (wipeAt) wipeStop(true); }, true);
   function cpTick() {
     var t = Date.now();
-    burnTick(); fxUpdate(); renderFbChip();
+    burnTick(); deckRestTick(); wipeTick(); fxUpdate(); renderFbChip();
     if (BR.ovr !== null && (t - touchAt > OVR_IDLE_MS || isNight(now()) !== BR.phase)) { BR.ovr = null; nativeBr(-1); }
     if (THEME_FORCE && (t - touchAt > OVR_IDLE_MS || isNight(now()) !== THEME_PHASE)) { THEME_FORCE = ''; renderClock(false); }
     if (CP.open) { if (t - CP.last > CP_IDLE_MS) closeCP(); else { cpPollWifi(); cpRender(); } }

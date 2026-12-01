@@ -189,11 +189,13 @@ with sync_playwright() as p:
     check(left('p6') == 0 and pg.evaluate("document.getElementById('dots').children.length") == 6, "nothing after football: 6 dots")
     pg.close()
 
-    # ---- the deck stays put; other pages still drift back to the clock ----
+    # ---- the deck is not a resting place for more than 10 minutes (screen care, v59); other pages drift back to the clock sooner ----
     pg = load(['personal'], "theme=day&page=deck")
     pg.evaluate("o => window.__deck(o)", state('personal')); pg.wait_for_timeout(100)
-    pg.evaluate("window.__t += 10 * 60 * 1000"); pg.wait_for_timeout(6500)
-    check(left('pd') == 0, "left alone for 10 minutes: still on the deck")
+    pg.evaluate("window.__t += 9 * 60 * 1000"); pg.wait_for_timeout(6500)
+    check(left('pd') == 0, "left alone for 9 minutes: still on the deck")
+    pg.evaluate("window.__t += 2 * 60 * 1000"); pg.wait_for_timeout(2500)
+    check(left('p0') == 0 and left('pd') != 0, "left alone for 11 minutes: back on the clock page")
     pg.close()
     pg = load(['personal'], "theme=day&page=weather")
     pg.evaluate("window.__t += 10 * 60 * 1000"); pg.wait_for_timeout(6500)

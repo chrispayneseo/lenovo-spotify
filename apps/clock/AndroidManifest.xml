@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.chris.hello"
-    android:versionCode="58"
-    android:versionName="2.5.0-home">
+    android:versionCode="59"
+    android:versionName="2.5.1-screencare">
 
     <uses-sdk android:minSdkVersion="27" android:targetSdkVersion="27" />
 
