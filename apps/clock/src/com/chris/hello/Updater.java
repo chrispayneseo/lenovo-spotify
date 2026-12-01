@@ -27,6 +27,7 @@ final class Updater {
     private final Context ctx;
     private volatile String status = "waiting for the updater";
     private volatile boolean heard;
+    private volatile long heardAt;          // when the privileged updater last reported (epoch ms, 0 = never); shown on the Status page as the last update check
 
     Updater(Context ctx, JSONObject unusedConfig) { this.ctx = ctx; }
 
@@ -97,6 +98,8 @@ final class Updater {
 
     boolean enabled() { return true; }
 
+    long heardAt() { return heardAt; }
+
     String status() {
         return "UPDATE [updater " + (heard ? "OK" : updaterInstalled() ? "installed, silent" : "NOT INSTALLED") + ", v" + versionCode(ctx) + (isUpdatedSystemApp(ctx) ? " data-update" : " system-copy") + "] " + status;
     }
@@ -125,7 +128,7 @@ final class Updater {
             // The updater's own protection (its receiver requires CONTROL from the sender) still keeps other apps from commanding it.
             ctx.registerReceiver(new BroadcastReceiver() {
                 @Override public void onReceive(Context c, Intent i) {
-                    heard = true;
+                    heard = true; heardAt = System.currentTimeMillis();
                     String s = i.getStringExtra("status");
                     if (s != null) status = s.length() > 200 ? s.substring(0, 200) : s;
                     String url = i.getStringExtra("voiceUrl"), sha = i.getStringExtra("voiceSha");

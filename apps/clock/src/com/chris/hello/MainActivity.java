@@ -85,6 +85,7 @@ public class MainActivity extends Activity {
     private Flights flights;
     private Departures departures;
     private Bins bins;
+    private HomeData home;
     private PodcastPlayer podPlayer;
     private volatile boolean remoteShown;          // the page is showing a podcast that plays in another Pocket Casts app
     private String remoteId = "";
@@ -145,6 +146,12 @@ public class MainActivity extends Activity {
         ui.postDelayed(new Runnable() { @Override public void run() { departures.check(); ui.postDelayed(this, 600000); } }, 35000);       // is the Departures page set up on the Dell? (checked again every 10 min)
         bins = new Bins(this, new Bins.Sink() { @Override public void push(String json) { js("window.__bins&&window.__bins(" + json + ")"); } });
         ui.postDelayed(new Runnable() { @Override public void run() { bins.refresh(); ui.postDelayed(this, 6 * 3600000L); } }, 40000);       // next bin collections from the Dell, every 6 hours
+        home = new HomeData(this,
+                new HomeData.Sink() { @Override public void push(String json) { js("window.__homeMedia&&window.__homeMedia(" + json + ")"); } },
+                new HomeData.Sink() { @Override public void push(String json) { js("window.__homeStatus&&window.__homeStatus(" + json + ")"); } });
+        ui.postDelayed(new Runnable() { @Override public void run() { home.check(); ui.postDelayed(this, 600000); } }, 36000);       // are the Media/Status pages set up on the Dell? (checked again every 10 min)
+        ui.postDelayed(new Runnable() { @Override public void run() { home.refreshStatus(false); ui.postDelayed(this, 120000); } }, 45000);       // Status every 2 min even when not on screen: it feeds the alert dot on the clock face
+        ui.postDelayed(new Runnable() { @Override public void run() { home.pushHealth(updater.heardAt()); ui.postDelayed(this, 300000); } }, 50000);       // the clock's own health to the Dell, every 5 min
         ui.postDelayed(new Runnable() { @Override public void run() { flights.refresh(false); ui.postDelayed(this, 600000); } }, 30000);       // is the Flights page set up on the Dell? (checked again every 10 min)
         ui.postDelayed(new Runnable() { @Override public void run() { remoteTick(); ui.postDelayed(this, 15000); } }, 20000);       // is a podcast playing in another Pocket Casts app?
         podPlayer = new PodcastPlayer(this, podcasts, new PodcastPlayer.Host() {
@@ -663,7 +670,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String deckSnapshot() { return deck == null ? "[]" : deck.snapshot(); }
         @JavascriptInterface public String deckSend(String mac, String action, String arg) { return deck == null ? "" : deck.send(mac, action, arg); }
 
-        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (football == null ? "" : football.status() + "\n") + (agenda == null ? "" : agenda.status() + "\n") + (deck == null ? "" : deck.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (podcasts == null ? "" : podcasts.status() + "\nPHONE PODCAST " + remoteStatus + "\n") + (flights == null ? "" : flights.status() + "\n") + (departures == null ? "" : departures.status() + "\n") + (bins == null ? "" : bins.status() + "\n") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
+        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (football == null ? "" : football.status() + "\n") + (agenda == null ? "" : agenda.status() + "\n") + (deck == null ? "" : deck.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (podcasts == null ? "" : podcasts.status() + "\nPHONE PODCAST " + remoteStatus + "\n") + (flights == null ? "" : flights.status() + "\n") + (departures == null ? "" : departures.status() + "\n") + (home == null ? "" : home.status() + "\n") + (bins == null ? "" : bins.status() + "\n") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
         @JavascriptInterface public void checkUpdate() { updater.checkSoon(); logSystemDiag(); }
         @JavascriptInterface public void micTest() { runMicTest(); }
         @JavascriptInterface public void voiceStart() {
@@ -698,6 +705,11 @@ public class MainActivity extends Activity {
         /** Last bin-days answer ("" when none yet); the page also gets pushes through window.__bins. */
         @JavascriptInterface public String bins() { return bins == null ? "" : bins.cached(); }
         @JavascriptInterface public void departuresRefresh() { if (departures != null) departures.refresh(false); }
+        /** Last Media / Status answers ("" when none yet); the page also gets pushes through window.__homeMedia / window.__homeStatus. */
+        @JavascriptInterface public String homeMedia() { return home == null ? "" : home.cachedMedia(); }
+        @JavascriptInterface public String homeStatus() { return home == null ? "" : home.cachedStatus(); }
+        /** The Media or Status page is on screen: ask the Dell for fresh data (rate-limited in HomeData). */
+        @JavascriptInterface public void homeRefresh(String page) { if (home == null) return; if ("media".equals(page)) home.refreshMedia(false); else if ("status".equals(page)) home.refreshStatus(false); }
         /** Last Flights basemap ("" when none); the page also gets pushes through window.__flmap. */
         @JavascriptInterface public String flightsMap() { return flights == null ? "" : flights.cachedMap(); }
         @JavascriptInterface public boolean wakeOn() { return wake != null && wake.enabled(); }
