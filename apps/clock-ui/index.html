@@ -152,6 +152,7 @@ svg.wic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stro
 #wxt{position:absolute;right:34px;top:20px;display:flex;align-items:center;font-size:38px;font-weight:700;line-height:44px}
 #wxic{position:relative;width:44px;height:44px;margin-right:10px;flex:none}
 #wxic svg{width:44px;height:44px;display:block}
+#wxt.noic #wxic{display:none}           /* raining (or rain coming): no cloud up here, the top-left text and the rain on the screen already say so; the temperature stays put (line-height keeps the row 44px) */
 #wxt.alert #wxic{width:56px;height:56px;margin:-6px 10px -6px 0}    /* negative margins: the row keeps its height, so the temperature does not move when the alert shows */
 #wxt.alert #wxic svg{width:56px;height:56px}
 /* rain alert: drops start at the base of the cloud and are gone by the top of the flip tiles (y = 92); a few transform-only streaks */
@@ -1926,9 +1927,10 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
     var today = WX.days[0], alert = rainAlert();
     // clock page strip: normal, or the rain alert (cloud with falling drops, and the two lines top left)
     initRain();
-    $('wxt').className = alert ? 'alert' : '';
-    $('wxrain').className = alert ? 'on' : '';
-    $('wxicon').innerHTML = alert ? sym('cloudt') : wic(WX.code, WX.day);
+    var wet = alert || wxIcon(WX.code, WX.day) === 'rain' || wxIcon(WX.code, WX.day) === 'storm';
+    $('wxt').className = wet ? 'noic' : '';
+    $('wxrain').className = '';
+    $('wxicon').innerHTML = wet ? '' : wic(WX.code, WX.day);
     $('wxdeg').textContent = deg(WX.t);
     $('wxl').className = alert ? 'alert' : '';
     $('wxl').innerHTML = alert ? '<div>' + esc(alert.l1) + '</div><div>' + esc(alert.l2) + '</div>'
