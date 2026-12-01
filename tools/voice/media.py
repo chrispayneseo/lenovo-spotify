@@ -145,7 +145,8 @@ class Media:
     def _qbit_login(self, c):
         form = urllib.parse.urlencode({"username": c["user"], "password": c["password"]}).encode()
         code, body, hdr = self.http("POST", c["url"] + "/api/v2/auth/login", {"Referer": c["url"], "Content-Type": "application/x-www-form-urlencoded"}, form)
-        if code in (401, 403) or body.strip() != b"Ok.": raise Rejected()
+        if code in (401, 403) or body.strip() == b"Fails.": raise Rejected()       # old versions answer 200 "Ok." / "Fails."; qBittorrent 5.x answers 204 with no body
+        if not 200 <= code < 300: raise RuntimeError("HTTP %d" % code)
         sc = next((v for k, v in hdr.items() if k.lower() == "set-cookie"), "")
         self.cookie = sc.split(";")[0] if sc else ""
 

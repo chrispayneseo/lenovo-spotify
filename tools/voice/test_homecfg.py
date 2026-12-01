@@ -54,5 +54,9 @@ bad = json.loads(json.dumps(GOOD)); bad["ha"]["url"] = "ftp://192.168.0.20"
 check("non-http scheme refused (ha off)", h.load(ENV, write(bad, "ftp.json"))["ha"] is None)
 check("HOME_CONFIG env var selects the file", h.load(dict(ENV, HOME_CONFIG=write(GOOD, "viaenv.json")))["people"] == ["person.a", "person.b"])
 
+loc = json.loads(json.dumps(GOOD)); loc["services"]["sonarr"]["url"] = "http://localhost:8989"; loc["services"]["plex"]["url"] = "http://localhost.evil.example:32400"
+cl = h.load(ENV, write(loc, "loc.json"))
+check("localhost is accepted without allow_hostnames", cl and cl["services"]["sonarr"]["url"] == "http://localhost:8989")
+check("a name that only starts with localhost is not", cl and "plex" not in cl["services"])
 print("home config tests %s" % ("ok" if not fails else "FAILED (%d)" % fails))
 sys.exit(1 if fails else 0)

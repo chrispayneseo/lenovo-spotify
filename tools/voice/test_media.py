@@ -106,6 +106,23 @@ class BadLogin(Net):
         if "/api/v2/auth/login" in url: return 200, b"Fails.", {}
         return Net.__call__(self, method, url, headers, post)
 check("qbittorrent 'Fails.' login -> rejected", m.Media(CFG, http=BadLogin(), clock=Clock()).snapshot()["errors"].get("qbittorrent") == "rejected")
+class NewQbit(Net):                    # qBittorrent 5.x as seen on the real Dell: login answers 204 with no body, cookie QBT_SID_8081
+    def __init__(self): Net.__init__(self); self.cookies = []
+    def __call__(self, method, url, headers, post=None):
+        if "/api/v2/auth/login" in url: self.calls.append((method, url)); return 204, b"", {"Set-Cookie": "QBT_SID_8081=zzz; HttpOnly; SameSite=Strict; path=/"}
+        if "/api/v2/torrents/info" in url: self.cookies.append(headers.get("Cookie"))
+        return Net.__call__(self, method, url, headers, post)
+nq = NewQbit(); mq = m.Media(CFG, http=nq, clock=Clock(), ttl=1)
+sq = mq.snapshot()
+check("qBittorrent 204-with-no-body login is accepted, downloads shown", "qbittorrent" not in sq["errors"] and sq["downloading"] and sq["downloading"]["items"])
+check("...and the server's own cookie (any name) is sent back", nq.cookies == ["QBT_SID_8081=zzz"])
+mq.clock = lambda: float(NOW) + 500; mq.snapshot()
+check("...and reused without logging in again", sum(1 for _, u in nq.calls if "/auth/login" in u) == 1 and nq.cookies[-1] == "QBT_SID_8081=zzz")
+class BadLogin204(NewQbit):
+    def __call__(self, method, url, headers, post=None):
+        if "/api/v2/auth/login" in url: return 403, b"banned", {}
+        return NewQbit.__call__(self, method, url, headers, post)
+check("qBittorrent login 403 (banned) -> rejected", m.Media(CFG, http=BadLogin204(), clock=Clock()).snapshot()["errors"].get("qbittorrent") == "rejected")
 only = {"services": {"plex": CFG["services"]["plex"]}}
 so = m.Media(only, http=Net(), clock=Clock()).snapshot()
 check("unconfigured sources are None, not errors", so["looking"] is None and so["downloading"] is None and so["plex"] and so["errors"] == {})

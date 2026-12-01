@@ -2,7 +2,7 @@
 
 The file (default ~/work/clock-voice/home.json, or $HOME_CONFIG) holds NO secrets: it names the environment variables that do (token_env,
 key_env, user_env, pass_env), and those live in the Dell's 600 env file. See home.example.json. Only private-network addresses are accepted
-(an IP literal in a private/loopback range; a hostname only when the file says "allow_hostnames": true).
+(an IP literal in a private/loopback range, or the name "localhost"; any other hostname only when the file says "allow_hostnames": true).
 
 load() returns None when there is no file (silent), or when the file is unusable (one log line saying why, never a secret). A service whose
 address is refused or whose environment variable is missing is left out, and the log names the VARIABLE, not its value.
@@ -25,6 +25,8 @@ def url_ok(url, allow_hostnames=False):
         return False
     if u.scheme not in ("http", "https") or not host:
         return False
+    if host == "localhost":                       # the loopback name itself (not names that merely start with it)
+        return True
     try:
         a = ipaddress.ip_address(host)
         return a.is_private or a.is_loopback
