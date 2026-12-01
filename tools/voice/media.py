@@ -43,12 +43,24 @@ def parse_arr_commands(js):
     return out
 
 
-def parse_arr_wanted(js, kind, searching=frozenset()):
-    """Missing items -> [{title, note}]. tv: one row per series+season ("Show S03", "missing 2 eps"); movie: "not found yet". A running search says "searching"."""
+def parse_arr_queued_ids(js, kind):
+    """Episode ids (tv) or film ids (movie) that are in the download queue and moving: they are not "looking for" any more. Paused, failed and warning items stay in the looking list."""
+    out = set()
+    recs = js.get("records") if isinstance(js, dict) else None
+    for r in recs if isinstance(recs, list) else []:
+        if not isinstance(r, dict) or r.get("status") in ("paused", "failed", "warning"): continue
+        i = (r.get("episodeId") or (r.get("episode") or {}).get("id")) if kind == "tv" else (r.get("movieId") or (r.get("movie") or {}).get("id"))
+        if i is not None: out.add(i)
+    return out
+
+
+def parse_arr_wanted(js, kind, searching=frozenset(), queued=frozenset()):
+    """Missing items -> [{title, note}]. tv: one row per series+season ("Show S03", "missing 2 eps"); movie: "not found yet". A running search says "searching".
+    Episodes/films in `queued` (already downloading) are left out; a show whose missing episodes are all queued disappears."""
     recs = js.get("records") if isinstance(js, dict) else None
     out, order = [], {}
     for r in recs if isinstance(recs, list) else []:
-        if not isinstance(r, dict): continue
+        if not isinstance(r, dict) or r.get("id") in queued: continue
         if kind == "movie":
             title = str(r.get("title") or "").strip()
             if title: out.append({"title": title, "note": "searching" if ("m", r.get("id")) in searching else "not found yet"})
@@ -138,9 +150,10 @@ class Media:
         try: searching = parse_arr_commands(self._json("GET", base + "/api/v3/command", h))
         except (Rejected, RuntimeError, OSError, ValueError): searching = set()
         try:
-            self.clean[name] = parse_arr_queue(self._json("GET", base + "/api/v3/queue?page=1&pageSize=50&" + ("includeSeries=true&includeEpisode=true" if kind == "tv" else "includeMovie=true"), h))
-        except (Rejected, RuntimeError, OSError, ValueError): self.clean[name] = {}
-        return parse_arr_wanted(wanted, kind, searching)
+            qjs = self._json("GET", base + "/api/v3/queue?page=1&pageSize=200&" + ("includeSeries=true&includeEpisode=true" if kind == "tv" else "includeMovie=true"), h)
+        except (Rejected, RuntimeError, OSError, ValueError): qjs = None
+        self.clean[name] = parse_arr_queue(qjs) if qjs else {}
+        return parse_arr_wanted(wanted, kind, searching, parse_arr_queued_ids(qjs, kind))
 
     def _qbit_login(self, c):
         form = urllib.parse.urlencode({"username": c["user"], "password": c["password"]}).encode()

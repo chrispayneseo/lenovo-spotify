@@ -134,6 +134,31 @@ class BigNet(Net):
         return Net.__call__(self, method, url, headers, post)
 sb = m.Media(CFG, http=BigNet(), clock=Clock()).snapshot()
 check("looking for: 45 shows and 2 films are capped at 40, the Sonarr ones first", len(sb["looking"]) == 40 and sb["looking"][0]["title"] == "Show 0 S01")
+# ---- an item that is in the download queue is no longer "looking for"
+QSON = {"records": [{"downloadId": "A1", "episodeId": 11, "seriesId": 1, "status": "downloading", "series": {"title": "Severance"}, "episode": {"seasonNumber": 3, "episodeNumber": 1}},
+                    {"downloadId": "A2", "episodeId": 13, "seriesId": 2, "status": "paused", "series": {"title": "The Bear"}, "episode": {"seasonNumber": 4, "episodeNumber": 1}},
+                    {"downloadId": "A3", "episodeId": 99, "seriesId": 9, "status": "completed", "series": {"title": "Elsewhere"}, "episode": {"seasonNumber": 1, "episodeNumber": 1}}]}
+QRAD = {"records": [{"downloadId": "B1", "movieId": 8, "status": "queued", "movie": {"title": "Dune: Part Two", "year": 2024}},
+                    {"downloadId": "B2", "movieId": 7, "status": "failed", "movie": {"title": "Oppenheimer", "year": 2023}}]}
+check("queued ids: episodes and films that are actively coming, not paused/failed/warning ones", m.parse_arr_queued_ids(QSON, "tv") == {11, 99} and m.parse_arr_queued_ids(QRAD, "movie") == {8})
+check("queued ids: junk -> empty set", m.parse_arr_queued_ids({}, "tv") == set() and m.parse_arr_queued_ids(None, "movie") == set())
+check("wanted: one of two missing episodes is downloading -> the count drops", m.parse_arr_wanted(SON_MISSING, "tv", frozenset(), {11})[0] == {"title": "Severance S03", "note": "missing 1 ep"})
+check("wanted: every missing episode of a show is downloading -> the show leaves the list", [x["title"] for x in m.parse_arr_wanted(SON_MISSING, "tv", frozenset(), {11, 12})] == ["The Bear S04"])
+check("wanted: a film that is downloading leaves the list", [x["title"] for x in m.parse_arr_wanted(RAD_MISSING, "movie", frozenset(), {8})] == ["Oppenheimer"])
+class QueueNet(Net):
+    def __call__(self, method, url, headers, post=None):
+        if "8989" in url and "/queue" in url: return 200, json.dumps(QSON).encode(), {}
+        if "7878" in url and "/queue" in url: return 200, json.dumps(QRAD).encode(), {}
+        return Net.__call__(self, method, url, headers, post)
+sq2 = m.Media(CFG, http=QueueNet(), clock=Clock()).snapshot()
+check("Media: Severance S03 still looked for, The Bear (paused) and Oppenheimer (failed) still listed, Dune (queued) gone", [(x["title"], x["note"]) for x in sq2["looking"]] ==
+      [("Severance S03", "searching"), ("The Bear S04", "missing 1 ep"), ("Oppenheimer", "searching")])
+class QueueDown(QueueNet):
+    def __call__(self, method, url, headers, post=None):
+        if "/queue" in url: raise OSError("down")
+        return Net.__call__(self, method, url, headers, post)
+sd = m.Media(CFG, http=QueueDown(), clock=Clock()).snapshot()
+check("queue unreachable: nothing is hidden and nothing errors", sd["errors"] == {} and len(sd["looking"]) == 4)
 only = {"services": {"plex": CFG["services"]["plex"]}}
 so = m.Media(only, http=Net(), clock=Clock()).snapshot()
 check("unconfigured sources are None, not errors", so["looking"] is None and so["downloading"] is None and so["plex"] and so["errors"] == {})
