@@ -1,0 +1,65 @@
+/* OPTION C: OBSIDIAN. Restrained. Glass is a hairline and a whisper of fill; colour is kept for what is live (the seconds, progress, the
+   one thing you can act on) in a single vermilion accent. Porcelain paper by day, true black by night. Neutral tight type (Inter / Inter Tight).
+   Lightest on the clock's GPU: small blurs, almost no gradients. */
+:root{--font:"Inter","Roboto",Arial,sans-serif;--font-num:"Inter Tight","Inter",Arial,sans-serif;--r:20px;--blur:12px;--sat:130%;--r-sm:14px}
+
+html[data-theme=day]{
+  --ink:#14120f;--ink2:rgba(20,18,15,.72);
+  --wall:radial-gradient(90% 110% at 50% -20%,#ffffff 0%,rgba(255,255,255,0) 62%),linear-gradient(180deg,#ebe9e4,#e2dfd8);
+  --glass:rgba(255,255,255,.58);--glass-strong:rgba(255,255,255,.85);--glass-brd:rgba(20,18,15,.08);--glass-hi:rgba(255,255,255,.95);
+  --shadow:0 1px 2px rgba(20,18,15,.05),0 10px 26px rgba(20,18,15,.07);--sheet:rgba(250,248,244,.84);--scrim:rgba(20,18,15,.3);--vscrim:rgba(14,12,10,.7);
+  --accent:#ff5a36;--accent2:#ff7a4d;--on-accent:#fff;--track:rgba(20,18,15,.12);
+  --digit-top:rgba(255,255,255,.7);--digit-bot:rgba(255,255,255,.46);--seam-c:rgba(20,18,15,.14);--digit:#14120f;
+}
+html[data-theme=night]{
+  --ink:#eef0f4;--ink2:rgba(238,240,244,.54);
+  --wall:radial-gradient(80% 60% at 50% -12%,rgba(70,100,170,.26),transparent 70%),#05060a;
+  --glass:rgba(255,255,255,.045);--glass-strong:rgba(255,255,255,.11);--glass-brd:rgba(255,255,255,.09);--glass-hi:rgba(255,255,255,.14);
+  --shadow:0 10px 30px rgba(0,0,0,.4);--sheet:rgba(18,20,26,.84);--scrim:rgba(0,0,0,.55);--vscrim:rgba(2,3,6,.78);
+  --accent:#ff6a3d;--accent2:#ff8a5c;--on-accent:#fff;--track:rgba(255,255,255,.14);
+  --digit-top:rgba(255,255,255,.07);--digit-bot:rgba(255,255,255,.025);--seam-c:rgba(0,0,0,.6);--digit:#f4f5f7;
+}
+html[data-theme=night][data-tint=amber]{
+  --ink:#e8a24e;--ink2:rgba(232,162,78,.7);
+  --wall:radial-gradient(80% 60% at 50% -12%,rgba(150,70,10,.22),transparent 70%),#060301;
+  --glass:rgba(232,162,78,.05);--glass-strong:rgba(232,162,78,.12);--glass-brd:rgba(232,162,78,.14);--glass-hi:rgba(232,162,78,.2);
+  --sheet:rgba(28,16,6,.86);--scrim:rgba(6,3,0,.6);--vscrim:rgba(6,3,0,.8);--accent:#ff9d3d;--accent2:#ffb869;--on-accent:#1a0d02;--track:rgba(232,162,78,.2);
+  --digit-top:rgba(232,162,78,.08);--digit-bot:rgba(232,162,78,.03);--digit:#e8a24e;
+}
+html{--bg:#e8e6e1;--tile:var(--glass);--tile2:var(--glass-strong);--panel:var(--glass);--line:var(--track);--seam:transparent;--muted:var(--ink2);--fg:var(--ink)}
+html[data-theme=night]{--bg:#05060a}
+html[data-theme=night][data-tint=amber]{--bg:#060301}
+
+#p1,#p2{--fg:#fff;--muted:rgba(255,255,255,.7);--panel:rgba(255,255,255,.1);--tile:rgba(255,255,255,.1);--line:rgba(255,255,255,.26);--ink:#fff;--ink2:rgba(255,255,255,.7);
+  --glass:rgba(255,255,255,.1);--glass-strong:rgba(255,255,255,.2);--glass-brd:rgba(255,255,255,.2);--glass-hi:rgba(255,255,255,.3);--on-accent:#111;--accent2:#fff;--track:rgba(255,255,255,.28)}
+
+/* the single accent lives in: the colon, the arcs, progress, the primary button and anything switched on */
+.flip{font-weight:500;font-size:222px;letter-spacing:-8px}
+.upper,.lower{border-color:var(--glass-brd)}
+.upper{background:linear-gradient(var(--digit-top),var(--digit-bot))}
+.lower{background:linear-gradient(var(--digit-bot),var(--digit-top))}
+.flip:after{height:2px;margin-top:-1px}
+.colon i{background:var(--accent);box-shadow:none;width:14px;height:14px}
+html[data-face=light] #lt{font-weight:200;font-size:318px;letter-spacing:-12px;color:var(--ink)}
+html[data-face=light] #ltc{color:var(--accent);opacity:1}
+#rgsvg circle,#fring circle{stroke-width:5}
+#rgarc,#farc{stroke:var(--accent)!important}
+#rgt{font-weight:500;letter-spacing:-4px}
+#ftime{font-weight:500;letter-spacing:-3px}
+#wtemp{font-weight:500;letter-spacing:-6px}
+#date,#ftitle,#wplace,#whl{letter-spacing:.8px;text-transform:uppercase;font-size:17px;font-weight:600}
+#date{font-size:19px}
+#title{font-weight:600}
+.fp b{font-weight:500}
+.dkb{font-weight:500;border-radius:var(--r)}
+.dkb.on,.cpt.on,.fb.on,.fp.last,.cpa.on,#dkpick button.on{box-shadow:none}
+.btn.big{box-shadow:none}
+.dkb svg.logo{opacity:.92}
+#art{border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+#dots i.on{background:var(--accent);opacity:1}
+#wxrain i{background:linear-gradient(rgba(255,106,61,0),var(--accent))}
+#micbtn,#wakedot{background:var(--glass)}
+#wakedot{background:var(--accent)}
+/* a faint coloured edge only on the primary controls */
+.btn.big,.fp.last,.dkb.on{background:var(--accent)!important;color:var(--on-accent)}
+#voice .dot{background:var(--accent);box-shadow:0 0 50px var(--accent)}

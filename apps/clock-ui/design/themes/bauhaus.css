@@ -1,0 +1,38 @@
+/* BAUHAUS: primary red, yellow and blue on warm paper (or black), circles, squares and thick rules, no ornament, geometric sans (Jost)
+   set in heavy lowercase. Each page takes one primary: red clock and deck, yellow focus, blue weather. */
+:root{--font:"Jost","Futura",sans-serif;--font-num:"Jost","Futura",sans-serif;--r:0;--r-sm:0;--r-btn:50%;--knob-r:50%;--bw:3px;--bar-h:12px;--dot-r:50%;--r-art:0}
+html[data-theme=day]{--ink:#111;--ink2:#3a3a3a;--wall:#f1ebdc;--surf:#fffaf0;--edge:#111;--sh:6px 6px 0 #1f4fb4;--paper:#fffaf0;--scrim:rgba(17,17,17,.5);--vscrim:rgba(10,10,10,.88);
+  --acc:#e63a2e;--on-accent:#fff;--track:rgba(17,17,17,.22);--digit-bg:#fffaf0;--digit:#111;--seam-c:#111;--knob-c:#f4c20d;--bg:#f1ebdc;--fg:#111;--muted:#3a3a3a}
+html[data-theme=night]{--ink:#f6f1e4;--ink2:#cfc9b8;--wall:#101010;--surf:#1a1a1a;--edge:#f6f1e4;--sh:6px 6px 0 #1f4fb4;--paper:#181818;--scrim:rgba(0,0,0,.65);--vscrim:rgba(0,0,0,.9);
+  --acc:#f4c20d;--on-accent:#111;--track:rgba(246,241,228,.25);--digit-bg:#1a1a1a;--digit:#f6f1e4;--seam-c:#f6f1e4;--knob-c:#e63a2e;--bg:#101010;--fg:#f6f1e4;--muted:#cfc9b8}
+html[data-theme=night][data-tint=amber]{--ink:#f2a93b;--ink2:#d18f2c;--wall:#0d0702;--surf:#171007;--edge:#f2a93b;--sh:6px 6px 0 #6b3b00;--paper:#150e05;--scrim:rgba(6,3,0,.7);--vscrim:rgba(6,3,0,.9);
+  --acc:#f2a93b;--on-accent:#140b00;--track:rgba(242,169,59,.28);--digit-bg:#1c1208;--digit:#f2a93b;--seam-c:#f2a93b;--knob-c:#f2a93b;--bg:#0d0702;--fg:#f2a93b;--muted:#d18f2c}
+/* a primary per page */
+#pf{--acc:#f4c20d;--on-accent:#111}
+html[data-theme=day] #p3{--acc:#1f4fb4;--on-accent:#fff}
+html[data-theme=night] #p3{--acc:#4f86f0;--on-accent:#0a0a0a}
+#p3,#pf{--sh:6px 6px 0 var(--acc)}
+body{background:var(--wall)}
+.flip{font-weight:800;font-size:240px;letter-spacing:-8px}
+.flip:after{height:4px;margin-top:-2px}
+.upper,.lower{border-radius:0}
+.colon i{border-radius:50%;width:18px;height:18px;background:var(--acc)}
+#title,#dkname,.fp b,#ftime,#rgt,#dktime,#wtemp,#sheetbox h3,#qsheetbox h3,#dksheetbox h3{font-weight:800;letter-spacing:-1px}
+#title{font-size:44px;line-height:1}
+#dkname{font-size:40px;text-transform:lowercase}
+#wtemp{font-size:130px;letter-spacing:-6px}
+html[data-face=light] #lt{font-weight:800;letter-spacing:-12px}
+html[data-face=light] #ltc{color:var(--acc)}
+#rgsvg circle,#fring circle{stroke-width:20}
+.dkb,.cpt,.fp,.fb,.cpa,#dkpick button,#fchip span,#devbtn{font-weight:700;font-size:20px}
+.ln{font-weight:800;font-size:40px;color:var(--ink2)}
+.ln.cur{color:var(--ink);box-shadow:inset 0 -10px 0 var(--acc)}
+#date,#ftitle,#wplace,#whl{font-size:19px;font-weight:600;letter-spacing:.5px}
+.dev.sel:after{background:var(--acc);border:2px solid var(--edge)}
+#cphandle i{height:8px;border-radius:0;opacity:1}
+#voice .dot{width:84px;height:84px;left:358px;border:var(--bw) solid #fff}
+#wxrain i{background:var(--acc)}
+#vknob,.cps .knob{width:28px;height:28px;margin-left:-14px;top:-2px}
+.bar,.cps .bar{border:var(--bw) solid var(--edge);background:var(--surf)}
+.dkb.on,.fp.last{box-shadow:var(--sh)}
+.ln{--ln-o:.6}

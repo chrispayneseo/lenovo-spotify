@@ -20,7 +20,7 @@ Config by environment:
   POCKETCASTS_WRITE=0                        optional: read-only (the clock's playback position and 'played' are then not saved to Pocket Casts)
   ALFRED_WHATSAPP_DB  Alfred's inbox sqlite file (default /inbox-data/whatsapp-inbox.sqlite3), see tools/voice/README.md
 """
-import hmac, io, ipaddress, json, os, sqlite3, sys, threading, time, uuid, wave
+import datetime as dt, hmac, io, ipaddress, json, os, sqlite3, sys, threading, time, uuid, wave
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -73,11 +73,38 @@ def file_to_inbox(db_path: str, text: str, now=None) -> str:
     return mid
 
 
+def parse_hours(text):
+    """'7-20' or '07:00-20:00' -> (start_minute, end_minute) of the day; '' / 'always' / '0-24' -> None (no limit); a bad value raises ValueError."""
+    t = str(text or "").strip().lower()
+    if t in ("", "always", "0-24", "00:00-24:00"): return None
+    def mins(x):
+        x = x.strip()
+        h, _, m = x.partition(":")
+        v = int(h) * 60 + (int(m) if m else 0)
+        if not 0 <= v <= 1440: raise ValueError("hours out of range")
+        return v
+    a, sep, b = t.partition("-")
+    if not sep: raise ValueError("hours must look like 7-20")
+    start, end = mins(a), mins(b)
+    if start >= end: raise ValueError("the end must be after the start (for example 7-20)")
+    return start, end
+
+
+def in_hours(hours, now):
+    if hours is None: return True
+    lt = time.localtime(now)
+    m = lt.tm_hour * 60 + lt.tm_min
+    return hours[0] <= m < hours[1]
+
+
+def hhmm(minutes): return "%02d:%02d" % (minutes // 60, minutes % 60)
+
+
 def flush_print(msg):
     print(msg, flush=True)      # under systemd stdout is a pipe: without the flush the lines sit in a buffer and never reach the journal
 
 
-def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_print, pocketcasts=None, watch=None):
+def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_print, pocketcasts=None, watch=None, flights=None, trains=None, buses=None, hours=None, clock=time.time, bins=None):
     class H(BaseHTTPRequestHandler):
         server_version = "ClockVoice"
         def log_message(self, *a): pass
@@ -101,6 +128,38 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
             elif self.path == "/podcasts/now" and self.guard():
                 if watch is None: self.reply(404, {"error": "podcast watching is off"}); return
                 self.reply(200, watch.view())
+            elif self.path.split("?")[0] == "/flights" and self.guard():
+                if flights is None: self.reply(404, {"error": "flights not set up"}); return
+                try: self.reply(200, flights.snapshot())
+                except Exception as e: log("flights: %s" % e); self.reply(502, {"error": "flight data not reachable"})
+            elif self.path.split("?")[0] == "/bins" and self.guard():
+                if bins is None: self.reply(404, {"error": "bins not set up"}); return
+                self.reply(200, {"t": int(clock()), "next": bins.upcoming(dt.date.fromtimestamp(clock()), 6)})
+            elif self.path.split("?")[0] == "/trains" and self.guard():
+                if trains is None: self.reply(404, {"error": "trains not set up"}); return
+                try: self.reply(200, trains.snapshot())
+                except Exception as e: log("trains: %s" % type(e).__name__); self.reply(502, {"error": str(e) if isinstance(e, RuntimeError) else "departures not reachable"})
+            elif self.path.split("?")[0] == "/buses" and self.guard():
+                if buses is None: self.reply(404, {"error": "buses not set up"}); return
+                try: self.reply(200, buses.snapshot())
+                except Exception as e: log("buses: %s" % type(e).__name__); self.reply(502, {"error": str(e) if isinstance(e, RuntimeError) else "bus times not reachable"})
+            elif self.path.split("?")[0] == "/departures" and self.guard():
+                if trains is None and buses is None: self.reply(404, {"error": "departures not set up"}); return
+                if "check=1" in self.path: self.reply(200, {"exists": True, "trains": trains is not None, "buses": buses is not None}); return          # asks no provider: the clock's 10-minute "is there a page?" check must cost no requests
+                out = {"t": int(time.time())}
+                quiet = not in_hours(hours, clock())
+                for key, mod in (("trains", trains), ("buses", buses)):          # one answer for the Departures page; a source that fails says so in its own part
+                    if mod is None: continue
+                    if quiet and not getattr(mod, "supports_schedule", False): out[key] = {"quiet": True, "from": hhmm(hours[0]), "until": hhmm(hours[1])}; continue
+                    try:
+                        out[key] = mod.snapshot(quiet=True) if quiet else mod.snapshot()                  # outside the active hours: the timetable only, refreshed rarely
+                        if quiet: out[key]["sched"] = True; out[key]["from"] = hhmm(hours[0]); out[key]["until"] = hhmm(hours[1])
+                    except Exception as e: log("departures %s: %s" % (key, type(e).__name__)); out[key] = {"error": str(e) if isinstance(e, RuntimeError) else "not reachable"}
+                self.reply(200, out)
+            elif self.path.split("?")[0] == "/flights/basemap" and self.guard():
+                data = flights.basemap_bytes() if flights is not None else None
+                if data is None: self.reply(404, {"error": "no basemap built (run tools/voice/basemap.py build)"}); return
+                self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)
             elif self.path.startswith("/podcasts/url?") and self.guard():
                 if pocketcasts is None or not pocketcasts.configured(): self.reply(404, {"error": "podcasts not set up"}); return
                 try:
@@ -115,7 +174,7 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
                     snap = pocketcasts.snapshot(); self.reply(200, snap)
                     log("podcasts served to %s: %d in progress, %d up next%s" % (self.client_address[0], len(snap.get("inProgress", [])), len(snap.get("upNext", [])), " (stale: " + snap["error"] + ")" if snap.get("error") else ""))
                 except Exception as e: log("podcasts: %s" % e); self.reply(502, {"error": "Pocket Casts not reachable"})
-            elif self.path not in ("/health",) and self.path.split("?")[0] != "/podcasts" and self.path != "/podcasts/now" and not self.path.startswith("/podcasts/url?"): self.reply(404, {"error": "no"})
+            elif self.path not in ("/health",) and self.path.split("?")[0] not in ("/podcasts", "/flights", "/flights/basemap", "/trains", "/buses", "/departures", "/bins") and self.path != "/podcasts/now" and not self.path.startswith("/podcasts/url?"): self.reply(404, {"error": "no"})
 
         def do_POST(self):
             if not self.guard(): return
@@ -174,9 +233,26 @@ def main():
         geti = lambda k, d: int(os.environ.get(k, d))
         watch = PhoneWatch(pc, hold=geti("POCKETCASTS_HOLD", 300), idle=geti("POCKETCASTS_POLL_IDLE", 60), active=geti("POCKETCASTS_POLL_ACTIVE", 15), log=flush_print)
         threading.Thread(target=watch.run, daemon=True).start()
+    try: hours = parse_hours(os.environ.get("DEPARTURES_HOURS", "7-20"))
+    except ValueError as e: print("DEPARTURES_HOURS ignored (%s): using 7-20" % e, flush=True); hours = (7 * 60, 20 * 60)
+    print("departures active %s" % ("all day" if hours is None else "%s to %s (nothing is requested outside)" % (hhmm(hours[0]), hhmm(hours[1]))), flush=True)
+    from buses import from_env as buses_from_env
+    bu = buses_from_env(os.environ, log=flush_print)
+    if bu is not None: print("buses on: %d stops, cap %d requests a day" % (len(bu.stops), bu.budget.cap), flush=True)               # neither the login nor the URL is printed
+    from trains import from_env as trains_from_env
+    tr = trains_from_env(os.environ, log=flush_print)
+    if tr is not None: print("trains on: %s, %d rows" % (tr.crs, tr.rows), flush=True)               # neither the key nor the URL is printed
+    from bins import from_env as bins_from_env
+    bi = bins_from_env(os.environ, log=flush_print)
+    if bi is not None: print("bins on: next collections %s" % ", ".join("%s %s" % (x["d"], x["t"]) for x in bi.upcoming(dt.date.today(), 3)), flush=True)
+    from flights import from_env
+    fl = from_env(os.environ, log=flush_print)
+    if fl is not None:
+        if fl.lookups: fl.start_worker()
+        print("flights on: radius %d nm" % fl.radius, flush=True)               # the centre is not printed
     srv = make_server(token, Whisper(os.environ.get("CLOCK_VOICE_MODEL", "base.en")),
                       os.environ.get("ALFRED_WHATSAPP_DB", "/inbox-data/whatsapp-inbox.sqlite3"),
-                      os.environ.get("CLOCK_VOICE_BIND", "0.0.0.0"), int(os.environ.get("CLOCK_VOICE_PORT", "8765")), pocketcasts=pc, watch=watch)
+                      os.environ.get("CLOCK_VOICE_BIND", "0.0.0.0"), int(os.environ.get("CLOCK_VOICE_PORT", "8765")), pocketcasts=pc, watch=watch, flights=fl, trains=tr, buses=bu, hours=hours, bins=bi)
     print("clock voice service on port", srv.server_address[1], flush=True)
     srv.serve_forever()
 

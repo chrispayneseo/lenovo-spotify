@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.net.wifi.WifiConfiguration;
+import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.content.BroadcastReceiver;
 import android.content.Intent;
@@ -50,6 +51,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private JSONObject config = new JSONObject();
     private Spotify spotify;
+    private StartFlow startFlow;                 // idle Play page: recent tiles, voice search, play and queue (see StartFlow)
     private final ScheduledExecutorService net = Executors.newSingleThreadScheduledExecutor();    // polling + commands, serial
     private final ScheduledExecutorService extras = Executors.newSingleThreadScheduledExecutor(); // covers + lyrics
     private volatile boolean active;
@@ -65,17 +67,24 @@ public class MainActivity extends Activity {
     private int wifiAttempts;
     private int ourNetId = -1;
     private double nightBrightness = 0.12;
+    private volatile float brightnessOverride = -1f;       // the control panel's manual brightness, -1 = none
     private volatile long lastBeat = System.currentTimeMillis();   // page heartbeat (JS calls Android.beat() every 5 s)
     private long webCreatedAt = System.currentTimeMillis();
     private long offlineSince = -1;
     private Speaker speaker;
     private Updater updater;
     private Weather weather;
+    private Football football;
+    private Agenda agenda;
+    private Deck deck;
     private static volatile MainActivity live;
     private Voice voice;
     private DellVoice dellVoice;
     private WakeWord wake;
     private Podcasts podcasts;
+    private Flights flights;
+    private Departures departures;
+    private Bins bins;
     private PodcastPlayer podPlayer;
     private volatile boolean remoteShown;          // the page is showing a podcast that plays in another Pocket Casts app
     private String remoteId = "";
@@ -123,7 +132,20 @@ public class MainActivity extends Activity {
         });
         dellVoice.wake = wake;
         wake.startIfEnabled();
+        if (spotify != null) {
+            JSONObject ls = config.optJSONObject("librespot");
+            startFlow = new StartFlow(this, spotify, ls == null ? "Smart Clock" : ls.optString("name", "Smart Clock"), new StartFlow.Sink() { @Override public void js(String script) { MainActivity.this.js(script); } });
+        }
         podcasts = new Podcasts(this, new Podcasts.Sink() { @Override public void push(String json) { js("window.__podcasts&&window.__podcasts(" + json + ")"); } });
+        flights = new Flights(this, new Flights.Sink() {
+            @Override public void push(String json) { js("window.__flights&&window.__flights(" + json + ")"); }
+            @Override public void map(String json) { js("window.__flmap&&window.__flmap(" + json + ")"); }
+        });
+        departures = new Departures(this, new Departures.Sink() { @Override public void push(String json) { js("window.__departures&&window.__departures(" + json + ")"); } });
+        ui.postDelayed(new Runnable() { @Override public void run() { departures.check(); ui.postDelayed(this, 600000); } }, 35000);       // is the Departures page set up on the Dell? (checked again every 10 min)
+        bins = new Bins(this, new Bins.Sink() { @Override public void push(String json) { js("window.__bins&&window.__bins(" + json + ")"); } });
+        ui.postDelayed(new Runnable() { @Override public void run() { bins.refresh(); ui.postDelayed(this, 6 * 3600000L); } }, 40000);       // next bin collections from the Dell, every 6 hours
+        ui.postDelayed(new Runnable() { @Override public void run() { flights.refresh(false); ui.postDelayed(this, 600000); } }, 30000);       // is the Flights page set up on the Dell? (checked again every 10 min)
         ui.postDelayed(new Runnable() { @Override public void run() { remoteTick(); ui.postDelayed(this, 15000); } }, 20000);       // is a podcast playing in another Pocket Casts app?
         podPlayer = new PodcastPlayer(this, podcasts, new PodcastPlayer.Host() {
             @Override public void js(String script) { MainActivity.this.js(script); }
@@ -140,6 +162,16 @@ public class MainActivity extends Activity {
             js("window.__weather&&window.__weather(" + json + ")");
         } });
         weather.start();
+        football = new Football(this, config.optJSONObject("football"), new Football.Sink() { @Override public void data(String json) {
+            js("window.__football&&window.__football(" + json + ")");
+        }});
+        football.start();
+        agenda = new Agenda(this, new Agenda.Sink() { @Override public void data(String json) {
+            js("window.__agenda&&window.__agenda(" + json + ")");
+        }});
+        agenda.start();
+        deck = new Deck(this, new Deck.Sink() { @Override public void push(String json) { js("window.__deck&&window.__deck(" + json + ")"); } });
+        deck.start();
         live = this;
         ui.postDelayed(new Runnable() { @Override public void run() {          // 90 s of a responsive page = this version is healthy
             if (pageReady && System.currentTimeMillis() - lastBeat < 20000) Updater.markGood(MainActivity.this);
@@ -148,7 +180,9 @@ public class MainActivity extends Activity {
         if (ls != null && ls.optString("credentials").length() > 0) speaker = new Speaker(this, ls);
         if (speaker != null) speaker.log(updater.diag()); else Log.i(TAG, updater.diag());
         logSystemDiag();
-        new DiagServer(this, updater, speaker).start();                           // maintenance: curl http://<clock-ip>:5557/
+        new DiagServer(this, updater, speaker).extra(new DiagServer.Extra() { @Override public String lines() {
+            return (weather == null ? "" : weather.status() + "\n") + (football == null ? "" : football.status() + "\n") + (agenda == null ? "" : agenda.status() + "\n") + (deck == null ? "" : deck.status() + "\n");
+        } }).start();                           // maintenance: curl http://<clock-ip>:5557/
         hideSystemUi();
     }
 
@@ -269,6 +303,7 @@ public class MainActivity extends Activity {
                     JSONObject st = spotify.playerState();
                     failures = 0; spStatus = st == null ? "ok, nothing playing" : "ok";
                     push(st);
+                    if (!playing && startFlow != null) startFlow.recents(false);          // throttled to every 10 minutes inside
                     delay = playing ? 3000 : 8000;
                 } else {
                     delay = 6000;
@@ -302,7 +337,9 @@ public class MainActivity extends Activity {
             js("window.__state({idle:true})");
             return;
         }
+        boolean wasPlaying = playing;
         playing = st.optBoolean("playing");
+        if (wasPlaying && !playing && startFlow != null) startFlow.recents(true);      // what just played is the newest tile
         deviceId = st.optString("deviceId", deviceId);
         final String id = st.optString("id");
         final boolean fresh = !id.equals(lastId);
@@ -364,7 +401,7 @@ public class MainActivity extends Activity {
         if (on) offlineSince = -1; else if (offlineSince < 0) offlineSince = t0;
         // only worry the user when something has been wrong for a while
         boolean problem = (!on && offlineSince > 0 && t0 - offlineSince > 120000) || failures >= 3;
-        String t = "wifi " + (on ? "online" : "offline") + " [" + supState + "] " + wifiNote + " | spotify " + spStatus
+        String t = "wifi " + (on ? "online" : "offline") + " [" + supState + "] " + wifiNote + " | spotify " + spStatus + (spotify == null || spotify.tokenNote().length() == 0 ? "" : " (" + spotify.tokenNote() + ")")
                 + (speaker != null ? " | speaker " + speaker.status() : "") + " | " + updater.status();
         if (t.length() > 260) t = t.substring(0, 260);
         if (testNote.length() > 0 && t0 - testNoteAt < 120000) { t = "TEST: " + testNote + " || " + t; problem = true; }
@@ -552,9 +589,36 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setNight(final boolean night) {
             runOnUiThread(new Runnable() { @Override public void run() {
                 WindowManager.LayoutParams lp = getWindow().getAttributes();
-                lp.screenBrightness = (night && nightBrightness > 0) ? (float) nightBrightness : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+                lp.screenBrightness = brightnessOverride >= 0 ? brightnessOverride
+                        : (night && nightBrightness > 0) ? (float) nightBrightness : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
                 getWindow().setAttributes(lp);
             } });
+        }
+
+        /** Control panel: a manual window brightness (0.02 - 1) that wins over day auto and the night level; a negative value hands control back. The page ends it at sunrise/sunset or after an hour untouched. */
+        @JavascriptInterface public void setBrightness(double f) {
+            brightnessOverride = f < 0 ? -1f : (float) Math.max(0.02, Math.min(1.0, f));
+            runOnUiThread(new Runnable() { @Override public void run() {
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                lp.screenBrightness = brightnessOverride >= 0 ? brightnessOverride : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+                getWindow().setAttributes(lp);
+            } });
+        }
+        /** Control panel: the Wi-Fi we are on, as JSON {up, ssid, level 0-4, rssi}. The name is the configured one when Android hides it (no location permission). */
+        @JavascriptInterface public String wifi() {
+            try {
+                WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                WifiInfo wi = wm.getConnectionInfo();
+                boolean up = wi != null && wi.getNetworkId() != -1 && wi.getSupplicantState() == SupplicantState.COMPLETED;
+                String ssid = wi == null || wi.getSSID() == null ? "" : wi.getSSID().replace("\"", "");
+                if (ssid.length() == 0 || ssid.startsWith("<unknown")) { JSONObject w = config.optJSONObject("wifi"); ssid = w == null ? "" : w.optString("ssid", ""); }
+                int rssi = wi == null ? -100 : wi.getRssi();
+                return new JSONObject().put("up", up).put("ssid", up ? ssid : "").put("rssi", rssi).put("level", up ? WifiManager.calculateSignalLevel(rssi, 5) : 0).toString();
+            } catch (Exception e) { return "{}"; }
+        }
+        /** Control panel: the night colour ("white" or "amber"), kept with the clock face settings. */
+        @JavascriptInterface public void setNightTint(String t) {
+            if ("white".equals(t) || "amber".equals(t)) getSharedPreferences("face", MODE_PRIVATE).edit().putString("night", t).apply();
         }
 
         @JavascriptInterface public void speakerTest() { runSpeakerTest(); }
@@ -565,6 +629,10 @@ public class MainActivity extends Activity {
             if (json != null && json.length() < 2000) getSharedPreferences("focus", MODE_PRIVATE).edit().putString("state", json).apply();
         }
 
+        /** The page left showing, only "deck" or "": the Stream Deck is where the clock returns to after a restart (it never drifts back to the time by itself). */
+        @JavascriptInterface public String lastPage() { return getSharedPreferences("deck", MODE_PRIVATE).getString("page", ""); }
+        @JavascriptInterface public void setLastPage(String p) { getSharedPreferences("deck", MODE_PRIVATE).edit().putString("page", "deck".equals(p) ? "deck" : "").apply(); }
+
         /** Clock face ("flip", "light" or "ring") and night colour ("white" or "amber"), kept across restarts. */
         @JavascriptInterface public String face() { return getSharedPreferences("face", MODE_PRIVATE).getString("face", "flip"); }
         @JavascriptInterface public String nightTint() { return getSharedPreferences("face", MODE_PRIVATE).getString("night", "white"); }
@@ -572,12 +640,30 @@ public class MainActivity extends Activity {
             if ("flip".equals(f) || "light".equals(f) || "ring".equals(f)) getSharedPreferences("face", MODE_PRIVATE).edit().putString("face", f).apply();
         }
 
+        /** Look of the page ("classic", "aurora", "prism" or "obsidian") and "reduce effects" ("" or "lite"), kept across restarts. Classic is the default. */
+        @JavascriptInterface public String style() { return getSharedPreferences("face", MODE_PRIVATE).getString("style", "classic"); }
+        @JavascriptInterface public String fx() { return getSharedPreferences("face", MODE_PRIVATE).getString("fx", ""); }
+        @JavascriptInterface public void setStyle(String style, String fx) {
+            if (!"classic".equals(style) && !"aurora".equals(style) && !"prism".equals(style) && !"obsidian".equals(style)) return;
+            getSharedPreferences("face", MODE_PRIVATE).edit().putString("style", style).putString("fx", "lite".equals(fx) ? "lite" : "").apply();
+        }
+
         /** The page opened the up-next list: fetch a fresh queue for the current song. */
         @JavascriptInterface public void refreshQueue() { fetchQueue(lastId); }
 
         @JavascriptInterface public String weather() { return weather == null ? "" : weather.cached(); }
+        /** Football page: the last raw answers (ESPN results, fixtures, table, news RSS) as one JSON object, "" when there is none yet; pushes arrive through window.__football. */
+        @JavascriptInterface public String football() { return football == null ? "" : football.cached(); }
+        /** Agenda page: the raw calendars (.ics text) as {at, cals:[{name, colour, hide, ics, at}]} without their secret addresses, "" when none; pushes arrive through window.__agenda. */
+        @JavascriptInterface public String agenda() { return agenda == null ? "" : agenda.pageJson(); }
+        @JavascriptInterface public boolean footballOn() { return football != null && football.enabled(); }
+        /** Stream Deck page: configured?, the Mac names, the newest verified state of each, and sending a command (returns its id, "" on refusal). */
+        @JavascriptInterface public boolean deckConfigured() { return deck != null && deck.configured(); }
+        @JavascriptInterface public String deckMacs() { return deck == null ? "[]" : deck.macNames(); }
+        @JavascriptInterface public String deckSnapshot() { return deck == null ? "[]" : deck.snapshot(); }
+        @JavascriptInterface public String deckSend(String mac, String action, String arg) { return deck == null ? "" : deck.send(mac, action, arg); }
 
-        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (podcasts == null ? "" : podcasts.status() + "\nPHONE PODCAST " + remoteStatus + "\n") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
+        @JavascriptInterface public String speakerLog() { return updater.status() + "\n" + (weather == null ? "" : weather.status() + "\n") + (football == null ? "" : football.status() + "\n") + (agenda == null ? "" : agenda.status() + "\n") + (deck == null ? "" : deck.status() + "\n") + (micNote.length() > 0 ? "MIC: " + micNote + "\n" : "") + (wake == null ? "" : wake.status() + "\n" + wake.logTail(6)) + (podcasts == null ? "" : podcasts.status() + "\nPHONE PODCAST " + remoteStatus + "\n") + (flights == null ? "" : flights.status() + "\n") + (departures == null ? "" : departures.status() + "\n") + (bins == null ? "" : bins.status() + "\n") + (speaker == null ? "(speaker not configured)" : speaker.status() + "\n" + speaker.logText()); }
         @JavascriptInterface public void checkUpdate() { updater.checkSoon(); logSystemDiag(); }
         @JavascriptInterface public void micTest() { runMicTest(); }
         @JavascriptInterface public void voiceStart() {
@@ -593,9 +679,27 @@ public class MainActivity extends Activity {
             dellVoice.start();
         }
         @JavascriptInterface public void voiceSend(String text) { dellVoice.send(text == null ? "" : text); }
+        @JavascriptInterface public boolean spAvailable() { return spotify != null && spotify.configured(); }
+        @JavascriptInterface public void spSearch(String text, String mode) { if (startFlow != null && text != null && text.length() > 0 && text.length() < 300) startFlow.search(text, "songs".equals(mode) ? "songs" : "any"); }
+        @JavascriptInterface public void spPlay(String uri, String kind, String resume) {
+            if (startFlow != null && StartFlow.validUri(uri) && StartFlow.validKind(kind) && (resume == null || resume.length() == 0 || StartFlow.validUri(resume))) startFlow.play(uri, kind, resume == null ? "" : resume);
+        }
+        @JavascriptInterface public void spQueue(String uri) { if (startFlow != null && StartFlow.validUri(uri)) startFlow.queue(uri); }
+        @JavascriptInterface public String spRecents() { if (startFlow == null) return ""; startFlow.recents(false); return startFlow.cached(); }
+        @JavascriptInterface public void spRecentsRefresh() { if (startFlow != null) startFlow.recents(true); }
         @JavascriptInterface public String podcasts() { podcasts.refresh(false); return podcasts.cached(); }
         @JavascriptInterface public void podcastPlay(String id) { if (id != null && id.length() > 0 && id.length() < 80) podPlayer.play(id); }
         @JavascriptInterface public void podcastsRefresh() { podcasts.refresh(true); }
+        /** Last Flights answer ("" when none yet); the page also gets pushes through window.__flights. */
+        @JavascriptInterface public String flights() { return flights == null ? "" : flights.cached(); }
+        @JavascriptInterface public void flightsRefresh() { if (flights != null) flights.refresh(false); }
+        /** Last Departures answer ("" when none yet); the page also gets pushes through window.__departures. */
+        @JavascriptInterface public String departures() { return departures == null ? "" : departures.cached(); }
+        /** Last bin-days answer ("" when none yet); the page also gets pushes through window.__bins. */
+        @JavascriptInterface public String bins() { return bins == null ? "" : bins.cached(); }
+        @JavascriptInterface public void departuresRefresh() { if (departures != null) departures.refresh(false); }
+        /** Last Flights basemap ("" when none); the page also gets pushes through window.__flmap. */
+        @JavascriptInterface public String flightsMap() { return flights == null ? "" : flights.cachedMap(); }
         @JavascriptInterface public boolean wakeOn() { return wake != null && wake.enabled(); }
         @JavascriptInterface public boolean wakeToggle() { boolean on = !wake.enabled(); wake.setEnabled(on); return on; }
         @JavascriptInterface public void voiceCancel() { dellVoice.cancel(); voice.cancel(); }

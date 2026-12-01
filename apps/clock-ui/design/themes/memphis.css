@@ -1,0 +1,43 @@
+/* MEMPHIS (1980s Milan): confetti dots on a pastel field, hot pink, teal, sunshine yellow and electric violet, chunky dark outlines,
+   hard offset shadows, mixed shapes (pills, circles, squares) and a rounded friendly geometric face (Lexend). Playful and deliberately loud. */
+:root{--font:"Lexend","Trebuchet MS",sans-serif;--font-num:"Lexend","Trebuchet MS",sans-serif;--r:26px;--r-sm:999px;--r-btn:50%;--knob-r:3px;--bw:3px;--bar-h:12px;--dot-r:50%;--r-art:26px 26px 90px 26px}
+html[data-theme=day]{--ink:#1b1340;--ink2:#40367a;--wall:radial-gradient(rgba(255,95,162,.4) 2px,transparent 2.6px) 0 0/34px 34px,radial-gradient(rgba(25,195,177,.4) 2px,transparent 2.6px) 17px 17px/34px 34px,#fff4d6;
+  --surf:#ffffff;--edge:#1b1340;--sh:5px 5px 0 #ff5fa2;--paper:#fffdf5;--scrim:rgba(27,19,64,.5);--vscrim:rgba(20,12,52,.88);
+  --acc:#ff3d8b;--on-accent:#fff;--track:rgba(27,19,64,.2);--digit-bg:#ffffff;--digit:#1b1340;--seam-c:#1b1340;--knob-c:#ffd23f;--bg:#fff4d6;--fg:#1b1340;--muted:#40367a}
+html[data-theme=night]{--ink:#fff;--ink2:#d6ccff;--wall:radial-gradient(rgba(255,95,162,.3) 2px,transparent 2.6px) 0 0/34px 34px,radial-gradient(rgba(25,195,177,.3) 2px,transparent 2.6px) 17px 17px/34px 34px,#1b1340;
+  --surf:#2a1f66;--edge:#fff;--sh:5px 5px 0 #19c3b1;--paper:#241a5c;--scrim:rgba(8,4,30,.6);--vscrim:rgba(8,4,30,.9);
+  --acc:#ffd23f;--on-accent:#1b1340;--track:rgba(255,255,255,.25);--digit-bg:#2a1f66;--digit:#fff;--seam-c:#fff;--knob-c:#ff5fa2;--bg:#1b1340;--fg:#fff;--muted:#d6ccff}
+html[data-theme=night][data-tint=amber]{--ink:#ffb347;--ink2:#e39a34;--wall:radial-gradient(rgba(255,150,40,.5) 2.2px,transparent 2.8px) 0 0/34px 34px,#0f0803;
+  --surf:#1d1006;--edge:#ffb347;--sh:5px 5px 0 #7a4208;--paper:#180d05;--scrim:rgba(6,3,0,.68);--vscrim:rgba(6,3,0,.9);
+  --acc:#ffb347;--on-accent:#140b00;--track:rgba(255,179,71,.28);--digit-bg:#1d1006;--digit:#ffb347;--seam-c:#ffb347;--knob-c:#ffb347;--bg:#0f0803;--fg:#ffb347;--muted:#e39a34}
+#pf{--acc:#ffd23f;--on-accent:#1b1340;--sh:5px 5px 0 #ff3d8b}
+html[data-theme=day] #p3{--acc:#19a89a;--on-accent:#fff;--sh:5px 5px 0 #ffd23f}
+html[data-theme=night] #p3{--acc:#19c3b1;--on-accent:#1b1340}
+html[data-theme=day] #pd{--acc:#6a3df5;--on-accent:#fff;--sh:5px 5px 0 #ffd23f}
+body{background:var(--wall)}
+.flip{font-weight:800;font-size:216px;letter-spacing:-8px}
+.upper{border-radius:30px 30px 0 0}.lower{border-radius:0 0 30px 30px}
+.flip:after{height:4px;margin-top:-2px}
+.colon i{border-radius:50%;width:18px;height:18px;background:var(--acc);border:3px solid var(--edge)}
+#title,#dkname,.fp b,#ftime,#rgt,#dktime,#wtemp,#sheetbox h3,#qsheetbox h3,#dksheetbox h3{font-weight:800;letter-spacing:-1px}
+#title{font-size:38px;line-height:1.05}
+#wtemp{font-size:116px;letter-spacing:-6px}
+html[data-face=light] #lt{font-weight:800;letter-spacing:-12px}
+html[data-face=light] #ltc{color:var(--acc);-webkit-text-stroke:2px var(--edge)}
+#rgsvg circle,#fring circle{stroke-width:18}
+.dkb,.cpt,.fp,.fb,.cpa,#dkpick button,#fchip span,#devbtn{font-weight:700;font-size:19px}
+.dkb:nth-child(3n+1){border-radius:26px 26px 26px 6px}
+.dkb:nth-child(3n+2){border-radius:6px 26px 26px 26px}
+.ln{font-weight:800;font-size:34px;color:var(--ink2)}
+.ln.cur{color:var(--ink);background:var(--acc);color:var(--on-accent);padding:0 12px;border-radius:999px}
+#date,#ftitle,#wplace,#whl{font-size:18px;font-weight:600}
+.dev.sel:after{background:var(--acc);border:2px solid var(--edge)}
+#cpbox{border-radius:0 0 34px 34px}
+#cphandle i{height:8px;border-radius:4px;opacity:1}
+#wweek,#whours{border-radius:26px}
+#voice .dot{width:84px;height:84px;left:358px;border:var(--bw) solid #fff}
+#wxrain i{background:var(--acc);border-radius:3px}
+.bar,.cps .bar{border:var(--bw) solid var(--edge);background:var(--surf);border-radius:999px}
+.bar .fill{border-radius:999px}
+#vknob,.cps .knob{width:26px;height:26px;margin-left:-13px;top:-3px;transform:rotate(45deg);border-radius:3px}
+.ln{--ln-o:.7}#dots i{opacity:.7}

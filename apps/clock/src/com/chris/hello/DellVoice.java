@@ -139,6 +139,11 @@ final class DellVoice {
 
     /** Minimal HTTP/1.0 request to the Dell service. Returns the body of a 200 reply; anything else throws (IOException = unreachable, HttpFail = refused). */
     static byte[] request(String method, Context ctx, String path, String type, byte[] body, int readTimeoutMs) throws Exception {
+        return request(method, ctx, path, type, body, readTimeoutMs, 65536);
+    }
+
+    /** Same, with a bigger cap on what is read (the Flights basemap is a few hundred KB). */
+    static byte[] request(String method, Context ctx, String path, String type, byte[] body, int readTimeoutMs, int maxBytes) throws Exception {
         SharedPreferences p = prefs(ctx);
         String[] hp = parseHost(p.getString("url", ""));
         if (hp == null) throw new Exception("Voice address is not a home-network address");
@@ -154,7 +159,7 @@ final class DellVoice {
             InputStream in = s.getInputStream();
             ByteArrayOutputStream all = new ByteArrayOutputStream();
             byte[] b = new byte[4096]; int n;
-            while ((n = in.read(b)) > 0) { all.write(b, 0, n); if (all.size() > 65536) break; }
+            while ((n = in.read(b)) > 0) { all.write(b, 0, n); if (all.size() > maxBytes) break; }
             byte[] r = all.toByteArray();
             int sep = -1;
             for (int i = 0; i + 3 < r.length; i++) if (r[i] == 13 && r[i + 1] == 10 && r[i + 2] == 13 && r[i + 3] == 10) { sep = i; break; }

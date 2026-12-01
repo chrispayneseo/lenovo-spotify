@@ -86,7 +86,13 @@ final class Weather {
                 String name = sp.getString("name", cfg.optString("name", ""));
                 if (lat.length() == 0 || lon.length() == 0) { status = "no location set"; next = EVERY_MS; }
                 else {
-                    String json = parse(get(url(lat, lon)), name, System.currentTimeMillis());
+                    JSONObject jo = new JSONObject(parse(get(url(lat, lon)), name, System.currentTimeMillis()));
+                    try { jo.put("air", airParse(get(airUrl(lat, lon)))); }                 // separate API: its failure must not lose the weather
+                    catch (Exception e) {
+                        Log.w(TAG, "air: " + e);
+                        try { JSONObject old = new JSONObject(cached); if (old.has("air")) jo.put("air", old.getJSONObject("air")); } catch (Exception ignore) { }
+                    }
+                    String json = jo.toString();
                     cached = json;
                     if (!"none".equals(new JSONObject(json).getJSONObject("rain").optString("state", "none"))) next = RAIN_EVERY_MS;
                     try { FileOutputStream o = new FileOutputStream(cacheFile); o.write(json.getBytes("UTF-8")); o.close(); } catch (Exception e) { Log.w(TAG, "cache write: " + e); }
@@ -104,11 +110,33 @@ final class Weather {
 
     static String url(String lat, String lon) {
         return "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
-                + "&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m"
-                + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"
+                + "&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m,uv_index"
+                + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max"
                 + "&hourly=temperature_2m,precipitation_probability,precipitation"
                 + "&minutely_15=precipitation&forecast_minutely_15=24"
                 + "&temperature_unit=celsius&wind_speed_unit=mph&timezone=auto&forecast_days=8";
+    }
+
+    static String airUrl(String lat, String lon) {
+        return "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + lat + "&longitude=" + lon
+                + "&current=european_aqi,pm2_5,pm10,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen&timezone=auto";
+    }
+
+    /** Air-quality response -> {aqi, pm25, pm10, pollen:{name:grains/m3}} (aqi absent when the model has no value; pollen empty out of season or outside Europe). */
+    static JSONObject airParse(String body) throws Exception {
+        JSONObject cur = new JSONObject(body).getJSONObject("current");
+        JSONObject a = new JSONObject();
+        if (!cur.isNull("european_aqi") && cur.has("european_aqi")) a.put("aqi", Math.round(cur.getDouble("european_aqi")));
+        if (cur.has("pm2_5") && !cur.isNull("pm2_5")) a.put("pm25", Math.round(cur.getDouble("pm2_5")));
+        if (cur.has("pm10") && !cur.isNull("pm10")) a.put("pm10", Math.round(cur.getDouble("pm10")));
+        JSONObject p = new JSONObject();
+        String[] names = {"alder", "birch", "grass", "mugwort", "olive", "ragweed"};
+        for (String n : names) {
+            String k = n + "_pollen";
+            if (cur.has(k) && !cur.isNull(k)) p.put(n, Math.round(cur.getDouble(k)));
+        }
+        a.put("pollen", p);
+        return a;
     }
 
     private static String get(String u) throws Exception {
@@ -140,16 +168,19 @@ final class Weather {
         o.put("code", code);
         o.put("day", cur.optInt("is_day", 1) == 1);
         o.put("wind", Math.round(cur.optDouble("wind_speed_10m", 0)));
+        if (cur.has("uv_index") && !cur.isNull("uv_index")) o.put("uv", Math.round(cur.getDouble("uv_index") * 10) / 10.0);
         o.put("dir", COMPASS[(int) (Math.round(cur.optDouble("wind_direction_10m", 0) / 45.0) % 8 + 8) % 8]);
         JSONArray dt = daily.getJSONArray("time"), dc = daily.getJSONArray("weather_code"),
                 dh = daily.getJSONArray("temperature_2m_max"), dl = daily.getJSONArray("temperature_2m_min"),
                 dp = daily.optJSONArray("precipitation_probability_max");
+        JSONArray duv = daily.optJSONArray("uv_index_max");
         JSONArray days = new JSONArray();
         for (int i = 0; i < dt.length(); i++) {
             JSONObject d = new JSONObject();
             d.put("date", dt.getString(i)); d.put("code", dc.getInt(i));
             d.put("hi", dh.getDouble(i)); d.put("lo", dl.getDouble(i));
             d.put("rain", dp == null || dp.isNull(i) ? 0 : dp.getInt(i));
+            if (duv != null && !duv.isNull(i)) d.put("uv", Math.round(duv.getDouble(i) * 10) / 10.0);
             days.put(d);
         }
         o.put("days", days);

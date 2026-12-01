@@ -2,5 +2,6 @@
  "wifi": {"ssid": "YourWifi", "psk": "your-password"},
  "timezone": "Europe/London",
  "nightBrightness": 0.12,
- "spotify": {"client_id": "...", "refresh_token": "..."}
+ "spotify": {"client_id": "...", "refresh_token": "..."},
+ "football": {"team": "357", "league": "eng.1", "name": "Leeds United", "news": "Leeds United", "enabled": true}
 }

@@ -1,0 +1,50 @@
+/* BRUTALISM: raw concrete, hard black rules, offset block shadows, monospace and heavy grotesque type, one shouting yellow.
+   No radii, no blur, no gradients. Honest, loud, very legible. */
+:root{--font:"Space Mono","Courier New",monospace;--font-num:"Archivo Black","Arial Black",sans-serif;--r:0;--r-sm:0;--r-btn:0;--knob-r:0;--bw:4px;--bar-h:14px;--dot-r:0;--r-art:0}
+html[data-theme=day]{--ink:#000;--ink2:#2b2b2b;--wall:#d6d4cc;--surf:#f4f2ea;--edge:#000;--sh:6px 6px 0 #000;--paper:#f4f2ea;--scrim:rgba(0,0,0,.45);--vscrim:rgba(0,0,0,.85);
+  --acc:#ffe600;--on-accent:#000;--track:#9b998f;--digit-bg:#f4f2ea;--digit:#000;--seam-c:#000;--knob-c:#000;--bg:#d6d4cc;--fg:#000;--muted:#2b2b2b}
+html[data-theme=night]{--ink:#fff;--ink2:#cfcfcf;--wall:#141414;--surf:#1f1f1f;--edge:#fff;--sh:6px 6px 0 #ffe600;--paper:#1a1a1a;--scrim:rgba(0,0,0,.65);--vscrim:rgba(0,0,0,.9);
+  --acc:#ffe600;--on-accent:#000;--track:#555;--digit-bg:#1f1f1f;--digit:#fff;--seam-c:#fff;--knob-c:#ffe600;--bg:#141414;--fg:#fff;--muted:#cfcfcf}
+html[data-theme=night][data-tint=amber]{--ink:#ffa31a;--ink2:#e08a0c;--wall:#0d0700;--surf:#180e02;--edge:#ffa31a;--sh:6px 6px 0 #7a4a00;--paper:#140b01;--scrim:rgba(0,0,0,.7);--vscrim:rgba(8,4,0,.92);
+  --acc:#ffa31a;--on-accent:#000;--track:#6a4308;--digit-bg:#180e02;--digit:#ffa31a;--seam-c:#ffa31a;--knob-c:#ffa31a;--bg:#0d0700;--fg:#ffa31a;--muted:#e08a0c}
+html[data-theme=day] body,html[data-theme=night] body{background:var(--wall)}
+#p1,#p2{--ink-p:var(--ink);--ink2-p:var(--ink2)}
+#p1 *,#p2 *{text-shadow:none}
+#p1,#p2,#title,#artist,#album,.times,#vpct,.ln{color:var(--ink)}
+#p1 #artist,#p1 #album,#p1 .times,#p1 #vpct,#p2 #lyhead{color:var(--ink2)}
+.ln{color:var(--ink2);font-family:var(--font-num);text-transform:uppercase;letter-spacing:0}
+.ln.cur{color:var(--ink);background:var(--acc);color:var(--on-accent);padding:0 8px}
+#title{font-family:var(--font-num);text-transform:uppercase;font-size:42px;line-height:1.02}
+#devbtn,#qbtn{color:var(--ink)}
+.btn svg,.btn path{fill:currentColor}
+.btn.big{color:var(--on-accent)}
+.flip{font-family:var(--font-num);font-weight:400;letter-spacing:-6px}
+.upper,.lower{border-radius:0}
+.flip:after{height:4px;margin-top:-2px;background:var(--seam-c)}
+.colon i{border-radius:0;width:16px;height:16px}
+#date,#ftitle,#wplace,#whl,#dksub,#dkwx,#cpwifi,.cpv,.cpn,#cpnote,.times,#vpct,#album,#artist,#fof,#fdsub,#wmore,.wk .n,#vnote,#lyhead{color:var(--ink2);text-transform:uppercase;letter-spacing:.5px}
+#date{font-weight:700;font-size:19px}
+html[data-face=light] #lt{font-family:var(--font-num);font-weight:400;letter-spacing:-14px}
+html[data-face=light] #ltc{color:var(--acc);-webkit-text-stroke:3px var(--ink)}
+#rgsvg circle,#fring circle{stroke-width:22}
+#rgt,#ftime,#dktime{font-family:var(--font-num);font-weight:400}
+#wtemp{font-family:var(--font-num);font-weight:400;letter-spacing:-4px}
+.dkb,.cpt,.fp,.fb,.cpa,#dkpick button,#fchip span{font-weight:700;text-transform:uppercase;font-size:18px}
+.fp b{font-family:var(--font-num);font-weight:400}
+.dkb small,.cpt small{opacity:1;font-size:14px}
+#dkname{font-family:var(--font-num);font-weight:400;text-transform:uppercase;letter-spacing:0}
+.dkb.off,.cpt.off{opacity:.45}
+.dkb svg.logo{opacity:1}
+#wxrain i{background:var(--ink)}
+#fdone .fcheck{border-radius:0}
+#wweek,#whours{background:var(--surf)}
+#wxt,#wxt svg,svg.wic{color:var(--ink);stroke-width:2.4}
+#vknob,.cps .knob{width:26px;height:36px;margin-left:-13px;top:-3px}
+.bar,.cps .bar{border:var(--bw) solid var(--edge);background:var(--surf)}
+.bar .fill{background:var(--acc)}
+.dev.sel:after{background:var(--acc);border:2px solid var(--edge)}
+#sheetbox h3,#qsheetbox h3,#dksheetbox h3{text-transform:uppercase;font-family:var(--font-num);font-weight:400}
+#cphandle i{height:8px;border-radius:0;opacity:1}
+#wakedot{border-radius:0;background:var(--acc)}
+#micbtn{background:var(--surf)}
+#voice .dot{border-radius:0;width:80px;height:80px;left:360px;border:var(--bw) solid #fff}
