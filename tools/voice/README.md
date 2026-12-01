@@ -42,3 +42,13 @@ The service also watches for a podcast playing in another Pocket Casts app and s
 
 ## Bin days (v58)
 `bins.py` works out the next collections from `BINS_ANCHOR` (e.g. `2026-12-03=recycling`) and `BINS_EXCEPTIONS`, and `GET /bins` returns `{"t":..., "next":[{"d":"2026-12-03","t":"recycling"},...]}` (404 when not set up). No network and no secrets. See OPERATIONS.md, "Bin-day colon".
+
+## Home pages (Media and Status, v58)
+Feeds the clock's Media page (what Sonarr/Radarr are looking for, what qBittorrent is downloading, what is new in Plex) and Status page (are things working: internet, Dell, clock, Home Assistant, the media apps, who is home) and the alert dot on the clock face. Read-only: nothing here changes anything in those apps. Keys stay on the Dell.
+1. **Secrets** go in the 600 env file (`~/work/clock-voice/env`), never in git: `HA_TOKEN` (Home Assistant: your profile > Security > Long-lived access tokens), `SONARR_KEY` and `RADARR_KEY` (each app's Settings > General > API key), `QBIT_USER` and `QBIT_PASS` (the qBittorrent WebUI login), `PLEX_TOKEN` (your X-Plex-Token). Only set the ones for the apps you want.
+2. **Config file:** copy `tools/voice/home.example.json` to `~/work/clock-voice/home.json` (or point `HOME_CONFIG` at another path) and fill it in. It holds no secrets, only the *names* of the variables above, the apps' addresses (private network addresses only; a hostname needs `"allow_hostnames": true`), and the Home Assistant entity IDs (Developer tools > States): roles `broadband_up` (a binary_sensor, on/off), `broadband_ping` (ms), `broadband_down` (Mbit/s), and `people` (your `person.*` entities). Optional `thresholds`: `disk_warn` 80, `disk_bad` 92, `clock_storage_warn` 80, `temp_warn` 75.
+3. `systemctl --user restart clock-voice`, then check the journal for `home pages on: N media apps (...), Home Assistant on`. A missing variable or a refused address is logged by NAME and that part is switched off.
+4. Check by hand: `curl -H "X-Token: $(cat ~/work/clock-voice/token)" http://127.0.0.1:8765/home/status` and `/home/media`, and compare with the apps. The reply shapes were written from public descriptions, not checked against your instances: if a list is empty or wrong, `journalctl --user -u clock-voice -n 30` and tools/voice/test_media.py show what is expected.
+5. The clock (v58 or later) finds the pages within 10 minutes: two pages appear after Agenda. It also posts its own health to `/home/clock` every 5 minutes.
+Tests: `python3 tools/voice/test_homecfg.py`, `test_media.py`, `test_status.py`, `test_home_service.py`.
+
