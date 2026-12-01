@@ -1,0 +1,17 @@
+{
+  "_note": "Copy to ~/work/clock-voice/home.json on the Dell and replace every placeholder. This file holds names of environment variables, never secrets.",
+  "ha": {"url": "http://192.168.0.XX:8123", "token_env": "HA_TOKEN"},
+  "roles": {
+    "broadband_up": "binary_sensor.REPLACE_ME",
+    "broadband_ping": "sensor.REPLACE_ME",
+    "broadband_down": "sensor.REPLACE_ME"
+  },
+  "people": ["person.REPLACE_ME", "person.REPLACE_ME_TOO"],
+  "services": {
+    "sonarr": {"url": "http://192.168.0.XX:8989", "key_env": "SONARR_KEY"},
+    "radarr": {"url": "http://192.168.0.XX:7878", "key_env": "RADARR_KEY"},
+    "qbittorrent": {"url": "http://192.168.0.XX:8080", "user_env": "QBIT_USER", "pass_env": "QBIT_PASS"},
+    "plex": {"url": "http://192.168.0.XX:32400", "token_env": "PLEX_TOKEN"}
+  },
+  "thresholds": {"disk_warn": 80, "disk_bad": 92, "clock_storage_warn": 80, "temp_warn": 75}
+}
