@@ -1150,6 +1150,13 @@ html[data-theme=night][data-tint=amber] #pmd,html[data-theme=night][data-tint=am
 .stt i.off{background:none;box-shadow:inset 0 0 0 2px var(--muted)}
 #sthome{cursor:pointer}
 #pst.stale #stcards{opacity:.4}
+#alertdot{display:none;position:absolute;left:-6px;top:-6px;width:44px;height:44px;z-index:6;--late:#c96a00;--bad:#c62828}
+html[data-theme=night] #alertdot{--late:#ffb340;--bad:#ff6b6b}
+html[data-theme=night][data-tint=amber] #alertdot{--late:var(--fg);--bad:var(--fg)}
+#alertdot.on{display:block}
+#alertdot i{position:absolute;left:14px;top:14px;width:16px;height:16px;border-radius:50%;background:var(--late)}
+#alertdot.bad i{background:var(--bad);box-shadow:0 0 0 3px rgba(128,128,128,.35)}
+html[data-theme=night] #alertdot i{opacity:.8}
 </style>
 </head>
 <body>
@@ -1180,6 +1187,7 @@ html[data-theme=night][data-tint=amber] #pmd,html[data-theme=night][data-tint=am
     <div id="rg"><svg id="rgsvg" width="412" height="412" viewBox="0 0 412 412"><circle id="rgtrk" cx="206" cy="206" r="200"/><circle id="rgarc" cx="206" cy="206" r="200" stroke-dasharray="0 1257"/></svg><div id="rgt"></div></div>
     <div id="date"></div>
     <div id="fbchip"></div>
+    <div id="alertdot" data-noswipe><i></i></div>
     <div id="wx"><div id="wxl"></div><div id="wxt"><span id="wxic"><span id="wxicon"></span><div id="wxrain"></div></span><span id="wxdeg"></span></div></div>
   </div>
   <!-- Stream Deck (logical page 5, shown second: after the clock) -->
@@ -3145,15 +3153,33 @@ html[data-theme=night][data-tint=amber] #pmd,html[data-theme=night][data-tint=am
     buildDots();
     if (!on && was === 13) showPage(homeSlot(), true); else showPage(was, false);
   }
-  window.__homeStatus = function (o) {
+  function statusIn(o) {
     if (!o) return;
-    if (o.off) { SPG.data = null; SPG.down = false; setStatusShown(false); return; }
+    if (o.off) { SPG.data = null; SPG.down = false; SPG.rx = 0; alertSince = 0; setStatusShown(false); return; }
     if (o.down) { SPG.down = true; stRender(); return; }
-    if (o.exists) { if (o.status === false) { SPG.data = null; setStatusShown(false); } else if (!SPG.data) { setStatusShown(true); stRender(); } return; }
+    if (o.exists) {
+      if (o.status === false) { SPG.data = null; SPG.rx = 0; alertSince = 0; setStatusShown(false); }
+      else { if (!alertSince) alertSince = Date.now(); if (!SPG.data) { setStatusShown(true); stRender(); } }
+      return;
+    }
     if (!o.lights) return;
     SPG.down = false; SPG.data = o; SPG.rx = Date.now();
     setStatusShown(true); stRender();
-  };
+  }
+  window.__homeStatus = function (o) { statusIn(o); alertTick(); };
+  // The alert dot on the clock face (top left). It follows the last Status answer; one failed fetch changes nothing; with no good answer for 10 minutes
+  // (counted from the last answer, or from the moment the pages were announced) it is red: the Dell is unreachable. An old "ok" never counts as green.
+  var ALERT_MS = 10 * 60000, alertSince = 0;
+  function alertLevel() {
+    if (!statusShown) return null;
+    var now = Date.now(), last = SPG.rx || alertSince || now;
+    if (now - last >= ALERT_MS) return 'bad';
+    return SPG.data && SPG.data.overall !== 'ok' ? (SPG.data.overall === 'bad' ? 'bad' : 'warn') : null;
+  }
+  function alertTick() { var l = alertLevel(); $('alertdot').className = l ? 'on ' + l : ''; }
+  window.__alertTick = alertTick;
+  setInterval(alertTick, 30000);
+  $('alertdot').addEventListener('click', function () { if (Date.now() - dragEndAt < 350) return; showPage(13, true); });
   window.__stEnter = function (on) {
     SPG.shown = on;
     clearInterval(SPG.timer); clearInterval(SPG.poll); SPG.timer = SPG.poll = 0;
