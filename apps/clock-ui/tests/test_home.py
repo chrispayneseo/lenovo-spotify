@@ -77,6 +77,27 @@ with sync_playwright() as p:
     check(ov["bad"] == [] and ov["sw"] <= 800 and ov["ell"] == "ellipsis" and ov["ws"] == "nowrap", "120+ character titles are clipped to one line, nothing overflows 800 px (%s)" % ov)
     pg.close()
 
+    # scrolling: every item is there, each column scrolls on its own, and a refresh does not throw you back to the top
+    pg = load("page=media&media=1")
+    big = json.loads(json.dumps(MEDIA)); big["looking"] = [{"title": "Show %d S01" % i, "note": "missing 1 ep"} for i in range(30)]
+    big["downloading"]["items"] = [{"title": "Item %d" % i, "pct": i, "speed": 1000} for i in range(20)]; big["downloading"]["more"] = 3
+    big["plex"] = [{"title": "Film %d" % i, "when": "today"} for i in range(15)]
+    push(pg, "__homeMedia", big); pg.wait_for_timeout(150)
+    info = pg.evaluate("""() => Array.from(document.querySelectorAll('#pmd .mdl')).map(e => ({rows: e.querySelectorAll('.mdr').length, scrolls: e.scrollHeight > e.clientHeight + 5, oy: getComputedStyle(e).overflowY, ta: getComputedStyle(e.querySelector('.mdr')).touchAction}))""")
+    check([i["rows"] for i in info] == [30, 20, 15] and all(i["scrolls"] for i in info), "every item is in its column (30, 20, 15) and each column scrolls (%s)" % info)
+    check(all(i["oy"] in ("auto", "scroll") and "pan-y" in i["ta"] for i in info), "columns scroll with a finger (overflow auto, touch-action pan-y)")
+    check("30" in text(pg, "#pmd #mdc0 .mdh") and "23" in text(pg, "#pmd #mdc1 .mdh") and "15" in text(pg, "#pmd #mdc2 .mdh"), "each column header shows how many there are (30, 23 = 20 + 3 queued, 15)")
+    pg.mouse.move(140, 250); pg.mouse.wheel(0, 300); pg.wait_for_timeout(300)
+    st0 = pg.evaluate("document.querySelector('#mdc0 .mdl').scrollTop")
+    check(st0 > 100, "wheel/finger over the first column scrolls it (scrollTop %s)" % st0)
+    check(pg.evaluate("document.querySelector('#mdc1 .mdl').scrollTop") == 0, "the other columns stay where they were")
+    push(pg, "__homeMedia", big); pg.evaluate("window.__mdEnter(true)"); pg.wait_for_timeout(200)
+    check(pg.evaluate("document.querySelector('#mdc0 .mdl').scrollTop") == st0, "a refresh with the same list keeps your scroll position")
+    big2 = json.loads(json.dumps(big)); big2["looking"].append({"title": "New one", "note": "searching"})
+    push(pg, "__homeMedia", big2); pg.wait_for_timeout(200)
+    check(abs(pg.evaluate("document.querySelector('#mdc0 .mdl').scrollTop") - st0) <= 2, "and so does a refresh that adds an item at the end")
+    pg.close()
+
     # 7: empty lists
     pg = load("page=media&media=1")
     push(pg, "__homeMedia", {"t": 1, "looking": [], "downloading": {"items": [], "more": 0, "speed": 0}, "plex": [], "errors": {}, "ages": {}}); pg.wait_for_timeout(100)

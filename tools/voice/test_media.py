@@ -34,7 +34,10 @@ T = [{"hash": "abc123", "name": "Severance.S02E04.raw", "progress": 0.71, "dlspe
 q = m.parse_qbit(T, {"abc123": "Severance S02E04"})
 check("qbit: clean title else raw name, percent, speed", q["items"][0] == {"title": "Some.Raw.Name", "pct": 20, "speed": 9000000}
       and {"title": "Severance S02E04", "pct": 71, "speed": 4400000} in q["items"])
-check("qbit: at most 4 shown, the rest counted, total speed", len(q["items"]) == 4 and q["more"] == 2 and q["speed"] == 13400000)
+check("qbit: all six shown (the page scrolls), none left over, total speed", len(q["items"]) == 6 and q["more"] == 0 and q["speed"] == 13400000)
+TT = [{"hash": "h%d" % i, "name": "n%d" % i, "progress": 0.5, "dlspeed": 1000 + i} for i in range(35)]
+q35 = m.parse_qbit(TT, {})
+check("qbit: at most 30 sent, the rest counted, fastest first", len(q35["items"]) == 30 and q35["more"] == 5 and q35["speed"] == sum(1000 + i for i in range(35)) and q35["items"][0]["speed"] == 1034)
 check("qbit: nothing downloading", m.parse_qbit([], {}) == {"items": [], "more": 0, "speed": 0})
 NOW = 1_700_000_000 + 5 * 3600
 DAY = 86400
@@ -44,7 +47,8 @@ PLEX = {"MediaContainer": {"Metadata": [
     {"type": "season", "parentTitle": "The Bear", "index": 3, "title": "Season 3", "addedAt": NOW - 2 * DAY - 100}]}}
 pl = m.parse_plex_recent(PLEX, NOW)
 check("plex: titles and relative days", [(x["title"], x["when"]) for x in pl] == [("Shōgun S01E10", "today"), ("Dune: Part Two", "yesterday"), ("The Bear S03", "2 days ago")])
-check("plex: max 5, junk -> empty", len(m.parse_plex_recent({"MediaContainer": {"Metadata": [{"type": "movie", "title": "t%d" % i, "addedAt": NOW} for i in range(9)]}}, NOW)) == 5
+check("plex: nine all shown, 25 capped at 20, junk -> empty", len(m.parse_plex_recent({"MediaContainer": {"Metadata": [{"type": "movie", "title": "t%d" % i, "addedAt": NOW} for i in range(9)]}}, NOW)) == 9
+      and len(m.parse_plex_recent({"MediaContainer": {"Metadata": [{"type": "movie", "title": "t%d" % i, "addedAt": NOW - i} for i in range(25)]}}, NOW)) == 20
       and m.parse_plex_recent({}, NOW) == [])
 
 # ---- Media: fake transport ----
@@ -123,6 +127,13 @@ class BadLogin204(NewQbit):
         if "/api/v2/auth/login" in url: return 403, b"banned", {}
         return NewQbit.__call__(self, method, url, headers, post)
 check("qBittorrent login 403 (banned) -> rejected", m.Media(CFG, http=BadLogin204(), clock=Clock()).snapshot()["errors"].get("qbittorrent") == "rejected")
+BIG = {"records": [{"id": 100 + i, "seriesId": 100 + i, "seasonNumber": 1, "episodeNumber": 1, "series": {"title": "Show %d" % i}} for i in range(45)]}
+class BigNet(Net):
+    def __call__(self, method, url, headers, post=None):
+        if "8989" in url and "wanted/missing" in url: return 200, json.dumps(BIG).encode(), {}
+        return Net.__call__(self, method, url, headers, post)
+sb = m.Media(CFG, http=BigNet(), clock=Clock()).snapshot()
+check("looking for: 45 shows and 2 films are capped at 40, the Sonarr ones first", len(sb["looking"]) == 40 and sb["looking"][0]["title"] == "Show 0 S01")
 only = {"services": {"plex": CFG["services"]["plex"]}}
 so = m.Media(only, http=Net(), clock=Clock()).snapshot()
 check("unconfigured sources are None, not errors", so["looking"] is None and so["downloading"] is None and so["plex"] and so["errors"] == {})

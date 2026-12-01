@@ -1118,13 +1118,15 @@ html[data-theme=night][data-tint=amber] #pmd,html[data-theme=night][data-tint=am
 .mdc{position:absolute;top:44px;bottom:70px;width:252px;border-radius:22px;background:var(--panel);overflow:hidden}
 #mdc0{left:14px}#mdc1{left:274px}#mdc2{left:534px}
 .mdh{position:absolute;left:18px;right:18px;top:13px;font-size:15px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mdl{position:absolute;left:0;right:0;top:42px;bottom:0;overflow:hidden}
+.mdl{position:absolute;left:0;right:0;top:42px;bottom:0;overflow-x:hidden;overflow-y:auto}
+.mdl::-webkit-scrollbar{display:none}
+#pmd .mdl,#pmd .mdl *{touch-action:pan-y}
 .mdr{box-sizing:border-box;height:62px;padding:8px 16px 0;border-top:1px solid var(--line);overflow:hidden}
 .mdn{font-size:20px;font-weight:600;line-height:25px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mds{font-size:15px;line-height:20px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mdb{height:4px;margin-top:3px;border-radius:2px;background:var(--line)}
 .mdb i{display:block;height:4px;border-radius:2px;background:var(--fg)}
-.mdw{box-sizing:border-box;height:34px;line-height:34px;padding:0 16px;font-size:14px;color:var(--late);border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdw{box-sizing:border-box;position:sticky;top:0;z-index:1;background:var(--panel);height:34px;line-height:34px;padding:0 16px;font-size:14px;color:var(--late);border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mde{padding:46px 18px 0;text-align:center;font-size:19px;line-height:26px;color:var(--muted)}
 #mdnote,#stnote{position:absolute;left:0;right:0;top:210px;text-align:center;font-size:22px;color:var(--muted);pointer-events:none}
 #mdfoot,#stfoot{position:absolute;left:0;right:0;bottom:48px;text-align:center;font-size:13px;line-height:18px;color:var(--muted)}
@@ -3054,24 +3056,30 @@ html[data-theme=night] #alertdot i{opacity:.8}
   function mdRow(title, sub, bar) {
     return '<div class="mdr"><div class="mdn">' + esc(title) + '</div><div class="mds">' + esc(sub) + '</div>' + (bar !== undefined ? '<div class="mdb"><i style="width:' + Math.max(0, Math.min(100, +bar || 0)) + '%"></i></div>' : '') + '</div>';
   }
+  var MDHTML = ['', '', ''];       // what each column last drew: an unchanged column is not rewritten, so a refresh never throws you back to the top
   function mdColumn(i, head, items, warns, empty, row, extra) {
-    var cap = (warns.length ? 4 : 5) - (extra ? 1 : 0), h = '<div class="mdh">' + esc(head) + '</div><div class="mdl">', j;
+    var h = '<div class="mdh">' + esc(head) + '</div><div class="mdl">', j;
     if (warns.length) h += '<div class="mdw">' + esc(warns.join(' · ')) + '</div>';
     if (items === null) { if (!warns.length) h += '<div class="mde">Not set up</div>'; }
     else if (!items.length) h += '<div class="mde">' + empty + '</div>';
-    else { for (j = 0; j < items.length && j < cap; j++) h += row(items[j]); if (extra) h += extra; }
-    $('mdc' + i).innerHTML = h + '</div>';
+    else { for (j = 0; j < items.length; j++) h += row(items[j]); if (extra) h += extra; }
+    h += '</div>';
+    if (h === MDHTML[i]) return;
+    var box = $('mdc' + i), old = box.querySelector('.mdl'), top = old ? old.scrollTop : 0;
+    box.innerHTML = h; MDHTML[i] = h;
+    var cur = box.querySelector('.mdl'); if (cur && top) cur.scrollTop = top;
   }
+  function mdCount(n) { return n > 0 ? ' · ' + n : ''; }
   function mdRender() {
     if (!MPG.shown) return;
     var d = MPG.data, age = Date.now() - MPG.rx, foot = $('mdfoot');
     $('mdnote').textContent = !d ? (MPG.down ? 'The Dell is not reachable' : 'Looking for the latest…') : '';
-    if (!d) { for (var c = 0; c < 3; c++) $('mdc' + c).innerHTML = ''; foot.textContent = ''; foot.className = ''; return; }
+    if (!d) { for (var c = 0; c < 3; c++) { $('mdc' + c).innerHTML = ''; MDHTML[c] = ''; } foot.textContent = ''; foot.className = ''; return; }
     var dl = d.downloading;
-    mdColumn(0, 'Looking for', d.looking || null, mdWarn(d, ['sonarr', 'radarr'], !!d.looking), 'Nothing missing', function (x) { return mdRow(x.title, x.note || ''); });
-    mdColumn(1, 'Downloading', dl ? dl.items : null, mdWarn(d, ['qbittorrent'], !!dl), 'Nothing downloading',
+    mdColumn(0, 'Looking for' + mdCount(d.looking ? d.looking.length : 0), d.looking || null, mdWarn(d, ['sonarr', 'radarr'], !!d.looking), 'Nothing missing', function (x) { return mdRow(x.title, x.note || ''); });
+    mdColumn(1, 'Downloading' + mdCount(dl ? dl.items.length + (dl.more || 0) : 0), dl ? dl.items : null, mdWarn(d, ['qbittorrent'], !!dl), 'Nothing downloading',
              function (x) { return mdRow(x.title, x.pct + '% · ' + mdSpeed(x.speed), x.pct); }, dl && dl.items.length && (dl.more > 0 || dl.speed > 0) ? '<div class="mds" style="padding:6px 16px 0">' + (dl.more > 0 ? '+ ' + dl.more + ' more queued</div><div class="mds" style="padding:0 16px">' : '') + mdSpeed(dl.speed) + ' total</div>' : '');
-    mdColumn(2, 'New in Plex', d.plex || null, mdWarn(d, ['plex'], !!d.plex), 'Nothing new', function (x) { return mdRow(x.title, x.when || ''); });
+    mdColumn(2, 'New in Plex' + mdCount(d.plex ? d.plex.length : 0), d.plex || null, mdWarn(d, ['plex'], !!d.plex), 'Nothing new', function (x) { return mdRow(x.title, x.when || ''); });
     var txt, cls = '';
     if (MPG.down) { txt = 'The Dell is not reachable · showing ' + ago(age); cls = 'late'; }
     else if (age >= MD_OLD_MS) { txt = 'Out of date · ' + ago(age); cls = 'late'; }

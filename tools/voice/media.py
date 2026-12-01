@@ -12,7 +12,7 @@ part of the answer or the log. The whole answer is cached `ttl` seconds.
 import datetime as dt, json, threading, time, urllib.error, urllib.parse, urllib.request
 
 UA = "clock-home/1"
-MAX_LOOKING, MAX_DOWNLOADING, MAX_PLEX = 6, 4, 5
+MAX_LOOKING, MAX_DOWNLOADING, MAX_PLEX = 40, 30, 20          # what is sent; the page scrolls through all of it
 
 
 class Rejected(Exception):
@@ -83,7 +83,7 @@ def parse_arr_queue(js):
 
 
 def parse_qbit(torrents, clean):
-    """Active downloads -> {items: [{title, pct, speed}] (fastest first, max 4), more: how many more, speed: total bytes/s}."""
+    """Active downloads -> {items: [{title, pct, speed}] (fastest first, max 30), more: how many more, speed: total bytes/s}."""
     rows = []
     for t in torrents if isinstance(torrents, list) else []:
         if not isinstance(t, dict): continue
@@ -95,7 +95,7 @@ def parse_qbit(torrents, clean):
 
 
 def parse_plex_recent(js, now):
-    """/library/recentlyAdded -> [{title, when}] newest first, max 5. when: today, yesterday, N days ago."""
+    """/library/recentlyAdded -> [{title, when}] newest first, max 20. when: today, yesterday, N days ago."""
     meta = ((js or {}).get("MediaContainer") or {}).get("Metadata") if isinstance(js, dict) else None
     today = dt.datetime.fromtimestamp(now).date()
     out = []
@@ -133,7 +133,7 @@ class Media:
 
     def _arr(self, name, kind):
         c = self.svc[name]; h = {"X-Api-Key": c["key"], "Accept": "application/json"}; base = c["url"]
-        q = "page=1&pageSize=50&sortKey=%s&sortDirection=descending&monitored=true" % ("airDateUtc" if kind == "tv" else "added")
+        q = "page=1&pageSize=%d&sortKey=%s&sortDirection=descending&monitored=true" % (200 if kind == "tv" else 100, "airDateUtc" if kind == "tv" else "added")
         wanted = self._json("GET", base + "/api/v3/wanted/missing?" + q + ("&includeSeries=true" if kind == "tv" else ""), h)
         try: searching = parse_arr_commands(self._json("GET", base + "/api/v3/command", h))
         except (Rejected, RuntimeError, OSError, ValueError): searching = set()
@@ -166,7 +166,7 @@ class Media:
 
     def _plex(self):
         c = self.svc["plex"]
-        js = self._json("GET", c["url"] + "/library/recentlyAdded?X-Plex-Container-Start=0&X-Plex-Container-Size=12", {"X-Plex-Token": c["token"], "Accept": "application/json"})
+        js = self._json("GET", c["url"] + "/library/recentlyAdded?X-Plex-Container-Start=0&X-Plex-Container-Size=40", {"X-Plex-Token": c["token"], "Accept": "application/json"})
         return parse_plex_recent(js, self.clock())
 
     def _run(self, name, fn, errors):
