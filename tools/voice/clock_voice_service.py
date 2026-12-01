@@ -10,6 +10,12 @@ POST /podcasts/progress {podcast, episode, position} / POST /podcasts/done {podc
 GET  /podcasts                                     -> {"updated":..., "inProgress":[...], "upNext":[...]}   (read-only Pocket Casts lists for the clock's Podcasts page;
                                                          needs POCKETCASTS_EMAIL + POCKETCASTS_PASSWORD, see tools/voice/README.md; 404 when not set)
 
+GET  /home/media                                   -> {"t","looking":[{title,note}],"downloading":{items,more,speed},"plex":[{title,when}],"errors":{},"ages":{}}   (Media page: Sonarr, Radarr, qBittorrent, Plex)
+GET  /home/status                                  -> {"t","lights":[...],"overall","home","broadband","dell","clock"}   (Status page; Home Assistant + Dell + the clock's own health)
+GET  /home?check=1                                 -> {"exists": true, "media": bool, "status": bool}   (asks no source; 404 when the home pages are not set up)
+POST /home/clock {storagePct, wifiDbm, version, lastUpdateCheck, uptimeS}   -> {"ok": true}   (the clock reports its own health every 5 minutes)
+                                                      The home pages need a config file, see tools/voice/home.example.json and README.md (HOME_CONFIG, HA_TOKEN, SONARR_KEY ...).
+
 Every request needs header  X-Token: <shared secret>.  Only private (RFC 1918 / loopback) peers are served.
 Config by environment:
   CLOCK_VOICE_TOKEN   (required) shared secret, also set on the clock
@@ -104,7 +110,7 @@ def flush_print(msg):
     print(msg, flush=True)      # under systemd stdout is a pipe: without the flush the lines sit in a buffer and never reach the journal
 
 
-def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_print, pocketcasts=None, watch=None, flights=None, trains=None, buses=None, hours=None, clock=time.time, bins=None):
+def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_print, pocketcasts=None, watch=None, flights=None, trains=None, buses=None, hours=None, clock=time.time, bins=None, media=None, status=None, clock_health=None):
     class H(BaseHTTPRequestHandler):
         server_version = "ClockVoice"
         def log_message(self, *a): pass
@@ -156,6 +162,17 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
                         if quiet: out[key]["sched"] = True; out[key]["from"] = hhmm(hours[0]); out[key]["until"] = hhmm(hours[1])
                     except Exception as e: log("departures %s: %s" % (key, type(e).__name__)); out[key] = {"error": str(e) if isinstance(e, RuntimeError) else "not reachable"}
                 self.reply(200, out)
+            elif self.path.split("?")[0] in ("/home/media", "/home/status", "/home") and self.guard():
+                route = self.path.split("?")[0]
+                if media is None and status is None: self.reply(404, {"error": "home not set up"}); return
+                if route == "/home":
+                    if "check=1" in self.path: self.reply(200, {"exists": True, "media": media is not None, "status": status is not None})
+                    else: self.reply(404, {"error": "no"})
+                    return
+                mod, what = (media, "media") if route == "/home/media" else (status, "status")
+                if mod is None: self.reply(404, {"error": "%s not set up" % what}); return
+                try: self.reply(200, mod.snapshot())
+                except Exception as e: log("home %s: %s" % (what, type(e).__name__)); self.reply(502, {"error": "not reachable"})        # the exception text is never sent or logged: it could carry an address or key
             elif self.path.split("?")[0] == "/flights/basemap" and self.guard():
                 data = flights.basemap_bytes() if flights is not None else None
                 if data is None: self.reply(404, {"error": "no basemap built (run tools/voice/basemap.py build)"}); return
@@ -174,7 +191,7 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
                     snap = pocketcasts.snapshot(); self.reply(200, snap)
                     log("podcasts served to %s: %d in progress, %d up next%s" % (self.client_address[0], len(snap.get("inProgress", [])), len(snap.get("upNext", [])), " (stale: " + snap["error"] + ")" if snap.get("error") else ""))
                 except Exception as e: log("podcasts: %s" % e); self.reply(502, {"error": "Pocket Casts not reachable"})
-            elif self.path not in ("/health",) and self.path.split("?")[0] not in ("/podcasts", "/flights", "/flights/basemap", "/trains", "/buses", "/departures", "/bins") and self.path != "/podcasts/now" and not self.path.startswith("/podcasts/url?"): self.reply(404, {"error": "no"})
+            elif self.path not in ("/health",) and self.path.split("?")[0] not in ("/podcasts", "/flights", "/flights/basemap", "/trains", "/buses", "/departures", "/bins", "/home", "/home/media", "/home/status") and self.path != "/podcasts/now" and not self.path.startswith("/podcasts/url?"): self.reply(404, {"error": "no"})
 
         def do_POST(self):
             if not self.guard(): return
@@ -198,6 +215,12 @@ def make_server(token, whisper, db_path, bind="0.0.0.0", port=8765, log=flush_pr
                     if watch is not None: watch.own_write()            # the clock's own playback is not 'another device'
                     if self.path == "/podcasts/done" or not wrote: log("podcasts %s%s" % (self.path.rsplit("/", 1)[1], "" if wrote else " (writes are off)"))
                     self.reply(200, {"ok": True, "written": bool(wrote)})
+                elif self.path == "/home/clock":
+                    b = self.body(1024)
+                    if b is None: return
+                    if clock_health is None: self.reply(404, {"error": "home not set up"}); return
+                    clock_health.update(json.loads(b), clock())
+                    self.reply(200, {"ok": True})
                 elif self.path == "/send":
                     b = self.body(8192)
                     if b is None: return
@@ -245,6 +268,18 @@ def main():
     from bins import from_env as bins_from_env
     bi = bins_from_env(os.environ, log=flush_print)
     if bi is not None: print("bins on: next collections %s" % ", ".join("%s %s" % (x["d"], x["t"]) for x in bi.upcoming(dt.date.today(), 3)), flush=True)
+    from homecfg import load as home_load
+    hc = home_load(os.environ, log=flush_print)
+    media = status = clock_health = None
+    if hc is not None:
+        from media import Media
+        from status import Status, HomeAssistant, ClockHealth
+        media = Media(hc, log=flush_print) if hc["services"] else None
+        clock_health = ClockHealth()
+        ha = HomeAssistant(hc["ha"]["url"], hc["ha"]["token"]) if hc["ha"] else None
+        probe = lambda: {"errors": media.snapshot()["errors"] if media is not None else {}, "configured": list(hc["services"])}
+        status = Status(hc, ha, clock_health, probe)
+        print("home pages on: %d media apps (%s), Home Assistant %s" % (len(hc["services"]), ", ".join(sorted(hc["services"])) or "none", "on" if ha else "off"), flush=True)       # no address, key or entity is printed
     from flights import from_env
     fl = from_env(os.environ, log=flush_print)
     if fl is not None:
@@ -252,7 +287,7 @@ def main():
         print("flights on: radius %d nm" % fl.radius, flush=True)               # the centre is not printed
     srv = make_server(token, Whisper(os.environ.get("CLOCK_VOICE_MODEL", "base.en")),
                       os.environ.get("ALFRED_WHATSAPP_DB", "/inbox-data/whatsapp-inbox.sqlite3"),
-                      os.environ.get("CLOCK_VOICE_BIND", "0.0.0.0"), int(os.environ.get("CLOCK_VOICE_PORT", "8765")), pocketcasts=pc, watch=watch, flights=fl, trains=tr, buses=bu, hours=hours, bins=bi)
+                      os.environ.get("CLOCK_VOICE_BIND", "0.0.0.0"), int(os.environ.get("CLOCK_VOICE_PORT", "8765")), pocketcasts=pc, watch=watch, flights=fl, trains=tr, buses=bu, hours=hours, bins=bi, media=media, status=status, clock_health=clock_health)
     print("clock voice service on port", srv.server_address[1], flush=True)
     srv.serve_forever()
 
