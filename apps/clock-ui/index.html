@@ -1111,6 +1111,45 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
 .dpf{position:absolute;left:20px;right:20px;bottom:9px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dpf.late{color:var(--late)}
 #dpnote{position:absolute;left:0;right:0;top:210px;text-align:center;font-size:22px;color:var(--muted);pointer-events:none}
+/* ----- Media (12) and Status (13) pages: the Dell serves /home/media and /home/status ----- */
+#pmd,#pst{background:var(--bg);--late:#c96a00;--bad:#c62828;--good:#2e8b57}
+html[data-theme=night] #pmd,html[data-theme=night] #pst{--late:#ffb340;--bad:#ff6b6b;--good:#4cc27a}
+html[data-theme=night][data-tint=amber] #pmd,html[data-theme=night][data-tint=amber] #pst{--late:var(--fg);--bad:var(--fg);--good:var(--fg)}
+.mdc{position:absolute;top:44px;bottom:70px;width:252px;border-radius:22px;background:var(--panel);overflow:hidden}
+#mdc0{left:14px}#mdc1{left:274px}#mdc2{left:534px}
+.mdh{position:absolute;left:18px;right:18px;top:13px;font-size:15px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdl{position:absolute;left:0;right:0;top:42px;bottom:0;overflow:hidden}
+.mdr{box-sizing:border-box;height:62px;padding:8px 16px 0;border-top:1px solid var(--line);overflow:hidden}
+.mdn{font-size:20px;font-weight:600;line-height:25px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mds{font-size:15px;line-height:20px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdb{height:4px;margin-top:3px;border-radius:2px;background:var(--line)}
+.mdb i{display:block;height:4px;border-radius:2px;background:var(--fg)}
+.mdw{box-sizing:border-box;height:34px;line-height:34px;padding:0 16px;font-size:14px;color:var(--late);border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mde{padding:46px 18px 0;text-align:center;font-size:19px;line-height:26px;color:var(--muted)}
+#mdnote,#stnote{position:absolute;left:0;right:0;top:210px;text-align:center;font-size:22px;color:var(--muted);pointer-events:none}
+#mdfoot,#stfoot{position:absolute;left:0;right:0;bottom:48px;text-align:center;font-size:13px;line-height:18px;color:var(--muted)}
+#mdfoot.late,#stfoot.late{color:var(--late)}
+#stl{position:absolute;left:14px;right:14px;top:48px;height:52px;display:flex;gap:6px}
+.stl{flex:1 1 auto;min-width:0;height:52px;box-sizing:border-box;border-radius:14px;background:var(--panel);padding:7px 10px 0;overflow:hidden}
+.stl b{display:flex;align-items:center;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stl i{flex:none;width:11px;height:11px;margin-right:7px;box-sizing:border-box;border-radius:50%;background:var(--good)}
+.stl em{display:block;font-style:normal;font-size:12px;line-height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stl.warn i{background:none;border:3px solid var(--late)}
+.stl.bad i{border-radius:2px;background:var(--bad)}
+.stl.unknown i{background:none;border:2px solid var(--muted)}
+.stl.warn em{color:var(--late)}
+.stl.bad em{color:var(--bad)}
+#stcards{position:absolute;left:14px;right:14px;top:112px;bottom:70px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stk{position:relative;min-width:0;border-radius:22px;background:var(--panel);padding:14px 16px;overflow:hidden}
+.stk h4{margin:0 0 6px;font-size:14px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-weight:400;white-space:nowrap}
+.stv{font-size:26px;font-weight:700;line-height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px}
+.stt{font-size:15px;line-height:21px;color:var(--muted);overflow-wrap:anywhere}
+.stt.late{color:var(--late)}
+.stt.bad{color:var(--bad)}
+.stt i{display:inline-block;width:9px;height:9px;margin-right:8px;border-radius:50%;background:var(--fg);vertical-align:middle}
+.stt i.off{background:none;box-shadow:inset 0 0 0 2px var(--muted)}
+#sthome{cursor:pointer}
+#pst.stale #stcards{opacity:.4}
 </style>
 </head>
 <body>
@@ -1154,6 +1193,15 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
     <div id="agtabs"><button class="agt on" data-ag="today">Today</button><button class="agt" data-ag="tomorrow">Tomorrow</button><button class="agt" data-ag="week">Week</button></div>
     <div id="agleg"></div>
     <div id="agbody"></div>
+  </div>
+  <!-- page 12: media (what is being looked for, downloading, new in Plex) and page 13: status (are things working); each only when the Dell serves it -->
+  <div class="page" id="pmd" style="display:none">
+    <div class="mdc" id="mdc0"></div><div class="mdc" id="mdc1"></div><div class="mdc" id="mdc2"></div>
+    <div id="mdnote"></div><div id="mdfoot"></div>
+  </div>
+  <div class="page" id="pst" style="display:none">
+    <div id="stl"></div><div id="stcards"></div>
+    <div id="stnote"></div><div id="stfoot"></div>
   </div>
   <div class="page" id="p9" style="display:none"></div>
   <div class="page" id="p1" style="display:none">
@@ -1761,22 +1809,22 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
   // visible pages) decides the offset and the number of dots. Paused: the player pages stay for 1 minute, then go.
   var page = 0, track = $('track'), dotsEl = $('dots');
   var playShown = false, SPON = NATIVE ? !!(Android.spAvailable && Android.spAvailable()) : Q.get('play') !== 'off';      // the Play page: only while nothing is loaded, and only when Spotify is set up
-  var deparShown = false, flightsShown = false, nowShown = false, lyricsShown = false, lastPlayingAt = Q.get('playing') === '0' ? 0 : Date.now(), LYRICS_GRACE_MS = 60000;
+  var mediaShown = false, statusShown = false, deparShown = false, flightsShown = false, nowShown = false, lyricsShown = false, lastPlayingAt = Q.get('playing') === '0' ? 0 : Date.now(), LYRICS_GRACE_MS = 60000;
   var want = Q.get('page');
-  if (want === 'departures' || want === '11') page = 11; else if (want === 'flights' || want === '10') page = 10; else if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'weather' || want === '4') page = 4; else if (want === 'football' || want === '6') page = 6; else if (want === 'agenda' || want === '7') page = 7; else if (want === 'deck' || want === '5') page = 5; else if (want === 'podcasts' || want === '8') page = 8; else if (want === 'play' || want === '9') page = 9;
+  if (want === 'media' || want === '12') page = 12; else if (want === 'status' || want === '13') page = 13; else if (want === 'departures' || want === '11') page = 11; else if (want === 'flights' || want === '10') page = 10; else if (want === 'now' || want === '1') page = 1; else if (want === 'lyrics' || want === '2') page = 2; else if (want === 'weather' || want === '4') page = 4; else if (want === 'football' || want === '6') page = 6; else if (want === 'agenda' || want === '7') page = 7; else if (want === 'deck' || want === '5') page = 5; else if (want === 'podcasts' || want === '8') page = 8; else if (want === 'play' || want === '9') page = 9;
   var homePage = 0;            // where the clock settles: the clock face, or the Stream Deck once you rest on it
   function homeSlot() { return (homePage === 5 && deckShown) ? 5 : 0; }
   var deckShown = false;       // page 5, the Stream Deck: only while a Mac is docked, i.e. the laptop is connected (or in the desktop preview with ?page=deck)
-  function pageVisible(p) { return p === 1 ? nowShown : p === 2 ? lyricsShown : p === 3 ? false : p === 5 ? deckShown : p === 9 ? playShown : p === 10 ? flightsShown : p === 11 ? deparShown : true; }
+  function pageVisible(p) { return p === 1 ? nowShown : p === 2 ? lyricsShown : p === 3 ? false : p === 5 ? deckShown : p === 9 ? playShown : p === 10 ? flightsShown : p === 11 ? deparShown : p === 12 ? mediaShown : p === 13 ? statusShown : true; }
   // swipe order (also the order of the pages in the track): clock, Stream Deck, now playing, lyrics, weather
-  var ORDER = [0, 5, 7, 9, 1, 2, 4, 10, 11, 8, 6];
+  var ORDER = [0, 5, 7, 12, 13, 9, 1, 2, 4, 10, 11, 8, 6];
   function slotOf(p) { var n = 0; for (var i = 0; i < ORDER.length && ORDER[i] !== p; i++) if (pageVisible(ORDER[i])) n++; return n; }
-  function pageCount() { return 5 + (nowShown ? 1 : 0) + (lyricsShown ? 1 : 0) + (deckShown ? 1 : 0) + (playShown ? 1 : 0) + (flightsShown ? 1 : 0) + (deparShown ? 1 : 0); }
+  function pageCount() { return 5 + (nowShown ? 1 : 0) + (lyricsShown ? 1 : 0) + (deckShown ? 1 : 0) + (playShown ? 1 : 0) + (flightsShown ? 1 : 0) + (deparShown ? 1 : 0) + (mediaShown ? 1 : 0) + (statusShown ? 1 : 0); }
   function stepPage(p, dir) { var i = ORDER.indexOf(p) + dir; while (i >= 0 && i < ORDER.length && !pageVisible(ORDER[i])) i += dir; return (i < 0 || i >= ORDER.length) ? p : ORDER[i]; }
   function buildDots() { var h = ''; for (var i = 0; i < pageCount(); i++) h += '<i></i>'; dotsEl.innerHTML = h; }
-  var PGNAMES = ['Clock', 'Now playing', 'Lyrics', '', 'Weather', 'Stream Deck', 'Football', 'Agenda', 'Podcasts', 'Play', 'Flights', 'Departures'], pgTimer = 0;
+  var PGNAMES = ['Clock', 'Now playing', 'Lyrics', '', 'Weather', 'Stream Deck', 'Football', 'Agenda', 'Podcasts', 'Play', 'Flights', 'Departures', 'Media', 'Status'], pgTimer = 0;
   function showPage(p, animate) {
-    p = Math.max(0, Math.min(11, p));
+    p = Math.max(0, Math.min(13, p));
     if (!pageVisible(p)) p = (p === 2 && nowShown) ? 1 : 0;
     if (p !== page && typeof lastTouch === 'number' && Date.now() - lastTouch < 2500) {      // a page you moved to yourself: say which one, briefly
       var pn = $('pgname'); pn.textContent = PGNAMES[p]; pn.className = 'on'; clearTimeout(pgTimer); pgTimer = setTimeout(function () { pn.className = ''; }, 1300);
@@ -1794,6 +1842,8 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
     fxSync();
     if (window.__flEnter) window.__flEnter(page === 10);
     if (window.__dpEnter) window.__dpEnter(page === 11);
+    if (window.__mdEnter) window.__mdEnter(page === 12);
+    if (window.__stEnter) window.__stEnter(page === 13);
     if (NATIVE && Android.setLastPage) { try { Android.setLastPage(homePage === 5 ? 'deck' : ''); } catch (e) {} }     // left on the deck: come back to it after a restart
   }
   // The player page exists while something plays and for 1 minute after a pause; nothing loaded: it goes at once. The lyrics page only for songs.
@@ -2976,6 +3026,171 @@ html[data-theme=night][data-tint=amber] #pdp{--late:var(--fg);--bad:var(--fg)}
     var f = Q.get('bin'); if (f === 'recycling' || f === 'household') BN.force = f;
     var l = Q.get('bins'); if (l) window.__bins({next: l.split(',').map(function (x) { var p = x.split(':'); return {d: p[0], t: p[1]}; })});
     setBin(now());
+  })();
+  // ----- Media and Status pages. The Dell serves /home/media and /home/status; the shell pushes them through window.__homeMedia / window.__homeStatus -----
+  var MPG = {data: null, rx: 0, down: false, shown: false, timer: 0, poll: 0}, SPG = {data: null, rx: 0, down: false, shown: false, timer: 0, poll: 0, names: false}, MD_LATE_MS = 5 * 60000, MD_OLD_MS = 15 * 60000, ST_STALE_MS = 10 * 60000;
+  var MDSRC = {sonarr: 'Sonarr', radarr: 'Radarr', qbittorrent: 'qBittorrent', plex: 'Plex'};
+  function mdWarn(d, srcs, has) {
+    var out = [], e = d.errors || {}, a = d.ages || {};
+    for (var i = 0; i < srcs.length; i++) {
+      var s = srcs[i]; if (!e[s]) continue;
+      out.push(MDSRC[s] + (e[s] === 'rejected' ? ' login rejected' : ' not reachable') + (has && a[s] >= 120 ? ' · showing ' + ago(a[s] * 1000) : ''));
+    }
+    return out;
+  }
+  function mdSpeed(v) { return (v / 1e6).toFixed(1) + ' MB/s'; }
+  function mdRow(title, sub, bar) {
+    return '<div class="mdr"><div class="mdn">' + esc(title) + '</div><div class="mds">' + esc(sub) + '</div>' + (bar !== undefined ? '<div class="mdb"><i style="width:' + Math.max(0, Math.min(100, +bar || 0)) + '%"></i></div>' : '') + '</div>';
+  }
+  function mdColumn(i, head, items, warns, empty, row, extra) {
+    var cap = (warns.length ? 4 : 5) - (extra ? 1 : 0), h = '<div class="mdh">' + esc(head) + '</div><div class="mdl">', j;
+    if (warns.length) h += '<div class="mdw">' + esc(warns.join(' · ')) + '</div>';
+    if (items === null) { if (!warns.length) h += '<div class="mde">Not set up</div>'; }
+    else if (!items.length) h += '<div class="mde">' + empty + '</div>';
+    else { for (j = 0; j < items.length && j < cap; j++) h += row(items[j]); if (extra) h += extra; }
+    $('mdc' + i).innerHTML = h + '</div>';
+  }
+  function mdRender() {
+    if (!MPG.shown) return;
+    var d = MPG.data, age = Date.now() - MPG.rx, foot = $('mdfoot');
+    $('mdnote').textContent = !d ? (MPG.down ? 'The Dell is not reachable' : 'Looking for the latest…') : '';
+    if (!d) { for (var c = 0; c < 3; c++) $('mdc' + c).innerHTML = ''; foot.textContent = ''; foot.className = ''; return; }
+    var dl = d.downloading;
+    mdColumn(0, 'Looking for', d.looking || null, mdWarn(d, ['sonarr', 'radarr'], !!d.looking), 'Nothing missing', function (x) { return mdRow(x.title, x.note || ''); });
+    mdColumn(1, 'Downloading', dl ? dl.items : null, mdWarn(d, ['qbittorrent'], !!dl), 'Nothing downloading',
+             function (x) { return mdRow(x.title, x.pct + '% · ' + mdSpeed(x.speed), x.pct); }, dl && dl.items.length && (dl.more > 0 || dl.speed > 0) ? '<div class="mds" style="padding:6px 16px 0">' + (dl.more > 0 ? '+ ' + dl.more + ' more queued</div><div class="mds" style="padding:0 16px">' : '') + mdSpeed(dl.speed) + ' total</div>' : '');
+    mdColumn(2, 'New in Plex', d.plex || null, mdWarn(d, ['plex'], !!d.plex), 'Nothing new', function (x) { return mdRow(x.title, x.when || ''); });
+    var txt, cls = '';
+    if (MPG.down) { txt = 'The Dell is not reachable · showing ' + ago(age); cls = 'late'; }
+    else if (age >= MD_OLD_MS) { txt = 'Out of date · ' + ago(age); cls = 'late'; }
+    else if (age >= MD_LATE_MS) { txt = 'Updated ' + ago(age); cls = 'late'; }
+    else txt = 'Updated ' + ago(age);
+    foot.textContent = txt; foot.className = cls;
+  }
+  function setMediaShown(on) {
+    if (on === mediaShown) return;
+    var was = page;
+    mediaShown = on; $('pmd').style.display = on ? '' : 'none';
+    buildDots();
+    if (!on && was === 12) showPage(homeSlot(), true); else showPage(was, false);
+  }
+  window.__homeMedia = function (o) {
+    if (!o) return;
+    if (o.off) { MPG.data = null; MPG.down = false; setMediaShown(false); return; }
+    if (o.down) { MPG.down = true; mdRender(); return; }
+    if (o.exists) { if (o.media === false) { MPG.data = null; setMediaShown(false); } else if (!MPG.data) { setMediaShown(true); mdRender(); } return; }
+    if (!('looking' in o || 'downloading' in o || 'plex' in o)) return;
+    MPG.down = false; MPG.data = o; MPG.rx = Date.now();
+    setMediaShown(true); mdRender();
+  };
+  window.__mdEnter = function (on) {          // called by showPage: redraw and ask for fresh data only while the page is on screen
+    MPG.shown = on;
+    clearInterval(MPG.timer); clearInterval(MPG.poll); MPG.timer = MPG.poll = 0;
+    if (!on) return;
+    mdRender();
+    MPG.timer = setInterval(mdRender, 15000);
+    if (NATIVE && Android.homeRefresh) { try { Android.homeRefresh('media'); } catch (e) {} MPG.poll = setInterval(function () { try { Android.homeRefresh('media'); } catch (e) {} }, 60000); }
+  };
+
+  function stWhen(iso) {
+    var d = new Date(iso); if (isNaN(d.getTime())) return '';
+    var n = new Date(Date.now()), hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    return d.toDateString() === n.toDateString() ? hm : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ' ' + hm;
+  }
+  function stLight(d, id) { var L = d.lights || []; for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return {state: 'unknown', note: ''}; }
+  function stCard(id, head, value, lines, attr) {
+    var h = '<div class="stk"' + (id ? ' id="' + id + '"' : '') + '><h4>' + esc(head) + '</h4><div class="stv">' + esc(value) + '</div>';
+    for (var i = 0; i < lines.length; i++) h += '<div class="stt' + (lines[i].cls ? ' ' + lines[i].cls : '') + '">' + (lines[i].html !== undefined ? lines[i].html : esc(lines[i].t)) + '</div>';
+    return h + '</div>';
+  }
+  function stRender() {
+    if (!SPG.shown) return;
+    var d = SPG.data, age = Date.now() - SPG.rx, stale = !!d && (SPG.down || age > ST_STALE_MS), dead = !d && SPG.down;
+    $('pst').className = 'page' + (stale ? ' stale' : '');
+    $('stnote').textContent = !d ? (SPG.down ? 'The Dell is not reachable' : 'Looking for the latest…') : '';
+    var foot = $('stfoot');
+    if (!d) { $('stl').innerHTML = dead ? '<div class="stl solo bad"><b><i></i>Dell</b><em>Not reachable</em></div>' : ''; $('stcards').innerHTML = ''; foot.textContent = ''; foot.className = ''; return; }
+    var h = '', L = d.lights || [], i;
+    if (stale) h = '<div class="stl solo bad"><b><i></i>Dell</b><em>Not reachable</em></div>';
+    else for (i = 0; i < L.length; i++) h += '<div class="stl ' + esc(L[i].state) + '"><b><i></i>' + esc(L[i].label) + '</b><em>' + esc(L[i].note || '') + '</em></div>';
+    $('stl').innerHTML = h;
+    var home = d.home || {unknown: true}, hl = [], bb = d.broadband, bl = [], dl = d.dell || {}, dlines = [], ck = d.clock, cl = [];
+    if (home.unknown) hl.push({t: 'No presence data'});
+    else if (SPG.names) for (i = 0; i < home.people.length; i++) hl.push({html: '<i' + (home.people[i].home ? '' : ' class="off"') + '></i>' + esc(home.people[i].name)});
+    else if (home.people.length) hl.push({t: 'Tap for names'});
+    if (bb) {
+      if (bb.pingMs !== null && bb.pingMs !== undefined) bl.push({t: 'Ping ' + (bb.pingMs < 100 ? bb.pingMs.toFixed(1) : Math.round(bb.pingMs)) + ' ms'});
+      if (bb.downMbps !== null && bb.downMbps !== undefined) bl.push({t: 'Speed ' + Math.round(bb.downMbps) + ' Mbit/s'});
+      if (bb.lastOutage && stWhen(bb.lastOutage)) bl.push({t: (bb.up ? 'Online since ' : 'Down since ') + stWhen(bb.lastOutage), cls: bb.up ? '' : 'bad'});
+    }
+    var disk = [dl.diskPct != null ? 'Disk ' + dl.diskPct + '%' : '', dl.memPct != null ? 'RAM ' + dl.memPct + '%' : ''].filter(Boolean).join(' · ');
+    if (disk) dlines.push({t: disk});
+    if (dl.tempC != null) dlines.push({t: Math.round(dl.tempC) + ' °C'});
+    if (dl.failed && dl.failed.length) dlines.push({t: 'Failed: ' + dl.failed.join(', '), cls: 'bad'});
+    if (ck) {
+      if (ck.storagePct != null) cl.push({t: 'Storage ' + ck.storagePct + '% used'});
+      if (ck.wifiDbm) cl.push({t: 'Wi-Fi ' + ck.wifiDbm + ' dBm'});
+      if (ck.version) cl.push({t: 'Version ' + ck.version});
+      if (ck.lastUpdateCheck > 0) cl.push({t: 'Updater heard ' + ago(Date.now() - ck.lastUpdateCheck)});
+    }
+    $('stcards').innerHTML = stCard('sthome', 'Who is home', home.unknown ? 'Unknown' : home.home + ' of ' + home.total, hl) + stCard('', 'Broadband', bb ? (bb.up === true ? 'Online' : bb.up === false ? 'Down' : 'No data') : 'No data', bl)
+      + stCard('', 'Dell', stLight(d, 'dell').note || '–', dlines) + stCard('', 'Clock', stLight(d, 'clock').note || '–', cl);
+    if (stale) { foot.textContent = 'The Dell is not reachable · showing ' + ago(age); foot.className = 'late'; }
+    else { foot.textContent = 'Updated ' + ago(age); foot.className = age >= MD_LATE_MS ? 'late' : ''; }
+  }
+  function setStatusShown(on) {
+    if (on === statusShown) return;
+    var was = page;
+    statusShown = on; $('pst').style.display = on ? '' : 'none';
+    buildDots();
+    if (!on && was === 13) showPage(homeSlot(), true); else showPage(was, false);
+  }
+  window.__homeStatus = function (o) {
+    if (!o) return;
+    if (o.off) { SPG.data = null; SPG.down = false; setStatusShown(false); return; }
+    if (o.down) { SPG.down = true; stRender(); return; }
+    if (o.exists) { if (o.status === false) { SPG.data = null; setStatusShown(false); } else if (!SPG.data) { setStatusShown(true); stRender(); } return; }
+    if (!o.lights) return;
+    SPG.down = false; SPG.data = o; SPG.rx = Date.now();
+    setStatusShown(true); stRender();
+  };
+  window.__stEnter = function (on) {
+    SPG.shown = on;
+    clearInterval(SPG.timer); clearInterval(SPG.poll); SPG.timer = SPG.poll = 0;
+    if (!on) return;
+    stRender();
+    SPG.timer = setInterval(stRender, 15000);
+    if (NATIVE && Android.homeRefresh) { try { Android.homeRefresh('status'); } catch (e) {} SPG.poll = setInterval(function () { try { Android.homeRefresh('status'); } catch (e) {} }, 60000); }
+  };
+  $('pst').addEventListener('click', function (e) {
+    if (Date.now() - dragEndAt < 350) return;                  // the end of a swipe is not a tap
+    var el = e.target; while (el && el !== this && el.id !== 'sthome') el = el.parentNode;
+    if (!el || el === this) return;
+    SPG.names = !SPG.names; stRender();
+  });
+  (function () {      // initial data: the shell's last copy; in a browser preview ?media=1 and ?status=ok|warn|bad|ha401 show made-up sample data
+    if (NATIVE) { try { var m = Android.homeMedia(), s = Android.homeStatus(); if (m) window.__homeMedia(JSON.parse(m)); if (s) window.__homeStatus(JSON.parse(s)); } catch (e) {} return; }
+    var T = Date.now(), pm = Q.get('media'), ps = Q.get('status');
+    function L(id, label, state, note) { return {id: id, label: label, state: state, note: note}; }
+    if (pm) {
+      window.__homeMedia({exists: true, media: true, status: !!ps});
+      window.__homeMedia({t: 0, looking: [{title: 'Severance S03', note: 'searching'}, {title: 'The Bear S04', note: 'missing 3 eps'}, {title: 'Oppenheimer', note: 'not found yet'}, {title: 'Shōgun S02', note: 'missing 10 eps'}],
+        downloading: {items: [{title: 'Severance S02E04', pct: 71, speed: 4400000}, {title: 'Dune: Part Two', pct: 22, speed: 9000000}, {title: 'Slow Horses S04E03', pct: 5, speed: 800000}], more: 2, speed: 14200000},
+        plex: [{title: 'Shōgun S01E10', when: 'today'}, {title: 'Dune: Part Two', when: 'yesterday'}, {title: 'The Bear S03', when: '2 days ago'}, {title: 'Oppenheimer', when: '3 days ago'}], errors: {}, ages: {}});
+      if (Q.get('page') === 'media' || Q.get('page') === '12') showPage(12, false);
+    }
+    if (ps) {
+      var ok = [L('internet', 'Internet', 'ok', 'Online'), L('dell', 'Dell', 'ok', 'Healthy'), L('clock', 'Clock', 'ok', 'Healthy'), L('ha', 'Home Assistant', 'ok', 'Connected'), L('plex', 'Plex', 'ok', 'Running'), L('qbit', 'qBittorrent', 'ok', 'Running'), L('arr', 'Sonarr/Radarr', 'ok', 'Running')];
+      var d = {t: 0, lights: ok, overall: 'ok', home: {home: 2, total: 3, people: [{name: 'Alex', home: true}, {name: 'Sam', home: false}, {name: 'Jo', home: true}]},
+        broadband: {up: true, pingMs: 12.5, downMbps: 480, lastOutage: new Date(T - 5 * 3600000).toISOString()}, dell: {diskPct: 40, memPct: 50, tempC: 51, failed: []},
+        clock: {storagePct: 10, wifiDbm: -52, version: '2.5.0-home', lastUpdateCheck: T - 120000, uptimeS: 9000, age: 30}};
+      if (ps === 'warn') { d.overall = 'warn'; ok[1] = L('dell', 'Dell', 'warn', 'Disk 85% full'); d.dell.diskPct = 85; }
+      if (ps === 'bad') { d.overall = 'bad'; ok[0] = L('internet', 'Internet', 'bad', 'Down'); ok[4] = L('plex', 'Plex', 'bad', 'Not reachable'); d.broadband.up = false; }
+      if (ps === 'ha401') { d.overall = 'bad'; ok[0] = L('internet', 'Internet', 'unknown', 'No data'); ok[3] = L('ha', 'Home Assistant', 'bad', 'Token rejected'); d.home = {unknown: true}; d.broadband = null; }
+      window.__homeStatus({exists: true, media: !!pm, status: true});
+      window.__homeStatus(d);
+      if (Q.get('page') === 'status' || Q.get('page') === '13') showPage(13, false);
+    }
   })();
   // ----- native bridge: the shell pushes Spotify state in here -----
   var lastActive = Date.now(), wasPlaying = false;
