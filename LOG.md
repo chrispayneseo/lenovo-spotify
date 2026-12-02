@@ -1044,3 +1044,7 @@ Append each session's commands + key output, dated. Raw outputs go in `logs/`.
 - 2026-12-02: gluetun lost its VPN login overnight (AUTH_FAILED), qBittorrent never started and the clock's qBittorrent light went red; fixed on the Dell (re-saved the VPN credentials, restarted gluetun, qBittorrent); gluetun is now excluded from Watchtower (label enable=false) and runs `latest`; pinning to v3.41.3 failed with `Network unreachable` here and was rolled back. Also: v60 (scrolling Media columns) and the work calendar are live on the clock.
 - 2026-12-02: top strip on the Media and Status pages (v61, 2.5.3-page-strip): summary left, time right (Chris's request: time on the right, summary on the left; no weather). Tests: test_home.py.
 
+## v61 (2.5.3-page-strip): IN PROGRESS, NOT BUILT OR PUBLISHED YET
+- Chris asked (2026-12-02) to keep v61 open so more can be added to it. versionCode 61 / versionName 2.5.3-page-strip are already in apps/clock/AndroidManifest.xml: further changes go into v61 WITHOUT bumping the number, until v61 is built with `make_update.sh` and uploaded. After that, the next change is v62.
+- Contents so far (v60 was published with the scrolling Media columns): the top strip on the Media and Status pages (summary left, time right), commit e944885.
+
