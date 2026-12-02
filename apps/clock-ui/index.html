@@ -1152,6 +1152,16 @@ html[data-theme=night][data-tint=amber] #pmd,html[data-theme=night][data-tint=am
 .stt i.off{background:none;box-shadow:inset 0 0 0 2px var(--muted)}
 #sthome{cursor:pointer}
 #pst.stale #stcards{opacity:.4}
+.pgtop{position:absolute;left:18px;right:22px;top:5px;height:34px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.pgsum{flex:1;min-width:0;display:flex;align-items:center;font-size:19px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.pgsum span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pgsum.warn span,.pgsum.bad span{color:var(--fg)}
+.pgsum .sdot{display:none}
+.pgsum.ok .sdot,.pgsum.warn .sdot,.pgsum.bad .sdot{display:block}
+.sdot{flex:none;width:11px;height:11px;margin-right:9px;box-sizing:border-box;border-radius:50%;background:var(--good)}
+.pgsum.warn .sdot{background:none;border:3px solid var(--late)}
+.pgsum.bad .sdot{border-radius:2px;background:var(--bad)}
+.pgclk{flex:none;margin-left:16px;font-size:28px;font-weight:600;letter-spacing:1px;line-height:34px;font-variant-numeric:tabular-nums}
 #alertdot{display:none;position:absolute;left:-6px;top:-6px;width:44px;height:44px;z-index:6;--late:#c96a00;--bad:#c62828}
 html[data-theme=night] #alertdot{--late:#ffb340;--bad:#ff6b6b}
 html[data-theme=night][data-tint=amber] #alertdot{--late:var(--fg);--bad:var(--fg)}
@@ -1209,10 +1219,12 @@ html[data-theme=night] #alertdot i{opacity:.8}
   </div>
   <!-- page 12: media (what is being looked for, downloading, new in Plex) and page 13: status (are things working); each only when the Dell serves it -->
   <div class="page" id="pmd" style="display:none">
+    <div class="pgtop"><div class="pgsum" id="mdsumb"><i class="sdot"></i><span id="mdsum"></span></div><div class="pgclk" id="mdclk"></div></div>
     <div class="mdc" id="mdc0"></div><div class="mdc" id="mdc1"></div><div class="mdc" id="mdc2"></div>
     <div id="mdnote"></div><div id="mdfoot"></div>
   </div>
   <div class="page" id="pst" style="display:none">
+    <div class="pgtop"><div class="pgsum" id="stsumb"><i class="sdot"></i><span id="stsum"></span></div><div class="pgclk" id="stclk"></div></div>
     <div id="stl"></div><div id="stcards"></div>
     <div id="stnote"></div><div id="stfoot"></div>
   </div>
@@ -3044,6 +3056,23 @@ html[data-theme=night] #alertdot i{opacity:.8}
   // ----- Media and Status pages. The Dell serves /home/media and /home/status; the shell pushes them through window.__homeMedia / window.__homeStatus -----
   var MPG = {data: null, rx: 0, down: false, shown: false, timer: 0, poll: 0}, SPG = {data: null, rx: 0, down: false, shown: false, timer: 0, poll: 0, names: false}, MD_LATE_MS = 5 * 60000, MD_OLD_MS = 15 * 60000, ST_STALE_MS = 10 * 60000;
   var MDSRC = {sonarr: 'Sonarr', radarr: 'Radarr', qbittorrent: 'qBittorrent', plex: 'Plex'};
+  // The strip above the panels on both pages: a one-line summary on the left, the time on the right (the same clock as the clock face).
+  function pgClockText() { var n = now(); return ('0' + n.getHours()).slice(-2) + ':' + ('0' + n.getMinutes()).slice(-2); }
+  function topTime() { var t = pgClockText(); if (MPG.shown) $('mdclk').textContent = t; if (SPG.shown) $('stclk').textContent = t; }
+  function mdSummary(d) {
+    var p = [], dl = d.downloading;
+    if (d.looking) p.push(d.looking.length + ' looking');
+    if (dl && dl.items) p.push((dl.items.length + (dl.more || 0)) + ' downloading' + (dl.speed > 0 ? ' \u2193 ' + mdSpeed(dl.speed) : ''));
+    return p.join(' \u00b7 ');
+  }
+  function stSummary(d, stale) {
+    if (stale) return {t: 'The Dell is not reachable', c: 'bad'};
+    var L = d.lights || [], bad = [], warn = [], i;
+    for (i = 0; i < L.length; i++) { if (L[i].state === 'bad') bad.push(L[i]); else if (L[i].state === 'warn' || (L[i].id === 'clock' && L[i].state === 'unknown')) warn.push(L[i]); }
+    var all = bad.concat(warn);
+    if (!all.length) return {t: 'All systems OK', c: 'ok'};
+    return {t: all[0].label + (all[0].note ? ': ' + all[0].note : '') + (all.length > 1 ? ' \u00b7 +' + (all.length - 1) + ' more' : ''), c: bad.length ? 'bad' : 'warn'};
+  }
   function mdWarn(d, srcs, has) {
     var out = [], e = d.errors || {}, a = d.ages || {};
     for (var i = 0; i < srcs.length; i++) {
@@ -3073,6 +3102,7 @@ html[data-theme=night] #alertdot i{opacity:.8}
   function mdRender() {
     if (!MPG.shown) return;
     var d = MPG.data, age = Date.now() - MPG.rx, foot = $('mdfoot');
+    topTime(); $('mdsum').textContent = d ? mdSummary(d) : '';
     $('mdnote').textContent = !d ? (MPG.down ? 'The Dell is not reachable' : 'Looking for the latest…') : '';
     if (!d) { for (var c = 0; c < 3; c++) { $('mdc' + c).innerHTML = ''; MDHTML[c] = ''; } foot.textContent = ''; foot.className = ''; return; }
     var dl = d.downloading;
@@ -3127,6 +3157,9 @@ html[data-theme=night] #alertdot i{opacity:.8}
     if (!SPG.shown) return;
     var d = SPG.data, age = Date.now() - SPG.rx, stale = !!d && (SPG.down || age > ST_STALE_MS), dead = !d && SPG.down;
     $('pst').className = 'page' + (stale ? ' stale' : '');
+    topTime();
+    var sum = d ? stSummary(d, stale) : (dead ? {t: 'The Dell is not reachable', c: 'bad'} : {t: '', c: ''});
+    $('stsum').textContent = sum.t; $('stsumb').className = 'pgsum' + (sum.c ? ' ' + sum.c : '');
     $('stnote').textContent = !d ? (SPG.down ? 'The Dell is not reachable' : 'Looking for the latest…') : '';
     var foot = $('stfoot');
     if (!d) { $('stl').innerHTML = dead ? '<div class="stl solo bad"><b><i></i>Dell</b><em>Not reachable</em></div>' : ''; $('stcards').innerHTML = ''; foot.textContent = ''; foot.className = ''; return; }
@@ -3735,7 +3768,7 @@ html[data-theme=night] #alertdot i{opacity:.8}
   window.addEventListener('pointerdown', function () { if (wipeAt) wipeStop(true); }, true);
   function cpTick() {
     var t = Date.now();
-    burnTick(); deckRestTick(); wipeTick(); fxUpdate(); renderFbChip();
+    burnTick(); deckRestTick(); wipeTick(); topTime(); fxUpdate(); renderFbChip();
     if (BR.ovr !== null && (t - touchAt > OVR_IDLE_MS || isNight(now()) !== BR.phase)) { BR.ovr = null; nativeBr(-1); }
     if (THEME_FORCE && (t - touchAt > OVR_IDLE_MS || isNight(now()) !== THEME_PHASE)) { THEME_FORCE = ''; renderClock(false); }
     if (CP.open) { if (t - CP.last > CP_IDLE_MS) closeCP(); else { cpPollWifi(); cpRender(); } }
